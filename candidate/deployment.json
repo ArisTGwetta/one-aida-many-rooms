@@ -1,9 +1,9 @@
 {
   "slot": "CANDIDATE",
-  "sourceCommit": "6eced8a4dec3099bc14723ba1012f093e7b75bbb",
-  "status": "Independent conversation acceptance with scoped pending memory; live acceptance pending",
+  "sourceCommit": "c6424163c701e30888777c52e97db518d4b3444b",
+  "status": "Complete scoped SHORT and LONG views; supervised live acceptance pending",
   "runtimeFiles": 68,
   "promotionRequires": "Explicit user acceptance",
-  "tests": "206/206 offline; failed correction/consolidation, reply/affect continuity and independent review verified synthetically",
+  "tests": "210/210 offline; project evolution, correction, retain, RECENT+ retirement and pending retry exercised synthetically",
   "currentSourceCommit": "c1c6fb59191d9c40f2e77eb15233cba6da54593a"
 }

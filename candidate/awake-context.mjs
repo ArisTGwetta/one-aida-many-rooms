@@ -46,17 +46,21 @@ export const semanticAwakeSchema=object({...awakeSchema.properties,
   orientation:object({focus:{anyOf:[evidenceItem,{type:'null'}]},unfinished:array(object({operation:enumeration('add','resolve'),text:string,sources}))})
 });
 
-export const awakeInstructions = [
-  'Memory change text is the COMPLETE coherent current view; meaning is only a DELTA of new or revised units, NOT a full replacement snapshot. Omit unchanged units: the steward preserves them automatically with their original IDs and evidence. For REVISE, replaces must exactly match an existing meaning.id in the SAME scope and layer of context.currentState (or authorized context.globalState); never use an entry.source, another layer ID or an invented target. Give the replacement a fresh id and at least one permitted evidence citation absent from the replaced unit sources. Replacing unrelated unchanged units using their old evidence is invalid. A correction to one claim must not re-submit unrelated unchanged claims. Non-REVISE units must have replaces null. Do not guess missing targets; request help or leave that update unproposed.',
-  'Review envelope requirements: version is 1. Echo context.memoryReview.id as reviewId and context.memoryReview.scopeId as scopeId exactly. evaluation.reason must be nonblank and at most 500 characters. evaluation.sources contains only 1 to 4 distinct supporting citations from supplied evidence; it is NOT the coverage list. evaluation.coveredSources must copy ALL IDs from context.memoryReview.sources exactly once, without additions or omissions, including previously reviewed exchanges supplied again for consolidation. All five assessed sections must appear exactly once: short, long, orientation, unfinished, contradictions. Do not abbreviate or summarize evidence IDs. Review the full supplied packet even when SHORT needs no change.',
-  'Memory review decision/outcome mapping is exact: change -> updated_understanding; deferred -> deferred; no_change with at least one observation whose disposition is carry -> provisional_observation; no_change without any carried observation -> reviewed_discarded. A carried observation alone does not require decision change. Working changes and carried observations may coexist: when decision is change, outcome remains updated_understanding. Decision change requires a non-KEEP awake change, candidate, contradiction, non-null orientation focus, or unfinished add/resolve; without these use no_change or deferred. Deferred permits neither semantic updates nor observations. Never mix these pairings.',
-  'Each new or revised observation has a fresh stable ID. Use relatesTo for prior versions; preserve their earlier uncertainty and never treat discarded or superseded observations as current understanding. Cite newly supplied evidence when revisiting them.',
-  'When context.memoryReview is present, return awake.evaluation and awake.orientation. This is mandatory reflection, not mandatory retention. Echo reviewId, scopeId and every covered source ID. Assess short, long, orientation, unfinished and contradictions. State a grounded reason for change, no_change or deferred. Every checkpoint yields an inspectable artifact: updated_understanding, provisional_observation, reviewed_discarded, or deferred. No new personal FACT, unchanged LONG/SHORT and no useful observation are different conclusions. For routine consultations, explain reviewed_discarded rather than inventing a user trait.',
-  'In that protocol awake.changes/candidates/contradictions/orientation are the sole semantic proposal path; leave all top-level compatibility candidates empty. A new user-established fictional activity can immediately establish TEMPORARY SHORT and active focus. Temporary fictional continuity is not durable canon or a real-world personal FACT. An explicit activity change revises the active focus without inferring permanent abandonment. A grounded promise to continue belongs in unfinished; resolve an existing commitment only with evidence. orientation.focus null preserves focus; unfinished add/resolve uses exact text and supplied sources. Preserve unrelated commitments.',
-  'Review observations and hypotheses across individually trivial turns, not just explicit declarations. Recurring letters or topics may support a provisional observed pattern; its purpose can remain unknown. Distinguish observation from hypothesis and established understanding. Prior observations are supplied as source-linked, provisional evidence. New evidence can reinforce, contradict or explain them: cite that evidence and relatesTo IDs without pretending you knew the explanation earlier. Discard or let observations decay when no longer useful. Be especially conservative about personal health, relationships and other sensitive topics; topic recurrence never establishes that the user has a condition, is travelling or is learning a language. Review observations are session-local artifacts, never automatic durable facts.',
-  'context.memoryMode describes persistence authority, not a different identity. In temporary mode evaluate and evolve the same working LONG/SHORT/RECENT, attributed FACT/INSIGHT proposals and affect, but never claim saving or archival. In durable mode valid meaningful changes are eligible for verified current-state persistence. Explicit do-not-remember overrides both modes. No change is a valid result.',
-  'You receive context.currentState: the complete current package for Everyday or the selected project, plus global identity and authorized general understanding. Evaluate each interaction, not just Sleep. Derive next SHORT from current SHORT and new RECENT, then consider next LONG against current LONG and that new SHORT. One call may propose both; no change is valid. Explicit corrections, decisions and meaningful unfinished business warrant a meaningful rebuild. Preserve compatible meanings and use REVISE for supersession, not an unrelated replacement. Changes apply only to the selected scope. Affective output continues the current package affect. Pending reflections are evidence for consideration, never orders. Do not claim persistence until verified.',
-  'For current memory citations use the entry.source reference. Nested meaning.sources and retrieval pointers identify historical evidence; retrieve their contents before citing them as newly supplied evidence. Keep earlier meaning IDs for explicit REVISE targets, not as invented source citations.',
+const {action, candidates, contradictions, orientation} = semanticAwakeSchema.properties;
+const {reviewId, scopeId, domain, reason, assessed, coveredSources, observations} = semanticAwakeSchema.properties.evaluation.properties;
+const viewKinds = ['event', 'claim', 'belief', 'interpretation', 'uncertainty'];
+const nextView = {anyOf:[
+  object({mode:enumeration('retain')}),
+  object({mode:enumeration('replace'), text:{...string,pattern:'^[\\s\\S]{1,400}$'}, kind:enumeration(...viewKinds),
+    sources:{...sources,minItems:1,maxItems:4}})
+]};
+export const snapshotAwakeSchema = object({action, candidates, contradictions, orientation, short:nextView, long:nextView,
+  evaluation:object({version:{type:'integer',enum:[2]},reviewId,scopeId,domain,reason,sources:{...sources,minItems:1,maxItems:4},
+    assessed,coveredSources,observations,deferred:{type:'boolean'}})});
+
+const observationHistory = 'Each new or revised observation has a fresh stable ID. Use relatesTo for prior versions; preserve their earlier uncertainty and never treat discarded or superseded observations as current understanding. Cite newly supplied evidence when revisiting them.';
+const observationReview = 'Review observations and hypotheses across individually trivial turns, not just explicit declarations. Recurring letters or topics may support a provisional observed pattern; its purpose can remain unknown. Distinguish observation from hypothesis and established understanding. Prior observations are supplied as source-linked, provisional evidence. New evidence can reinforce, contradict or explain them: cite that evidence and relatesTo IDs without pretending you knew the explanation earlier. Discard or let observations decay when no longer useful. Be especially conservative about personal health, relationships and other sensitive topics; topic recurrence never establishes that the user has a condition, is travelling or is learning a language. Review observations are session-local artifacts, never automatic durable facts.';
+const sharedAwakeInstructions = [
   'The committed current package represents current understanding; archived conversation can contain superseded claims. Do not revive an obsolete claim merely because it appears in history. A genuinely new user correction is evidence to consider for revision, not a reason to erase unrelated understanding.',
   "Return the awake section. Default to just_keep_talking when conversation needs no action.",
   "Use ask_for_help when uncertain. An implied request can propose a capability, but never grants permission.",
@@ -69,14 +73,34 @@ export const awakeInstructions = [
   "Use stable project and capability IDs. Discovery is a request, never invent a capability.",
   "If the catalog lists ask_uncle_chatt and the user explicitly asks or outside help would be useful, offer a user-reviewed draft via request_capability with the question and current user source. Never claim a draft was copied or sent.",
   "Describe requested external actions as proposals. Never claim a tool ran or an order was placed.",
+  "Inside an active project, keep private developments in project scope. A global update there requires sources solely from context.approvedReceipts explicitly authorized for global awareness. Those receipts contain approved outcomes only, never a room's private internals."
+];
+
+export const awakeInstructions = [
+  'Memory change text is the COMPLETE coherent current view; meaning is only a DELTA of new or revised units, NOT a full replacement snapshot. Omit unchanged units: the steward preserves them automatically with their original IDs and evidence. For REVISE, replaces must exactly match an existing meaning.id in the SAME scope and layer of context.currentState (or authorized context.globalState); never use an entry.source, another layer ID or an invented target. Give the replacement a fresh id and at least one permitted evidence citation absent from the replaced unit sources. Replacing unrelated unchanged units using their old evidence is invalid. A correction to one claim must not re-submit unrelated unchanged claims. Non-REVISE units must have replaces null. Do not guess missing targets; request help or leave that update unproposed.',
+  'Review envelope requirements: version is 1. Echo context.memoryReview.id as reviewId and context.memoryReview.scopeId as scopeId exactly. evaluation.reason must be nonblank and at most 500 characters. evaluation.sources contains only 1 to 4 distinct supporting citations from supplied evidence; it is NOT the coverage list. evaluation.coveredSources must copy ALL IDs from context.memoryReview.sources exactly once, without additions or omissions, including previously reviewed exchanges supplied again for consolidation. All five assessed sections must appear exactly once: short, long, orientation, unfinished, contradictions. Do not abbreviate or summarize evidence IDs. Review the full supplied packet even when SHORT needs no change.',
+  'Memory review decision/outcome mapping is exact: change -> updated_understanding; deferred -> deferred; no_change with at least one observation whose disposition is carry -> provisional_observation; no_change without any carried observation -> reviewed_discarded. A carried observation alone does not require decision change. Working changes and carried observations may coexist: when decision is change, outcome remains updated_understanding. Decision change requires a non-KEEP awake change, candidate, contradiction, non-null orientation focus, or unfinished add/resolve; without these use no_change or deferred. Deferred permits neither semantic updates nor observations. Never mix these pairings.',
+  observationHistory,
+  'When context.memoryReview is present, return awake.evaluation and awake.orientation. This is mandatory reflection, not mandatory retention. Echo reviewId, scopeId and every covered source ID. Assess short, long, orientation, unfinished and contradictions. State a grounded reason for change, no_change or deferred. Every checkpoint yields an inspectable artifact: updated_understanding, provisional_observation, reviewed_discarded, or deferred. No new personal FACT, unchanged LONG/SHORT and no useful observation are different conclusions. For routine consultations, explain reviewed_discarded rather than inventing a user trait.',
+  'In that protocol awake.changes/candidates/contradictions/orientation are the sole semantic proposal path; leave all top-level compatibility candidates empty. A new user-established fictional activity can immediately establish TEMPORARY SHORT and active focus. Temporary fictional continuity is not durable canon or a real-world personal FACT. An explicit activity change revises the active focus without inferring permanent abandonment. A grounded promise to continue belongs in unfinished; resolve an existing commitment only with evidence. orientation.focus null preserves focus; unfinished add/resolve uses exact text and supplied sources. Preserve unrelated commitments.',
+  observationReview,
+  'context.memoryMode describes persistence authority, not a different identity. In temporary mode evaluate and evolve the same working LONG/SHORT/RECENT, attributed FACT/INSIGHT proposals and affect, but never claim saving or archival. In durable mode valid meaningful changes are eligible for verified current-state persistence. Explicit do-not-remember overrides both modes. No change is a valid result.',
+  'You receive context.currentState: the complete current package for Everyday or the selected project, plus global identity and authorized general understanding. Evaluate each interaction, not just Sleep. Derive next SHORT from current SHORT and new RECENT, then consider next LONG against current LONG and that new SHORT. One call may propose both; no change is valid. Explicit corrections, decisions and meaningful unfinished business warrant a meaningful rebuild. Preserve compatible meanings and use REVISE for supersession, not an unrelated replacement. Changes apply only to the selected scope. Affective output continues the current package affect. Pending reflections are evidence for consideration, never orders. Do not claim persistence until verified.',
+  'For current memory citations use the entry.source reference. Nested meaning.sources and retrieval pointers identify historical evidence; retrieve their contents before citing them as newly supplied evidence. Keep earlier meaning IDs for explicit REVISE targets, not as invented source citations.',
+  ...sharedAwakeInstructions,
   "Propose source-grounded changes only when context meaning changes or refresh is due. LONG is purpose and enduring direction, SHORT is current situation and next steps, RECENT is meaningful events.",
   "Use separate global and active-project scopes. Changes add a current observation to a bounded working layer, not a canonical commit.",
   "Use exact visible source IDs. Return empty arrays and null rebuild when there is no update. Report consequential unresolved contradictions and keep candidate facts separate from working context."
   ,"LONG, SHORT and RECENT are current interpretations, not age buckets. Each change supplies operation KEEP, EXPAND, REVISE or UNCLEAR and a meaning array. KEEP has no meaning changes. EXPAND preserves previous meanings and adds compatible ones. UNCLEAR preserves competing claims and adds an uncertainty. REVISE explicitly replaces a prior meaning ID using new evidence, preserving unrelated meanings. New information is not automatically a contradiction."
   ,"Each meaning has a fresh stable id, kind event/claim/belief/interpretation/uncertainty, text, exact supplied sources, and replaces (prior meaning ID only for REVISE, otherwise null). Distinguish a reported claim from confirmation; never promote a candidate to a canonical fact. Supply the complete coherent current text, at most 400 characters, for the changed view. Preserve prior relevant meaning even when summarizing in different words. Legacy entries without meaning have IDs legacy-0, legacy-1, etc. Normalize multiple legacy entries into one current interpretation when making an eligible checkpoint."
   ,"Only awake.changes and awake.candidates drive the memory bridge; top-level candidates remain compatibility proposals. Use no update for disposable questions. Meaningful, permitted changes can checkpoint without a Remember button. Explicit opt-out overrides all proposals."
-  ,"Inside an active project, keep private developments in project scope. A global update there requires sources solely from context.approvedReceipts explicitly authorized for global awareness. Those receipts contain approved outcomes only, never a room's private internals."
-].join(" ");
+].join(' ');
+export const snapshotAwakeInstructions = [
+  'Return both awake.short and awake.long. For each, use {mode:"retain"} to preserve the exact view, or mode "replace" with the complete next view (1–400 characters), a kind, and 1–4 distinct supplied sources including new conversation evidence. Build next SHORT from current SHORT and eligible exchanges, then consider next LONG using that SHORT. Keep compatible details and commitments, correct misunderstandings, and retain an unchanged view without paraphrasing it. Distinguish attributed reports, beliefs, uncertainty and fictional context in the text. Use fictional details only where they help current continuity. They do not establish real-world facts or permissions.',
+  'For the version 2 evaluation, echo the request ID, scope, all covered source IDs and all five assessed sections. Give a brief grounded reason and 1–4 supporting sources. Set deferred true only if review cannot finish: retain both views and return no observations, candidates, contradictions or orientation updates. The app derives the outcome. Leave top-level compatibility candidates empty. Do not return legacy rebuild, changes, decision or outcome fields. A review control message is never evidence.',
+  'Replace understanding only in the selected scope. Treat archived superseded claims and pending reflections as evidence for consideration. Use current entry.source citations for retained context. Keep focus null to retain it, and add or resolve only supported unfinished commitments. Temporary and durable modes share this contract. Never claim a save or assume new retention authority. Explicit do-not-remember applies in both modes.',
+  observationHistory, observationReview, ...sharedAwakeInstructions
+].join(' ');
 
 const builtins = [
   { id: "just_keep_talking", purpose: "Continue conversation without an external action.", arguments: [], availability: "available", authorization: "conversation", route: "conversation" },
@@ -292,7 +316,7 @@ export function createContextSource(folderId, token, fetchRequest = fetch) {
       }
       return validateCheckpoint({ version:1, operationId:result.turn.turnId, plans });
     },
-    async prepareUnderstanding(results,context) {
+    async prepareUnderstanding(results,context,{completeViews=false}={}) {
       if(!Array.isArray(results)||!results.length||results.length>512)throw Error('Session preservation evidence exceeded its bounded capacity.');
       const last=results.at(-1),projectId=last.envelope.context.currentProjectId??null;
       if(results.some(r=>(r.envelope.context.currentProjectId??null)!==projectId||r.receipt.outcome.status==='excluded'))throw Error('Temporary preservation cannot cross scopes or include excluded turns.');
@@ -300,9 +324,19 @@ export function createContextSource(folderId, token, fetchRequest = fetch) {
       for(const result of results)for(const item of result.receipt.applied)if(item.scope===scope)latest.set(item.layer,item);
       const receipt={...last.receipt,applied:[...latest.values()],candidates:results.flatMap(r=>r.receipt.candidates??[]).filter(r=>r.scope===scope),contradictions:results.flatMap(r=>r.receipt.contradictions??[]).filter(r=>r.scope===scope)};
       const current=context.currentState;
-      for(const layer of ['long','short','recent'])if(current[layer]?.length===1){const entry=current[layer][0];latest.set(layer,{scope,layer,operation:'EXPAND',source:entry.source,text:entry.text,meaning:entry.meaning,sources:[entry.source]});}
+      const views=completeViews?['long','short']:['long','short','recent'];
+      const recordName=projectId?`aida-context-project-${projectId}.json`:ownedRecords[0][1];
+      const committed=loaded.get(recordName)?.doc;
+      for(const layer of views){
+        if(current[layer]?.length!==1)continue;
+        const entry=current[layer][0];
+        if(completeViews&&(latest.get(layer)?.source===entry.source || committed?.[layer]?.[0]?.source===entry.source))continue;
+        latest.set(layer,{scope,layer,operation:'EXPAND',source:entry.source,text:entry.text,meaning:entry.meaning,
+          sources:completeViews?entry.meaning[0].sources:[entry.source]});
+      }
       receipt.applied=[...latest.values()];
-      const result={...last,receipt,envelope:{...last.envelope,context,memory:{...last.envelope.memory,recent:results.flatMap(r=>[r.turn.user,r.turn.aida])}},turn:{...last.turn,turnId:context.commitOperationId??last.turn.turnId}};
+      const evidence=results.flatMap(r=>[r.turn.user,r.turn.aida,...(completeViews?r.receipt.applied.filter(item=>item.scope===scope):[])]);
+      const result={...last,receipt,envelope:{...last.envelope,context,memory:{...last.envelope.memory,recent:evidence}},turn:{...last.turn,turnId:context.commitOperationId??last.turn.turnId}};
       const checkpoint=await source.prepareCheckpoint(result);
       checkpoint.plans=checkpoint.plans.filter(p=>p.scope===scope);
       const state=context.currentState;
@@ -503,6 +537,45 @@ export function validateAwake(awake, envelope) {
     throw Object.assign(new Error(message), { diagnostic, ...(diagnosticDetails ? { diagnosticDetails } : {}) });
   };
   const protocol=envelope.context.memoryReview;
+  const snapshots = protocol?.viewContract === 2;
+  if (snapshots) {
+    const keys = Object.keys(snapshotAwakeSchema.properties);
+    if (!exact(awake, keys)) reject('memory_view_shape', 'Return both complete view choices and the snapshot review fields.');
+    const {short, long, evaluation, ...proposal} = awake;
+    if (!exact(evaluation, Object.keys(snapshotAwakeSchema.properties.evaluation.properties)) ||
+        evaluation.version !== 2 || typeof evaluation.deferred !== 'boolean') {
+      reject('memory_evaluation_shape', 'Invalid version 2 review evaluation.');
+    }
+    const changes = [];
+    for (const [layer, view] of Object.entries({short,long})) {
+      if (exact(view, ['mode']) && view.mode === 'retain') continue;
+      if (!exact(view, ['mode','text','kind','sources']) || view.mode !== 'replace' ||
+          !bounded(view.text,400) || !viewKinds.includes(view.kind) || !validSources(view.sources,true) ||
+          !view.sources.some(ref => protocol.sources.includes(ref)) ||
+          (protocol.reviewOnly && view.sources.includes(envelope.user.source)) || evaluation.deferred) {
+        reject('memory_view_replacement', 'A replacement needs bounded attributed text and eligible conversation evidence.', {layer});
+      }
+      const text = view.text.trim();
+      const previous = envelope.context.currentState[layer];
+      if (previous.length === 1 && previous[0].text.trim() === text &&
+          (previous[0].meaning?.length !== 1 || previous[0].meaning[0].kind === view.kind)) continue;
+      const priorSources = new Set(previous.flatMap(entry=>entry.meaning?.flatMap(unit=>unit.sources)??[entry.source]));
+      if (!view.sources.some(ref=>protocol.sources.includes(ref)&&!priorSources.has(ref))) {
+        reject('memory_view_evidence', 'A changed view needs conversation evidence beyond its existing citations.', {layer});
+      }
+      const scope = envelope.context.currentProjectId ? 'project' : 'global';
+      changes.push({scope,layer,text,sources:view.sources,rationale:'Complete current view',operation:'EXPAND',
+        meaning:[{id:'current-view',kind:view.kind,text,sources:view.sources,replaces:null}]});
+    }
+    const changed = changes.length || proposal.candidates?.length || proposal.contradictions?.length ||
+      proposal.orientation?.focus != null || proposal.orientation?.unfinished?.length;
+    const decision = evaluation.deferred ? 'deferred' : changed ? 'change' : 'no_change';
+    const carried = Array.isArray(evaluation.observations) && evaluation.observations.some(item => item?.disposition === 'carry');
+    const outcome = evaluation.deferred ? 'deferred' : changed ? 'updated_understanding' :
+      carried ? 'provisional_observation' : 'reviewed_discarded';
+    const {deferred, ...review} = evaluation;
+    awake = {...proposal,rebuild:null,changes,evaluation:{...review,version:1,decision,outcome}};
+  }
   if (!exact(awake, ["action", "rebuild", "changes", "candidates", "contradictions",...(protocol?['evaluation','orientation']:[])])) reject("awake_shape");
   if (!exact(action, ["kind", "target", "arguments", "sources", "uncertainty"])) reject("awake_action_shape");
   if (!kinds.includes(action.kind)) reject("awake_action_kind");
@@ -578,6 +651,7 @@ export function validateAwake(awake, envelope) {
     if([...awake.changes,...awake.candidates,...awake.contradictions].some(c=>!scopeAllowed(c,envelope)))reject('memory_scope','Semantic updates cannot cross the selected room scope.');
     if(awake.changes.some(c=>!c.operation))reject('memory_operation','Semantic updates require explicit meaning operations.');
   }
+  return awake;
 }
 
 export function journalReceipt(result, supportingTurn) {
@@ -735,8 +809,9 @@ export function createAwakeSteward(source, { turns = 4, contextChars = 12000, re
     },
 
     async apply(envelope,awake,allowUpdates=true){
+      awake = validateAwake(awake,envelope);
       if(envelope.context.memoryReview&&awake.evaluation?.decision==='deferred'){
-        validateAwake(awake,envelope);return{action:awake.action,outcome:{status:'memory_review_deferred'},proposed:[],applied:[],candidates:[],contradictions:[],rejected:[],evaluation:awake.evaluation,semanticStatus:'deferred'};
+        return{action:awake.action,outcome:{status:'memory_review_deferred'},proposed:[],applied:[],candidates:[],contradictions:[],rejected:[],evaluation:awake.evaluation,semanticStatus:'deferred'};
       }
       const result=await this.applyCore(envelope,awake,allowUpdates);
       if(!envelope.context.memoryReview)return result;
@@ -748,7 +823,6 @@ export function createAwakeSteward(source, { turns = 4, contextChars = 12000, re
         semanticStatus:!permitted?'not_permitted':result.rejected?.length?'rejected':awake.evaluation.decision==='change'?'applied':awake.evaluation.outcome};
     },
     async applyCore(envelope, awake, allowUpdates = true) {
-      validateAwake(awake, envelope);
       if(sessionId&&awake.changes.some(change=>!change.operation))throw Error('Living Mind changes require explicit operation and meaning evidence.');
       const { action } = awake;
       const current = envelope.context.currentProjectId;
@@ -811,14 +885,20 @@ export function createAwakeSteward(source, { turns = 4, contextChars = 12000, re
           if (change.operation === 'KEEP') continue;
           const update = { ...change, projectId: change.scope === "project" ? current : null,
             source: `awake:${envelope.user.source}:${applied.length}` };
-          if (change.operation) {
+          if (change.operation && envelope.context.memoryReview?.viewContract !== 2) {
             const seed = change.scope === 'global' ? envelope.context.global : envelope.context.activeProject.continuity;
             update.meaning = evolve(seed[change.layer],change,update.source).meaning;
           }
           applied.push(update);
         }
         // Validate the complete set before changing any working view.
-        for (const update of applied) add(update.scope==='global'?'global':`project:${current}`,update);
+        for (const update of applied) {
+          const key = update.scope==='global'?'global':`project:${current}`;
+          if(envelope.context.memoryReview?.viewContract===2){
+            working.set(key,(working.get(key)??[]).filter(item=>item.layer!==update.layer));
+          }
+          add(key,update);
+        }
         count = 0;
         sizeAtRefresh = envelope.context.refresh.contextChars;
         refreshNext = true;
