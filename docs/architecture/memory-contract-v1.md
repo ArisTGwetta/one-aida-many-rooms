@@ -1,10 +1,38 @@
 # Aida memory contract v1
 
-**Version 1.4.0 — authoritative architectural requirements.**
+**Version 1.5.0 — authoritative architectural requirements.**
 Original reconciliation: November 21, 2026. Living Mind refinement: November 22.
 This is not a declaration that the implementation satisfies every requirement.
 Envelope `0.2`, context `schema_version: 1` and Theater schemas are separate
 implementation versions. This documentation changes none of them.
+
+## Complete current views for ordinary conversation
+
+Ordinary Chat and its existing evidence retry use version 2 memory evaluation.
+SHORT and LONG each explicitly retain their current view or supply a complete,
+bounded next view, with attribution and eligible evidence. Compose SHORT first,
+then consider LONG. The application derives change and review outcome. Explicit
+deferral preserves the current views and pending evidence. Existing authorized
+checkpoints retain one current view per scope, while raw conversation retention
+remains separately authorized. The older interpreted RECENT field is readable
+for compatibility. Ordinary Chat supplies actual exchanges and RECENT+ and
+proposes no interpreted RECENT writes. Older protocol callers still use their
+existing validation path.
+
+### Architectural post-its
+
+- Dear Diary may eventually capture meaningful evolution of understanding in
+  Aida's own voice. Authorized conversation logs provide original evidence for
+  reconstruction. Avoid a separate history of full state snapshots. Diary and
+  logs must honor the user's temporary disposition and retention permissions.
+- Foundational identity belongs outside mutable memory. Protect life and dignity,
+  help with kindness and judgment, and preserve integrity. Understanding never
+  grants execution authority. Consequential actions require independent
+  authorization and confirmation of the action, target and consequences.
+- The Librarian, Philosopher/Socrates, Council and Planner are future advisory
+  rooms for one Aida. Keep unresolved questions available and distinguish
+  fictional judgment exercises from real-world authority. A suggested correction
+  accompanies Aida's understanding until she reconsiders it against evidence.
 
 ## Recovery clarification: one engine, two permission modes
 

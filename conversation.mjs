@@ -121,7 +121,7 @@ export function parseLibrarySuggestion(raw) {
 }
 
 // The provider boundary accepts one envelope and returns JSON text.
-export function createConversationSession({ memoryStore, provider, recoveredTurns = [], loadCanonicalFacts = async () => [], steward,recoverConversation=true,mode='legacy',stateStore,archiveTurns=async()=>{throw Error('Archiving is unavailable.');},sessionId=crypto.randomUUID(),conversationId=null,resetReason='session_created',consolidation=false,independentMemory=false }) {
+export function createConversationSession({ memoryStore, provider, recoveredTurns = [], loadCanonicalFacts = async () => [], steward,recoverConversation=true,mode='legacy',stateStore,archiveTurns=async()=>{throw Error('Archiving is unavailable.');},sessionId=crypto.randomUUID(),conversationId=null,resetReason='session_created',consolidation=false,independentMemory=false,completeViews=false }) {
   let recent = recoverConversation?recoveredTurns.flatMap(turn => [turn.user, turn.aida]).slice(-recentLimit):[];
   let lastOrder = recoveredTurns.reduce((latest, turn) => Math.max(latest, turn.order), 0);
   let affect = { ...initialAffect };
@@ -178,11 +178,11 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
     if(evidence.length>64||JSON.stringify(evidence).length>28000)throw Object.assign(Error(independentMemory?'Conversation context is full. Recovery or an explicit temporary-session discard is required before another Send; no evidence was discarded.':'Pending review evidence is at its bounded limit. Retry the review before continuing; evidence is retained.'),{diagnostic:'memory_review_capacity'});
     const previous=consolidated.get(key)??{scopeId:key,revision:0,entries:[]};
     const retiring=consolidation&&!lookup?recent.slice(0,-(reviewOnly?recentLimit:recentLimit-2)):[];
-    return{...context,...(consolidation?{promptPolicy:{version:1,independentMemory},recentPlus:structuredClone(previous),...(retiring.length?{consolidation:{id:crypto.randomUUID(),scopeId:key,baseRevision:previous.revision,previous:structuredClone(previous),retiring:structuredClone(retiring)}}:{})}:{}),...(independentMemory?{pendingMemory:pendingWork.filter(w=>w.scopeId===key).map(w=>({id:w.id,scopeId:w.scopeId,status:'unresolved',diagnostic:w.diagnostic,sources:[`turn:${w.id}:user`,`turn:${w.id}:aida`]}))}:{}),memoryReview:{version:1,id:crypto.randomUUID(),scopeId:key,triggers,reviewOnly,evidence,sources:evidence.map(e=>e.source),priorObservations:structuredClone(observations.get(key)??[]).slice(-12)},sessionDiagnostics:{...diagnostic,turnSequence:sequence+(reviewOnly?0:1),recentMessages:recent.length,turnsSinceCheckpoint}};
+    return{...context,...(consolidation?{promptPolicy:{version:1,independentMemory},recentPlus:structuredClone(previous),...(retiring.length?{consolidation:{id:crypto.randomUUID(),scopeId:key,baseRevision:previous.revision,previous:structuredClone(previous),retiring:structuredClone(retiring)}}:{})}:{}),...(independentMemory?{pendingMemory:pendingWork.filter(w=>w.scopeId===key).map(w=>({id:w.id,scopeId:w.scopeId,status:'unresolved',diagnostic:w.diagnostic,sources:[`turn:${w.id}:user`,`turn:${w.id}:aida`]}))}:{}),memoryReview:{version:1,...(completeViews?{viewContract:2}:{}),id:crypto.randomUUID(),scopeId:key,triggers,reviewOnly,evidence,sources:evidence.map(e=>e.source),priorObservations:structuredClone(observations.get(key)??[]).slice(-12)},sessionDiagnostics:{...diagnostic,turnSequence:sequence+(reviewOnly?0:1),recentMessages:recent.length,turnsSinceCheckpoint}};
   }
   function acceptArtifact(response,context,receipt,{lookup=false,checkpoint=false}={}){
     if(!semantic)return;
-    const evaluation=response.awake.evaluation,key=context.currentState.scopeId;
+    const evaluation=receipt.evaluation,key=context.currentState.scopeId;
     const artifact={...structuredClone(evaluation),at:new Date().toISOString(),status:receipt.semanticStatus,temporary:memoryMode==='temporary',durable:false,turnSequence:sequence,understandingPersistence:memoryMode==='durable'&&evaluation.decision==='change'?'pending':'not_requested'};
     artifacts.push(artifact);lastEvaluation=artifact;
     diagnostic.lastAttempt={scopeId:key,status:receipt.semanticStatus,phase:context.memoryReview.reviewOnly?'checkpoint':'ordinary_turn'};
@@ -265,15 +265,18 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
         const projected=projectPrompt(request);
         const response=parseConversationResponse(await provider(projected),projected);
         if(!response.skillRequest)consolidationPlan(response,context);
-        if(memoryMode==='durable'&&!sessionResults.length&&response.awake.evaluation.decision==='change')throw Object.assign(Error('A changed review requires an eligible completed exchange before durable persistence; evidence retained.'),{diagnostic:'memory_review_source'});
+        if(memoryMode==='durable'&&!sessionResults.length&&validateAwake(response.awake,projected).evaluation.decision==='change'){
+          throw Object.assign(Error('A changed review requires an eligible completed exchange before durable persistence; evidence retained.'),{diagnostic:'memory_review_source'});
+        }
         const receipt=await steward.apply(envelope,response.awake,true);
+        const {decision}=receipt.evaluation;
         const now=new Date().toISOString(),result={envelope,response,receipt,reviewOnly:true,turn:{turnId:context.memoryReview.id,completedAt:now,user,aida:{source:'review-output:'+context.memoryReview.id,role:'aida',text:response.reply}}};
-        if(response.awake.evaluation.decision!=='deferred')applyWorking(envelope,response,receipt,result);
+        if(decision!=='deferred')applyWorking(envelope,response,receipt,result);
         acceptArtifact(response,context,receipt,{checkpoint:true});
-        if(response.awake.evaluation.decision==='deferred')throw Object.assign(Error('Memory review deferred; all source evidence is retained for retry.'),{diagnostic:'memory_review_deferred'});
-        if(memoryMode==='durable'&&response.awake.evaluation.decision==='change')pendingReviewCommit=response.awake.evaluation.reviewId;
+        if(decision==='deferred')throw Object.assign(Error('Memory review deferred; all source evidence is retained for retry.'),{diagnostic:'memory_review_deferred'});
+        if(memoryMode==='durable'&&decision==='change')pendingReviewCommit=response.awake.evaluation.reviewId;
         recent=recent.slice(-recentLimit);histories.set(currentScope,structuredClone(recent));reviewCheckpoint=undefined;pendingAttempt=undefined;
-        return{status:'reviewed',artifact:lastEvaluation,changed:response.awake.evaluation.decision==='change',requestContext:request.context};
+        return{status:'reviewed',artifact:lastEvaluation,changed:decision==='change',requestContext:request.context};
       }catch(error){
         addEvidence(reviewEvidence);
         if(error.diagnostic!=='memory_review_deferred')failedArtifact(error,{currentState:{scopeId:currentScope},memoryReview:{id:reviewId}},'memory_review');
@@ -283,7 +286,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
     async commitReview(){
       if(memoryMode!=='durable'||!pendingReviewCommit)return null;
       if(!sessionResults.length)throw Error('Reviewed understanding remains uncommitted: no eligible completed exchange is available. Working state is retained; continue the conversation before handoff.');
-      reviewCheckpoint??=await stateStore.prepareUnderstanding(sessionResults,{...lastContext,commitOperationId:pendingReviewCommit});
+      reviewCheckpoint??=await stateStore.prepareUnderstanding(sessionResults,{...lastContext,commitOperationId:pendingReviewCommit},{completeViews});
       const result=await stateStore.commitUnderstanding(reviewCheckpoint);reviewCheckpoint=undefined;this.acceptCommit(result);return result;
     },
     async inspect(){
@@ -309,7 +312,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
       preservation??={choice,archived:false,verified:false};
       if(preserveState&&!preservation.verified){
         if(!stateStore)throw Error('The current-state persistence route is unavailable.');
-        if(!preservation.checkpoint){await steward.checkoutContext(lastContext,{preserveWorking:true});preservation.checkpoint=await stateStore.prepareUnderstanding(temporaryResults,lastContext);}
+        if(!preservation.checkpoint){await steward.checkoutContext(lastContext,{preserveWorking:true});preservation.checkpoint=await stateStore.prepareUnderstanding(temporaryResults,lastContext,{completeViews});}
         preservation.receipt=await stateStore.commitUnderstanding(preservation.checkpoint);preservation.verified=true;
       }
       if(preserveExchanges&&!preservation.archived){await archiveTurns(temporaryResults);preservation.archived=true;}

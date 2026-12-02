@@ -88,16 +88,25 @@ async function stage(client,result,choice='auto') {
 }
 async function commit(client,pending){const saved=await client.journal.save(pending);return client.source.commitCheckpoint(pending.checkpoint,'drive:'+saved.fileId);}
 
-async function ordinaryChat(f,propose,{mode='temporary',mutateResponse,consolidation=false,independentMemory=false,canonicalFacts=async()=>[],bindings=[]}={}){
+async function ordinaryChat(f,propose,{mode='temporary',mutateResponse,consolidation=false,independentMemory=false,completeViews=false,canonicalFacts=async()=>[],bindings=[]}={}){
   const app=await readFile(new URL('./app.mjs',import.meta.url),'utf8'),client=f.open(),requests=[],exchanges=[],budgets=[],events=[],nodes=new Map();let completed;
   const get=id=>{if(!nodes.has(id))nodes.set(id,{value:'',checked:false,disabled:false,hidden:false,textContent:'',handlers:{},addEventListener(name,action){this.handlers[name]=action;},dispatchEvent(event){events.push(event);},setAttribute(){}});return nodes.get(id);};
   const sandbox={byId:get,conversationId,conversationMode:mode,providerCalls:[],selection:{provider:'openai',model:'gpt-6-luna'},pending:undefined,preceding:undefined,sources:[],disposition:'ephemeral',support:get('journal-support'),retention:get('retention'),message:get('message'),send:get('send'),transcript:get('transcript'),details:get('conversation-details'),journalStatus:get('journal-status'),chatStatus:get('chat-status'),projectData:get('project-preview-data'),projectStatus:get('project-save-status'),projectPanel:get('project-preview'),palace:{conversationEvidence:()=>undefined},glasses:{snapshot:()=>undefined},chatt:{offer(){}},localDevelopment:false,select:{value:'openai'},appendExchange:t=>exchanges.push(t),showBudget(){},showJournalContext(){},clearProjectPreview(){},prepareSelection:async()=>({provider:'openai',model:'gpt-6-luna'}),run:(_label,action)=>{completed=Promise.resolve().then(action);return completed;},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},Date,JSON,Error,dispositionFor,availableSupport:()=>undefined,visualReceipt:()=>undefined,checkpointEligible,journalReceipt,makeJournalEvent,contextSource:client.source,journal:client.journal};
   const invoke=createProviders({apiKey:'synthetic-key',fetchRequest:async(url,options)=>{
     assert.equal(url,'https://api.openai.com/v1/responses');const body=JSON.parse(options.body),e=JSON.parse(body.input);requests.push(body);const proposed=propose(e);
-    const reply={version:'0.2',reply:'Synthetic ordinary Chat reply.',intent:'conversation',route:'reply',affect:e.affect,candidates:{facts:[],insights:[],short:[],long:[]},tools:[],awake:{action:{kind:'just_keep_talking',target:null,arguments:[],sources:[],uncertainty:null},rebuild:null,changes:[],candidates:[],contradictions:[],...semanticFields(e,proposed)}};
+    const action={kind:'just_keep_talking',target:null,arguments:[],sources:[],uncertainty:null};
+    const fields=semanticFields(e,proposed);
+    let awake={action,rebuild:null,changes:[],candidates:[],contradictions:[],...fields};
+    if(completeViews){
+      const {decision,outcome,...evaluation}=fields.evaluation;
+      awake={action,candidates:[],contradictions:[],orientation:fields.orientation,
+        short:{mode:'retain'},long:{mode:'retain'},...proposed,
+        evaluation:{...evaluation,version:2,deferred:decision==='deferred'}};
+    }
+    const reply={version:'0.2',reply:'Synthetic ordinary Chat reply.',intent:'conversation',route:'reply',affect:e.affect,candidates:{facts:[],insights:[],short:[],long:[]},tools:[],awake};
     return Response.json({status:'completed',model:'gpt-6-luna',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({result:mutateResponse?mutateResponse(reply,e):reply})}]}],usage:{input_tokens:10,output_tokens:10}});
   }});
-  sandbox.session=createConversationSession({steward:createAwakeSteward(client.source,{sessionId:'ordinary-chat',skills:projectSkills(client.source,bindings)}),stateStore:client.source,mode,consolidation,independentMemory,loadCanonicalFacts:canonicalFacts,sessionId:'ordinary-chat',conversationId,memoryStore:{recall:async()=>null},provider:async e=>{const r=await invoke({provider:'openai',model:'gpt-6-luna',envelope:e});budgets.push(r.promptBudget);sandbox.providerCalls.push({purpose:'offline_ordinary_chat',provider:'openai',model:r.model,usage:r.usage,promptBudget:r.promptBudget,status:'completed'});return r.raw;}});
+  sandbox.session=createConversationSession({steward:createAwakeSteward(client.source,{sessionId:'ordinary-chat',skills:projectSkills(client.source,bindings)}),stateStore:client.source,mode,consolidation,independentMemory,completeViews,loadCanonicalFacts:canonicalFacts,sessionId:'ordinary-chat',conversationId,memoryStore:{recall:async()=>null},provider:async e=>{const r=await invoke({provider:'openai',model:'gpt-6-luna',envelope:e});budgets.push(r.promptBudget);sandbox.providerCalls.push({purpose:'offline_ordinary_chat',provider:'openai',model:r.model,usage:r.usage,promptBudget:r.promptBudget,status:'completed'});return r.raw;}});
   const inspect=app.slice(app.indexOf('  function refreshMindInspector(){'),app.indexOf('  function mindTrace('));
   const trace=app.slice(app.indexOf('  function mindTrace('),app.indexOf('  function mindContext('));
   const save=app.slice(app.indexOf('  async function savePending() {'),app.indexOf('\n  byId("journal-resume")'));
@@ -757,6 +766,171 @@ function scriptedConsolidation(request){
   const thread=old.find(e=>e.kind==='thread');
   return{id:request.id,scopeId:request.scopeId,baseRevision:request.baseRevision,entries:[reference,{kind:'thread',text:'The sunlight question remains unresolved; no conclusion was established.',sources:[thread?.source??retiring.at(-1).source]}]};
 }
+
+const replaceView=(text,sources,kind='interpretation')=>({mode:'replace',text,sources,kind});
+
+test('ordinary project snapshots evolve SHORT and LONG, correct a misunderstanding, and derive no change in either privacy mode',async t=>{
+  const sizes={};
+  for(const mode of ['temporary','durable']){
+    const f=fixture();
+    const legacy=[{source:'old-atlas-handoff',text:'Legacy project handoff.'}];
+    f.files.get('atlas').record.recent=legacy;
+    const charter='Make the library usable during heat waves. Keep step-free access and protect the historic reading room.';
+    const evolved='Make the library usable during heat waves and winter outages. Keep step-free access and protect the historic reading room.';
+    const first='Aida tentatively understands that the pilot will close the reading room. The step-free side entrance remains open.';
+    const corrected='Close only the west entrance during the pilot. The reading room stays open, and so does the step-free side entrance.';
+    const next='Survey the west entrance for the pilot. Keep the step-free side entrance and reading room open.';
+    const ui=await ordinaryChat(f,e=>{
+      const {turnSequence}=e.context.sessionDiagnostics;
+      const ref=e.user.source;
+      if(turnSequence===1)return{short:replaceView(first,[ref],'uncertainty'),long:replaceView(charter,[ref])};
+      if(turnSequence===2){
+        assert.equal(e.context.currentState.short[0].text,first);
+        return{short:replaceView(corrected,[ref,e.context.currentState.short[0].source])};
+      }
+      if(turnSequence===3){
+        assert.equal(e.context.currentState.short[0].text,corrected);
+        return{short:replaceView(next,[ref,e.context.currentState.short[0].source]),long:replaceView(evolved,[ref,e.context.currentState.long[0].source])};
+      }
+      if(turnSequence===5)return{short:replaceView(next,[ref])}; // Identical replacement derives no change.
+      return{};
+    },{mode,completeViews:true,consolidation:true,independentMemory:true,mutateResponse:(reply,e)=>{
+      if(e.context.consolidation)reply.consolidation=scriptedConsolidation(e.context.consolidation);
+      if(mode==='temporary')sizes[e.context.sessionDiagnostics.turnSequence]=tokenCount(reply);
+      return reply;
+    }});
+    await ui.session.enterScope('atlas');
+    await ui.send('Keep the library usable in heat waves, preserving historic fabric and step-free access. Close the west side for the pilot.');
+    const initial=structuredClone(ui.session.memoryStatus.current);
+    await ui.send('By west side I mean only the west entrance. Keep the reading room and step-free side entrance open.');
+    const correctedState=ui.session.memoryStatus.current;
+    assert.equal(correctedState.short[0].text,corrected);
+    assert.deepEqual(correctedState.long,initial.long);
+    assert.ok(correctedState.short[0].meaning[0].sources.includes(initial.short[0].source));
+    await ui.send('Add winter outage resilience to the charter. Next, survey the west entrance.');
+    const current=structuredClone(ui.session.memoryStatus.current);
+    assert.equal(current.long[0].text,evolved);
+    assert.equal(current.short[0].text,next);
+    assert.equal(current.short[0].meaning.length,1);
+    const writes=f.writes.length;
+    await ui.send('Thanks, that captures it.');
+    await ui.send('Agreed.');
+    assert.deepEqual(ui.session.memoryStatus.current.short,current.short);
+    assert.deepEqual(ui.session.memoryStatus.current.long,current.long);
+    assert.equal(ui.session.memoryStatus.current.meaningRevision,current.meaningRevision);
+    assert.equal(ui.session.memoryStatus.review.last.decision,'no_change');
+    assert.equal(ui.session.memoryStatus.review.last.outcome,'reviewed_discarded');
+    assert.equal(f.writes.length,writes);
+    assert.deepEqual(ui.session.memoryStatus.current.recent,legacy);
+    assert.deepEqual(f.files.get('global').record.short,[]);
+    assert.deepEqual(f.files.get('beta').record.short,[]);
+    const advertised=ui.requests[0].text.format.schema.properties.result;
+    const fields=(advertised.anyOf?.[0]??advertised).properties.awake.properties;
+    assert.ok(fields.short&&fields.long);
+    assert.equal(fields.changes,undefined);
+    assert.equal(fields.evaluation.properties.decision,undefined);
+    assert.equal(fields.evaluation.properties.outcome,undefined);
+    if(mode==='durable'){
+      const cold=await f.open().source.load('atlas');
+      assert.equal(f.files.get('atlas').record.memoryBridge.revision,3);
+      assert.equal(f.files.get('atlas').record.short[0].text,next);
+      assert.equal(f.files.get('atlas').record.long[0].text,evolved);
+      assert.deepEqual(f.files.get('atlas').record.recent,legacy);
+      assert.ok(cold);
+    }else assert.equal(writes,0);
+  }
+  t.diagnostic(`Complete project responses in o200k_base reference tokens: ${JSON.stringify(sizes)}`);
+});
+
+test('ordinary snapshot correction uses newer evidence for SHORT while RECENT+ waits for that exchange to retire',async()=>{
+  const f=fixture();
+  const original='Fiction: Chaos is Minister of Sardines. The office is by the kitchen and the salary is twelve cans annually.';
+  const correction='Fiction: Chaos is Ambassador of Sardines. The office is by the kitchen and the salary is twelve cans annually.';
+  const ui=await ordinaryChat(f,e=>e.user.text.includes('Minister')?{short:replaceView(original,[e.user.source])}:
+    e.user.text.includes('Ambassador')?{short:replaceView(correction,[e.user.source,e.context.currentState.short[0].source])}:{},
+    {completeViews:true,independentMemory:true,consolidation:true,mutateResponse:(reply,e)=>{
+      const request=e.context.consolidation;
+      if(!request)return reply;
+      const retiringCorrection=request.retiring.find(entry=>entry.text.includes('Ambassador'));
+      const previous=request.previous.entries[0];
+      const text=retiringCorrection?'The fictional title was corrected to Ambassador.':previous?.text??'The fictional title introduced earlier was Minister.';
+      reply.consolidation={id:request.id,scopeId:request.scopeId,baseRevision:request.baseRevision,
+        entries:[{kind:'correction',text,sources:[retiringCorrection?.source??previous?.source??request.retiring[0].source]}]};
+      return reply;
+    }});
+  for(const text of ['Appoint Chaos Minister.','His office is by the kitchen.','Pay twelve cans per year.','Correction: Ambassador.'])await ui.send(text);
+  assert.equal(ui.session.memoryStatus.current.short[0].text,correction);
+  assert.deepEqual(ui.session.memoryStatus.current.long,[]);
+  assert.match(ui.session.memoryStatus.recentPlus.entries[0].text,/Minister/);
+  const boundary=ui.requests.at(-1);
+  assert.match(boundary.instructions,/Exclude their information from the entry text too/);
+  const packet=JSON.parse(boundary.input);
+  assert.ok(packet.context.memoryReview.evidence.some(item=>item.text.includes('Ambassador')));
+  assert.ok(!packet.context.consolidation.retiring.some(item=>item.text.includes('Ambassador')));
+  const responseSchema=boundary.text.format.schema.properties.result;
+  const consolidationSchema=(responseSchema.anyOf?.[0]??responseSchema).properties.consolidation;
+  assert.ok(!consolidationSchema.properties.entries.items.properties.sources.items.enum.includes(packet.user.source));
+  for(const text of ['Continue.','What next?','All set.'])await ui.send(text);
+  assert.match(ui.session.memoryStatus.recentPlus.entries[0].text,/Ambassador/);
+  assert.equal(f.writes.length,0);
+});
+
+test('snapshot failures and explicit deferral preserve the reply and scoped pending evidence until valid Review',async()=>{
+  const f=fixture();let invalid=true;
+  const ui=await ordinaryChat(f,e=>{
+    const review=e.context.memoryReview;
+    if(review.reviewOnly)return{short:replaceView('The agreed milestone is Friday.',[review.evidence.find(item=>item.text.includes('Friday')).source],'claim')};
+    return{};
+  },{completeViews:true,consolidation:true,independentMemory:true,mutateResponse:(reply,e)=>{
+    if(invalid&&e.user.text.includes('Friday'))reply.awake.short=replaceView('The agreed milestone is Friday.',['project:foreign-secret']);
+    if(e.user.text.includes('Still'))reply.awake.evaluation.deferred=true;
+    return reply;
+  }});
+  await ui.send('The new milestone is Friday.');
+  assert.equal(ui.exchanges.length,1);
+  assert.equal(ui.session.memoryStatus.review.pendingWork[0].diagnostic,'memory_view_replacement');
+  await ui.send('Still discussing that milestone.');
+  const request=JSON.parse(ui.requests.at(-1).input);
+  assert.equal(request.context.pendingMemory.length,1);
+  assert.doesNotMatch(JSON.stringify(request),/foreign-secret/);
+  assert.deepEqual(ui.session.memoryStatus.current.short,[]);
+  assert.equal(ui.session.memoryStatus.review.pendingWork.at(-1).diagnostic,'memory_review_deferred');
+  invalid=false;
+  await ui.session.review('explicit_review');
+  assert.equal(ui.exchanges.length,2);
+  assert.equal(ui.session.memoryStatus.review.pendingWork.length,0);
+  assert.equal(ui.session.memoryStatus.current.short[0].text,'The agreed milestone is Friday.');
+  assert.equal(f.writes.length,0);
+  const choice=await ui.session.setMode('durable');
+  assert.equal(choice.needsChoice,true);
+  assert.equal(f.writes.length,0);
+  const saved=await ui.session.setMode('durable','understanding');
+  assert.equal(saved.verified.status,'verified');
+  assert.equal(saved.verified.records[0].validation,'accepted');
+  const stored=f.files.get('global').record;
+  assert.equal(stored.short[0].text,'The agreed milestone is Friday.');
+  assert.deepEqual(stored.livingMind.conversation,[]);
+  assert.ok(!JSON.stringify(stored).includes('Still discussing that milestone.'));
+  assert.ok(f.writes.every(write=>write.kind==='context'));
+});
+
+test('snapshot RECENT+ rejection protects the prior view when a summary cites a newer exchange',async()=>{
+  const f=fixture();
+  const ui=await ordinaryChat(f,e=>e.context.consolidation?{short:replaceView('The test date moved to Friday.',[e.user.source])}:{},
+    {completeViews:true,consolidation:true,independentMemory:true,mutateResponse:(reply,e)=>{
+      if(e.context.consolidation){
+        reply.consolidation=scriptedConsolidation(e.context.consolidation);
+        reply.consolidation.entries[0].text='The test date moved to Friday.';
+        reply.consolidation.entries[0].sources=[e.user.source];
+      }
+      return reply;
+    }});
+  for(const text of ['The test was planned.','We will check the equipment.','I will confirm the date.','The date moved to Friday.'])await ui.send(text);
+  assert.equal(ui.exchanges.length,4);
+  assert.equal(ui.session.memoryStatus.review.pendingWork[0].diagnostic,'recent_plus_sources_unknown');
+  assert.deepEqual(ui.session.memoryStatus.current.short,[]);
+  assert.equal(ui.session.memoryStatus.recentPlus,null);
+});
 
 test('30 ordinary turns repeatedly consolidate Everyday and project RECENT+ atomically with stable measured prompt budgets',async()=>{
   const measurements=[];

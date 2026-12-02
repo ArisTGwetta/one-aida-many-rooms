@@ -429,7 +429,7 @@ async function setupChat(folderId) {
     session = createConversationSession({
       memoryStore: store,
       steward: (steward = createAwakeSteward(contextSource, { recoveredTurns: byId('mind-state-only').checked?[]:turns, skills,sessionId:livingSessionId })),
-      mode:conversationMode,stateStore:contextSource,consolidation:true,independentMemory:true,
+      mode:conversationMode,stateStore:contextSource,consolidation:true,independentMemory:true,completeViews:true,
       sessionId:`${livingSessionId}:${++conversationEpoch}`,conversationId:id,resetReason:reason,
       async archiveTurns(results){
         for(const result of results){

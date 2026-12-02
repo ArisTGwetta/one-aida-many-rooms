@@ -1,5 +1,5 @@
 import { parseConversationResponse, parseConversationalReply, parseLibrarySuggestion } from "./conversation.mjs";
-import { awakeInstructions, awakeSchema,semanticAwakeSchema } from "./awake-context.mjs";
+import { awakeInstructions, awakeSchema, semanticAwakeSchema, snapshotAwakeInstructions, snapshotAwakeSchema } from "./awake-context.mjs";
 import { maxSleepBytes, parseSleepResponse, sleepInstructions, sleepSchema } from "./sleep-contract.mjs";
 import { promptBudget } from './prompt-budget.mjs';
 import { consolidationSchemaFor, consolidationInstructions } from './recent-plus.mjs';
@@ -158,7 +158,9 @@ export function createProviders({ apiKey, ollamaEndpoint, fetchRequest = fetch }
     }
     if (envelope.visualEvidence?.status === "ready" && !image) throw new ProviderError("The active image is unavailable.");
     const review=envelope.context?.memoryReview;
-    const reviewSchema=review?{...semanticAwakeSchema,properties:{...semanticAwakeSchema.properties,evaluation:{...semanticAwakeSchema.properties.evaluation,properties:{...semanticAwakeSchema.properties.evaluation.properties,
+    const snapshots = review?.viewContract === 2;
+    const selectedSchema = snapshots ? snapshotAwakeSchema : semanticAwakeSchema;
+    const reviewSchema=review?{...selectedSchema,properties:{...selectedSchema.properties,evaluation:{...selectedSchema.properties.evaluation,properties:{...selectedSchema.properties.evaluation.properties,
       reviewId:{type:'string',enum:[review.id]},scopeId:{type:'string',enum:[review.scopeId]},
       coveredSources:{type:'array',items:{type:'string',enum:review.sources},minItems:review.sources.length,maxItems:review.sources.length}
     }}}}:awakeSchema;
@@ -166,7 +168,7 @@ export function createProviders({ apiKey, ollamaEndpoint, fetchRequest = fetch }
     const skills = envelope.context?.retrievalComplete ? [] :
       envelope.context?.capabilities.filter(skill => ["read", "preview"].includes(skill.phase)) ?? [];
     const format = envelope.context
-      ? { name: "aida_conversation_v02_awake", instructions: `${instructions} ${awakeInstructions}`,
+      ? { name: snapshots ? "aida_conversation_v02_views" : "aida_conversation_v02_awake", instructions: `${instructions} ${snapshots ? snapshotAwakeInstructions : awakeInstructions}`,
         schema: finalSchema, tokens: envelope.context.memoryReview?.triggers.some(t=>t!=='per_turn')?3000:2000 }
       : { name: "aida_conversation_v02", instructions, schema, tokens: maxOutputTokens };
     if (envelope.visualEvidence) {

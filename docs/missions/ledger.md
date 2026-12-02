@@ -187,3 +187,35 @@ duplicate turns, invalid conversational affect, explicit discard, capacity recov
 project/global isolation, durable pending-write suppression and excluded content.
 No paid calls or live Drive writes were performed. Actual model/live acceptance
 remains open. CURRENT is unchanged; publication is restricted to existing CANDIDATE.
+
+### Complete SHORT and LONG in ordinary Chat
+
+The supervised temporary Chaos session demonstrated Graceful Failure: the reply,
+corrected fictional details and pending evidence survived a rejected memory
+proposal. The live `memory_decision` mismatch motivated this contract revision.
+
+Ordinary Chat and its existing retry now require an explicit retain or complete
+attributed replacement for each selected-scope SHORT and LONG. The app derives
+change/no-change and outcome. Explicit deferral and failed validation keep the
+existing protected working state and scoped pending evidence. The interpreted
+RECENT field remains readable for compatibility, with its write path excluded
+from the ordinary response. RECENT+ still accepts only retiring or previous
+entry citations, and its instructions explicitly exclude newer details from
+summary text until those exchanges retire.
+
+Temporary and durable modes use the same semantic proposal. Existing
+conditional checkpoints and readback verify durable changes. Explicitly
+preserving temporary understanding still excludes the raw conversation.
+Existing journal checkpoint envelopes retain their recovery role. There is
+no added historical snapshot store. The memory contract records Dear Diary,
+foundational identity and advisory rooms as future direction.
+
+210 offline tests pass. The project fixture exercises a charter change, a
+current-stage correction, unrelated commitments, and a no-change turn in both
+privacy modes. The Chaos and recovery fixtures cover the consolidation boundary,
+deferral, rejection, scoped retry, and understanding-only preservation. The
+local reference tokenizer measures complete fixture replies at about 385–650
+tokens including review metadata and RECENT+ where present. These simulations
+do not establish live adherence to the snapshot or RECENT+ content instructions.
+The existing CANDIDATE is the only publication lane. No paid calls or live
+Drive writes were made.
