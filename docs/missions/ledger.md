@@ -219,3 +219,28 @@ tokens including review metadata and RECENT+ where present. These simulations
 do not establish live adherence to the snapshot or RECENT+ content instructions.
 The existing CANDIDATE is the only publication lane. No paid calls or live
 Drive writes were made.
+
+### Sleep handoff and state-only waking
+
+The supervised lighthouse acceptance passed on source `c642416`: ordinary
+SHORT and LONG evolved, corrected an earlier decision and retained unrelated
+understanding. A later SHORT-only update advanced meaning revision 3 to 4 with
+no rejection, while the committed revision stayed 0. Two live RECENT+
+consolidations respected retiring evidence. Live consolidation of the
+correction itself remains an open follow-up.
+
+The session Sleep handoff now uses the existing scoped Review before showing
+the preservation comparison. A clear correction can evolve current
+understanding. A suggested clarification is carried alongside it in the
+existing review questions collection. Failed or deferred review leaves evidence
+in the session and disables saving until a successful retry. Discard is
+explicit. A save is bound to the compared state and committed revision, and
+uses the verified understanding-only checkpoint with source fingerprints.
+An uncertain write is retried with the same checkpoint. New conversation
+retains the selected room and the state-only option excludes recovered dialogue.
+
+214 offline tests pass. Coverage exercises the actual comparison handler, cancellation and
+discard, private project waking with a retained doubt, stale consent, and a
+lost save response. The reflective Drive-journal queue remains separate.
+Dear Diary remains future direction. Only CANDIDATE is published. No paid
+provider calls or live Drive writes were made.

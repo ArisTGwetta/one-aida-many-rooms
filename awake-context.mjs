@@ -327,6 +327,15 @@ export function createContextSource(folderId, token, fetchRequest = fetch) {
       const views=completeViews?['long','short']:['long','short','recent'];
       const recordName=projectId?`aida-context-project-${projectId}.json`:ownedRecords[0][1];
       const committed=loaded.get(recordName)?.doc;
+      if(completeViews){
+        const additions=(before=[],after=[])=>after.filter(item=>!before.some(old=>JSON.stringify(old)===JSON.stringify(item)));
+        const previousReview=committed?.memoryBridge?.review;
+        receipt.candidates=additions(previousReview?.candidates,current.review?.candidates);
+        receipt.contradictions=additions(previousReview?.questions,current.review?.questions);
+        const orientation=additions(committed?.livingMind?.orientation.evidence,current.orientation?.evidence);
+        receipt.orientationApplied=orientation.length>0;
+        receipt.orientationChanges={focus:null,unfinished:orientation};
+      }
       for(const layer of views){
         if(current[layer]?.length!==1)continue;
         const entry=current[layer][0];
@@ -579,6 +588,9 @@ export function validateAwake(awake, envelope) {
   if (!exact(awake, ["action", "rebuild", "changes", "candidates", "contradictions",...(protocol?['evaluation','orientation']:[])])) reject("awake_shape");
   if (!exact(action, ["kind", "target", "arguments", "sources", "uncertainty"])) reject("awake_action_shape");
   if (!kinds.includes(action.kind)) reject("awake_action_kind");
+  if (snapshots && protocol.reviewOnly && protocol.triggers.includes('sleep') && !optionalSources.includes(action.kind)) {
+    reject('memory_sleep_action', 'Sleep review cannot change rooms or propose an action.');
+  }
   if (action.target !== null && !bounded(action.target, 120)) reject("awake_action_target");
   if (action.uncertainty !== null && !bounded(action.uncertainty, 240)) reject("awake_action_uncertainty");
   if (!validSources(action.sources, !optionalSources.includes(action.kind))) reject("awake_action_sources");
@@ -650,6 +662,19 @@ export function validateAwake(awake, envelope) {
     if(evaluation.domain!=='everyday'&&awake.candidates.some(c=>c.scope==='global'&&c.layer==='facts'))reject('memory_domain_fact','Fiction, consultations and uncertain hypotheses cannot establish personal facts.');
     if([...awake.changes,...awake.candidates,...awake.contradictions].some(c=>!scopeAllowed(c,envelope)))reject('memory_scope','Semantic updates cannot cross the selected room scope.');
     if(awake.changes.some(c=>!c.operation))reject('memory_operation','Semantic updates require explicit meaning operations.');
+  }
+  if(snapshots){
+    const merge=(old=[],next)=>[...new Map([...old,...next].map(entry=>[JSON.stringify([entry.text,entry.sources,entry.layer]),entry])).values()];
+    const existing=envelope.context.currentState.review;
+    const selectedScope=envelope.context.currentProjectId?'project':'global';
+    try{
+      validateReview({
+        candidates:merge(existing?.candidates,awake.candidates.filter(entry=>entry.scope===selectedScope)),
+        questions:merge(existing?.questions,awake.contradictions.filter(entry=>entry.scope===selectedScope))
+      });
+    }catch{
+      reject('memory_review_capacity','Scoped review capacity reached. Current questions and eligible evidence are retained.');
+    }
   }
   return awake;
 }

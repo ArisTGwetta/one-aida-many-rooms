@@ -1,6 +1,6 @@
 # Aida memory contract v1
 
-**Version 1.5.0 — authoritative architectural requirements.**
+**Version 1.6.0 — authoritative architectural requirements.**
 Original reconciliation: November 21, 2026. Living Mind refinement: November 22.
 This is not a declaration that the implementation satisfies every requirement.
 Envelope `0.2`, context `schema_version: 1` and Theater schemas are separate
@@ -18,6 +18,23 @@ remains separately authorized. The older interpreted RECENT field is readable
 for compatibility. Ordinary Chat supplies actual exchanges and RECENT+ and
 proposes no interpreted RECENT writes. Older protocol callers still use their
 existing validation path.
+
+## Sleep handoff and state-only waking
+
+The ordinary session handoff reviews eligible evidence in the selected scope
+before asking what to preserve. The comparison shows the reviewed current
+understanding and any sourced questions beside it. A possible alternative
+belongs in a review question until evidence supports a change to Aida's current
+view. Review retains the conversational affect. Failed or deferred review keeps
+its evidence available for retry, and requires explicit discard to let it go.
+
+Save authorization refers to the compared state. It uses the conditional
+understanding-only checkpoint and preserves validated questions with their
+provenance, without archiving the temporary exchanges. Discard leaves committed
+understanding intact. A state-only wake supplies the committed understanding
+and authorized questions without recovered dialogue. New conversation retains
+the active room. The separate Drive-journal Sleep proposal queue retains its
+existing role.
 
 ### Architectural post-its
 

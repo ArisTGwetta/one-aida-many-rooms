@@ -88,7 +88,7 @@ async function stage(client,result,choice='auto') {
 }
 async function commit(client,pending){const saved=await client.journal.save(pending);return client.source.commitCheckpoint(pending.checkpoint,'drive:'+saved.fileId);}
 
-async function ordinaryChat(f,propose,{mode='temporary',mutateResponse,consolidation=false,independentMemory=false,completeViews=false,canonicalFacts=async()=>[],bindings=[]}={}){
+async function ordinaryChat(f,propose,{mode='temporary',mutateResponse,consolidation=false,independentMemory=false,completeViews=false,canonicalFacts=async()=>[],bindings=[],recoverConversation=true,recoveredTurns=[],sessionId='ordinary-chat'}={}){
   const app=await readFile(new URL('./app.mjs',import.meta.url),'utf8'),client=f.open(),requests=[],exchanges=[],budgets=[],events=[],nodes=new Map();let completed;
   const get=id=>{if(!nodes.has(id))nodes.set(id,{value:'',checked:false,disabled:false,hidden:false,textContent:'',handlers:{},addEventListener(name,action){this.handlers[name]=action;},dispatchEvent(event){events.push(event);},setAttribute(){}});return nodes.get(id);};
   const sandbox={byId:get,conversationId,conversationMode:mode,providerCalls:[],selection:{provider:'openai',model:'gpt-6-luna'},pending:undefined,preceding:undefined,sources:[],disposition:'ephemeral',support:get('journal-support'),retention:get('retention'),message:get('message'),send:get('send'),transcript:get('transcript'),details:get('conversation-details'),journalStatus:get('journal-status'),chatStatus:get('chat-status'),projectData:get('project-preview-data'),projectStatus:get('project-save-status'),projectPanel:get('project-preview'),palace:{conversationEvidence:()=>undefined},glasses:{snapshot:()=>undefined},chatt:{offer(){}},localDevelopment:false,select:{value:'openai'},appendExchange:t=>exchanges.push(t),showBudget(){},showJournalContext(){},clearProjectPreview(){},prepareSelection:async()=>({provider:'openai',model:'gpt-6-luna'}),run:(_label,action)=>{completed=Promise.resolve().then(action);return completed;},CustomEvent:class{constructor(type,options){this.type=type;this.detail=options?.detail;}},Date,JSON,Error,dispositionFor,availableSupport:()=>undefined,visualReceipt:()=>undefined,checkpointEligible,journalReceipt,makeJournalEvent,contextSource:client.source,journal:client.journal};
@@ -106,13 +106,17 @@ async function ordinaryChat(f,propose,{mode='temporary',mutateResponse,consolida
     const reply={version:'0.2',reply:'Synthetic ordinary Chat reply.',intent:'conversation',route:'reply',affect:e.affect,candidates:{facts:[],insights:[],short:[],long:[]},tools:[],awake};
     return Response.json({status:'completed',model:'gpt-6-luna',output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({result:mutateResponse?mutateResponse(reply,e):reply})}]}],usage:{input_tokens:10,output_tokens:10}});
   }});
-  sandbox.session=createConversationSession({steward:createAwakeSteward(client.source,{sessionId:'ordinary-chat',skills:projectSkills(client.source,bindings)}),stateStore:client.source,mode,consolidation,independentMemory,completeViews,loadCanonicalFacts:canonicalFacts,sessionId:'ordinary-chat',conversationId,memoryStore:{recall:async()=>null},provider:async e=>{const r=await invoke({provider:'openai',model:'gpt-6-luna',envelope:e});budgets.push(r.promptBudget);sandbox.providerCalls.push({purpose:'offline_ordinary_chat',provider:'openai',model:r.model,usage:r.usage,promptBudget:r.promptBudget,status:'completed'});return r.raw;}});
+  sandbox.session=createConversationSession({steward:createAwakeSteward(client.source,{sessionId,skills:projectSkills(client.source,bindings)}),stateStore:client.source,mode,consolidation,independentMemory,completeViews,loadCanonicalFacts:canonicalFacts,recoverConversation,recoveredTurns,sessionId,conversationId,memoryStore:{recall:async()=>null},provider:async e=>{const r=await invoke({provider:'openai',model:'gpt-6-luna',envelope:e});budgets.push(r.promptBudget);sandbox.providerCalls.push({purpose:'offline_ordinary_chat',provider:'openai',model:r.model,usage:r.usage,promptBudget:r.promptBudget,status:'completed'});return r.raw;}});
   const inspect=app.slice(app.indexOf('  function refreshMindInspector(){'),app.indexOf('  function mindTrace('));
   const trace=app.slice(app.indexOf('  function mindTrace('),app.indexOf('  function mindContext('));
   const save=app.slice(app.indexOf('  async function savePending() {'),app.indexOf('\n  byId("journal-resume")'));
   const handler=app.slice(app.indexOf('  byId("chat-form").addEventListener("submit"'),app.indexOf('\n  return async () => {'));
-  runInNewContext(`let mindEvidence={};${inspect}${trace}${save}${handler}`,sandbox);
-  return{client,session:sandbox.session,requests,exchanges,budgets,events,get,async send(text){get('message').value=text;get('chat-form').handlers.submit({preventDefault(){}});return completed;}};
+  const sleep=app.slice(app.indexOf('  function showMode(){'),app.indexOf("  for(const mode of ['temporary','durable'])byId('mode-'+mode).addEventListener"));
+  runInNewContext(`let mindEvidence={};${inspect}${trace}${save}${sleep}${handler}`,sandbox);
+  return{client,session:sandbox.session,requests,exchanges,budgets,events,get,
+    async send(text){get('message').value=text;get('chat-form').handlers.submit({preventDefault(){}});return completed;},
+    async sleep(choice){const dialog=get('memory-transition');dialog.showModal=()=>queueMicrotask(()=>{dialog.returnValue=choice;dialog.handlers.close();});return sandbox.endConversation();}
+  };
 }
 test('normal awake updates checkpoint one current global LONG/SHORT/RECENT and survive outside the journal recovery window',async()=>{
   const f=fixture(),client=f.open();const c=chat(client.source,e=>e.user.text==='We approved the new plan.'?{rebuild:'meaningful_event',changes:['long','short','recent'].map(layer=>change(e,'global',layer,layer+' current plan','EXPAND',[unit(layer+'-plan','A synthetic approved plan.',e.user.source)]))}:{});
@@ -768,6 +772,154 @@ function scriptedConsolidation(request){
 }
 
 const replaceView=(text,sources,kind='interpretation')=>({mode:'replace',text,sources,kind});
+const sleepViews={completeViews:true,consolidation:true,independentMemory:true};
+
+test('Sleep reviews a pending project correction before the dialog, preserves an advisory doubt, and wakes from state alone',async()=>{
+  const f=fixture();
+  const charter='Maintain the lighthouse and protect the kelp beds. Plan for access by boat only.';
+  const previous='Inspect the southern dock next. Keep the kelp survey scheduled.';
+  const evolved='Inspect the northern dock next. Keep the kelp survey scheduled.';
+  const question='We planned for boat-only access. Did the permit note concern routine arrivals only, with an exception for emergencies?';
+  const marker='RAW_PRIVATE_LIGHTHOUSE_NOTE';
+  const ui=await ordinaryChat(f,e=>{
+    const review=e.context.memoryReview;
+    if(review.reviewOnly){
+      const correction=review.evidence.find(item=>item.text.includes(marker));
+      assert.ok(correction);
+      assert.equal(e.context.pendingMemory.length,1);
+      assert.equal(e.context.currentState.short[0].text,previous);
+      return{
+        short:replaceView(evolved,[correction.source,e.context.currentState.short[0].source]),
+        contradictions:[{scope:'project',text:question,sources:[correction.source],rationale:'The note leaves the emergency exception ambiguous.'}]
+      };
+    }
+    if(e.user.text.includes(marker))return{short:replaceView(evolved,['fabricated:source'])};
+    return{short:replaceView(previous,[e.user.source]),long:replaceView(charter,[e.user.source])};
+  },{...sleepViews,mutateResponse:(reply,e)=>{
+    reply.affect=e.context.memoryReview.reviewOnly?{valence:-1,arousal:0,label:'review-only',expression:null}:
+      {valence:0.4,arousal:0.3,label:'focused',expression:null};
+    return reply;
+  }});
+  await ui.session.enterScope('atlas');
+  await ui.send('Plan boat-only access and protect the kelp beds. Inspect the southern dock before the survey.');
+  await ui.send(`Use the northern dock instead. The permit note might concern routine arrivals. ${marker}`);
+  const correctionSource=ui.exchanges.at(-1).user.source;
+  assert.equal(ui.session.memoryStatus.review.pendingWork.length,1);
+  assert.equal(await ui.sleep('cancel'),false);
+  assert.equal(f.writes.length,0);
+  assert.equal(ui.exchanges.length,2);
+  const compared=ui.get('sleep-comparison').textContent;
+  assert.ok(compared.includes(charter)&&compared.includes(evolved)&&compared.includes(question));
+  assert.ok(!compared.includes(marker)&&!compared.includes('review-only'));
+  assert.ok(ui.requests.at(-1).instructions.includes('preserve the existing understanding on that point'));
+  assert.equal(ui.session.memoryStatus.review.pendingWork.length,0);
+  assert.equal(ui.session.memoryStatus.current.affect.label,'focused');
+  const calls=ui.requests.length;
+  assert.equal(await ui.sleep('understanding'),true);
+  assert.equal(ui.requests.length,calls);
+  const stored=f.files.get('atlas').record;
+  assert.equal(stored.short[0].text,evolved);
+  assert.equal(stored.long[0].text,charter);
+  assert.equal(stored.memoryBridge.review.questions[0].text,question);
+  assert.ok(stored.memoryBridge.stateReceipt.sources.some(item=>item.source===correctionSource));
+  assert.equal(stored.livingMind.checkout,null);
+  assert.deepEqual(stored.livingMind.conversation,[]);
+  assert.ok(!JSON.stringify(stored).includes(marker));
+  assert.ok(f.writes.every(write=>write.kind==='context'&&write.id==='atlas'));
+  for(const project of ['atlas',null,'beta']){
+    const cold=await ordinaryChat(f,()=>({}),{...sleepViews,recoverConversation:false,recoveredTurns:ui.exchanges,sessionId:'cold-wake'});
+    if(project)await cold.session.enterScope(project);
+    await cold.send('Good morning.');
+    const request=JSON.parse(cold.requests.at(-1).input);
+    assert.deepEqual(request.memory.recent,[]);
+    assert.deepEqual(request.context.currentState.conversation,[]);
+    assert.deepEqual(request.context.memoryReview.evidence.map(item=>item.text),['Good morning.']);
+    assert.ok(!JSON.stringify(request).includes(marker));
+    if(project==='atlas'){
+      assert.equal(request.context.currentState.short[0].text,evolved);
+      assert.equal(request.context.currentState.long[0].text,charter);
+      assert.equal(request.context.currentState.review.questions[0].text,question);
+    }else assert.ok(!JSON.stringify(request).includes(question));
+  }
+});
+
+test('deferred or rejected Sleep retains evidence on cancel and permits explicit discard without writing',async()=>{
+  for(const failure of ['deferred','invalid','action']){
+    const f=fixture();
+    f.files.get('global').record.short=[{source:'existing:plan',text:'Previously committed plan.'}];
+    const before=structuredClone(f.files.get('global').record);
+    const ui=await ordinaryChat(f,e=>e.context.memoryReview.reviewOnly?{}:
+      {short:replaceView('Unvalidated alternate plan.',['fabricated:source'])},
+      {...sleepViews,mutateResponse:(reply,e)=>{
+        if(e.context.memoryReview.reviewOnly){
+          if(failure==='deferred')reply.awake.evaluation.deferred=true;
+          else if(failure==='action')reply.awake.action={kind:'switch_project',target:'atlas',arguments:[],sources:[e.context.memoryReview.sources[0]],uncertainty:null};
+          else reply.awake.evaluation.reason='';
+        }
+        return reply;
+      }});
+    await ui.send('An unresolved change.');
+    const pending=ui.session.memoryStatus.review.pendingSources;
+    assert.equal(await ui.sleep('cancel'),false);
+    assert.deepEqual(ui.session.memoryStatus.review.pendingSources,pending);
+    assert.equal(ui.get('preserve-understanding').disabled,true);
+    assert.match(ui.get('memory-transition-explanation').textContent,/evidence source\(s\) remain unreviewed/);
+    assert.equal(ui.session.memoryStatus.scopeId,'everyday');
+    assert.equal(f.writes.length,0);
+    const calls=ui.requests.length;
+    await ui.session.endSession('discard');
+    assert.equal(ui.requests.length,calls);
+    assert.deepEqual(f.files.get('global').record,before);
+    assert.deepEqual(ui.session.memoryStatus.current.short,before.short);
+    assert.equal(ui.session.memoryStatus.review.pendingWork.length,0);
+  }
+});
+
+test('Sleep authorization binds to the compared state and rejects a newer committed revision',async()=>{
+  const f=fixture();
+  const local=await ordinaryChat(f,e=>e.context.memoryReview.reviewOnly?{}:
+    {short:replaceView(e.user.text,[e.user.source])},{...sleepViews,sessionId:'local-sleep'});
+  await local.send('Local first draft.');
+  const oldComparison=await local.session.endSession();
+  await local.send('Local second draft.');
+  await assert.rejects(local.session.endSession('understanding',oldComparison.decisionId),/current Sleep comparison/);
+  assert.equal(f.writes.length,0);
+  const comparison=await local.session.endSession();
+  const remote=await ordinaryChat(f,e=>e.context.memoryReview.reviewOnly?{}:
+    {short:replaceView('Newer committed plan.',[e.user.source])},{...sleepViews,mode:'durable',sessionId:'remote-writer'});
+  await remote.send('An authorized newer plan.');
+  await remote.session.handoff();
+  const writes=f.writes.length;
+  await assert.rejects(local.session.endSession('understanding',comparison.decisionId),/Committed understanding changed/);
+  assert.equal(f.writes.length,writes);
+  assert.equal(f.files.get('global').record.short[0].text,'Newer committed plan.');
+  assert.equal(local.session.memoryStatus.current.short[0].text,'Local second draft.');
+});
+
+test('a lost Sleep save response retries the same compared state without repeating review or archiving',async()=>{
+  const f=fixture();
+  const ui=await ordinaryChat(f,e=>e.context.memoryReview.reviewOnly?{}:
+    {short:replaceView('The confirmed launch is Friday.',[e.user.source])},sleepViews);
+  await ui.send('The launch is Friday.');
+  const compared=await ui.session.endSession();
+  let loseResponse=true;
+  f.fail((record,phase)=>{
+    if(!loseResponse||phase!=='context-after'||record.memoryBridge?.revision!==1)return false;
+    loseResponse=false;
+    return true;
+  });
+  await assert.rejects(ui.session.endSession('understanding',compared.decisionId));
+  const retry=await ui.session.endSession();
+  assert.equal(retry.decisionId,compared.decisionId);
+  assert.equal(retry.saveInProgress,true);
+  await assert.rejects(ui.session.endSession('discard'),/Finish verifying/);
+  const calls=ui.requests.length;
+  const saved=await ui.session.endSession('understanding',retry.decisionId);
+  assert.equal(saved.verified.status,'verified');
+  assert.equal(f.files.get('global').record.memoryBridge.revision,1);
+  assert.equal(ui.requests.length,calls);
+  assert.ok(f.writes.every(write=>write.kind==='context'));
+});
 
 test('ordinary project snapshots evolve SHORT and LONG, correct a misunderstanding, and derive no change in either privacy mode',async t=>{
   const sizes={};
@@ -1115,7 +1267,7 @@ test('invalid conversational affect still fails closed, while pending memory can
   for(let n=0;n<4;n++)await ui.send('A temporary synthetic exchange '+n);
   assert.equal(ui.session.memoryStatus.review.pendingWork.length,1);assert.equal(ui.exchanges.length,4);const before=structuredClone(ui.session.memoryStatus.current);invalidAffect=true;
   await assert.rejects(ui.send('Malformed affect must not be accepted.'));assert.equal(ui.exchanges.length,4);assert.deepEqual(ui.session.memoryStatus.current,before);
-  const calls=ui.requests.length;const decision=await ui.session.endSession();assert.equal(decision.needsDecision,true);await ui.session.endSession('discard');assert.equal(ui.requests.length,calls);assert.equal(ui.session.memoryStatus.review.pendingWork.length,0);assert.equal(ui.session.memoryStatus.review.unreviewedSources,0);assert.equal(ui.session.memoryStatus.recentPlus,null);assert.equal(f.writes.length,0);
+  const calls=ui.requests.length;const decision=await ui.session.endSession();assert.equal(decision.needsDecision,true);assert.equal(decision.canSave,false);assert.equal(ui.requests.length,calls+1);await ui.session.endSession('discard');assert.equal(ui.requests.length,calls+1);assert.equal(ui.session.memoryStatus.review.pendingWork.length,0);assert.equal(ui.session.memoryStatus.review.unreviewedSources,0);assert.equal(ui.session.memoryStatus.recentPlus,null);assert.equal(f.writes.length,0);
 });
 
 test('pending memory remains scoped and temporary; context capacity stops before a provider call without evidence loss',async()=>{

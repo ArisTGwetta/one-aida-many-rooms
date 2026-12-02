@@ -127,7 +127,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
   let affect = { ...initialAffect };
   let inFlight = false;
   const histories=new Map(),affects=new Map();let currentScope='everyday';
-  let memoryMode=mode,lastContext,temporaryBase,temporaryResults=[],preservation;
+  let memoryMode=mode,lastContext,temporaryBase,temporaryResults=[],preservation,sleepDecision;
   const temporaryStates=new Map();
   const stateLayers=['long','short','recent','facts','insights'];
   const semantic=mode!=='legacy';
@@ -157,7 +157,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
   function clearTemporary(reason='explicit_reset'){
     if(semantic&&(pendingEvidence.length||pendingReviewCommit))throw Error('Review and verify pending understanding before discarding its evidence.');
     if(independentMemory&&reason!=='scope_change'&&pendingWork.length)throw Error('Other scoped memory work remains pending. Review it in its room or explicitly discard the temporary session.');
-    steward?.discardWorking?.();temporaryStates.clear();temporaryResults=[];temporaryBase=undefined;preservation=undefined;histories.delete(currentScope);affects.delete(currentScope);recent=[];pendingAttempt=undefined;lastCheckpoint=-1;
+    steward?.discardWorking?.();temporaryStates.clear();temporaryResults=[];temporaryBase=undefined;preservation=undefined;sleepDecision=undefined;histories.delete(currentScope);affects.delete(currentScope);recent=[];pendingAttempt=undefined;lastCheckpoint=-1;
     observations.delete(currentScope);
     if(independentMemory&&reason==='scope_change'){consolidated.delete(currentScope);consolidationOrigins.delete(currentScope);pendingByScope.delete(currentScope);}
     else{consolidated.clear();consolidationOrigins.clear();pendingWork.length=0;pendingByScope.clear();}
@@ -231,6 +231,20 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
     if(!lookup||!lastContext)lastContext=structuredClone(lookup?{...context,currentState:context.globalState}:context);
   }
   const handoffRecent=()=>steward?histories.get(scopeId(steward.activeProjectId))??[]:recent;
+  const comparedState=()=>JSON.stringify([sequence,currentScope,lastContext?.currentState,pendingWork.map(work=>work.id),pendingEvidence.map(item=>item.source)]);
+
+  async function saveTemporaryUnderstanding(beforeCommit) {
+    if (!stateStore) throw Error('The current-state persistence route is unavailable.');
+    if (preservation.verified) return preservation.receipt;
+    if (!preservation.checkpoint) {
+      await steward.checkoutContext(lastContext,{preserveWorking:true});
+      preservation.checkpoint=await stateStore.prepareUnderstanding(temporaryResults,lastContext,{completeViews});
+    }
+    beforeCommit?.();
+    preservation.receipt=await stateStore.commitUnderstanding(preservation.checkpoint);
+    preservation.verified=true;
+    return preservation.receipt;
+  }
 
   return {
     get memoryStatus(){return status();},
@@ -246,6 +260,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
     async review(trigger='explicit_review'){
       if(!semantic)return{status:'legacy',changed:false};
       if(inFlight)throw Error('Wait for the active turn.');
+      if(sleepDecision?.saveStarted)throw Error('Finish verifying the authorized Sleep save before another review.');
       if(pendingReviewCommit)return{status:'awaiting_commit',artifact:lastEvaluation,reused:true};
       if(lastCheckpoint===sequence&&!pendingEvidence.length)return{status:'reviewed',artifact:lastEvaluation,reused:true};
       inFlight=true;let reviewId,reviewEvidence=[];
@@ -270,7 +285,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
         }
         const receipt=await steward.apply(envelope,response.awake,true);
         const {decision}=receipt.evaluation;
-        const now=new Date().toISOString(),result={envelope,response,receipt,reviewOnly:true,turn:{turnId:context.memoryReview.id,completedAt:now,user,aida:{source:'review-output:'+context.memoryReview.id,role:'aida',text:response.reply}}};
+        const now=new Date().toISOString(),result={envelope,response:{...response,affect:envelope.affect},receipt,reviewOnly:true,turn:{turnId:context.memoryReview.id,completedAt:now,user,aida:{source:'review-output:'+context.memoryReview.id,role:'aida',text:response.reply}}};
         if(decision!=='deferred')applyWorking(envelope,response,receipt,result);
         acceptArtifact(response,context,receipt,{checkpoint:true});
         if(decision==='deferred')throw Object.assign(Error('Memory review deferred; all source evidence is retained for retry.'),{diagnostic:'memory_review_deferred'});
@@ -302,6 +317,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
     async discardTemporary(){if(inFlight)throw Error('Wait for the active turn.');await this.review('resume_committed');clearTemporary('resume_committed');const context=await steward.assemble([],{source:'session:resume',role:'user',text:'Resume latest committed understanding.'});selectContext(await steward.checkoutContext(context,{readOnly:true}));return lastContext;},
     async setMode(next,choice){
       if(!['temporary','durable'].includes(next)||inFlight)throw Error('Wait for the active turn and choose a valid conversation mode.');
+      if(sleepDecision?.saveStarted)throw Error('Finish verifying the authorized Sleep save before changing modes.');
       if(next===memoryMode)return status();
       await this.review('mode_change');
       if(next==='temporary'){await this.commitReview();await steward.releaseScope();clearTemporary('durable_to_temporary');memoryMode=next;await this.checkout();return status();}
@@ -310,27 +326,68 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
       const preserveState=['understanding','both'].includes(choice)&&status().meaningfulChanges;
       const preserveExchanges=['exchanges','both'].includes(choice);
       preservation??={choice,archived:false,verified:false};
-      if(preserveState&&!preservation.verified){
-        if(!stateStore)throw Error('The current-state persistence route is unavailable.');
-        if(!preservation.checkpoint){await steward.checkoutContext(lastContext,{preserveWorking:true});preservation.checkpoint=await stateStore.prepareUnderstanding(temporaryResults,lastContext,{completeViews});}
-        preservation.receipt=await stateStore.commitUnderstanding(preservation.checkpoint);preservation.verified=true;
-      }
+      if(preserveState)await saveTemporaryUnderstanding();
       if(preserveExchanges&&!preservation.archived){await archiveTurns(temporaryResults);preservation.archived=true;}
       const acquired=await steward.checkoutContext(await steward.assemble([],{source:'session:durable-mode',role:'user',text:'Explicitly begin durable conversation.'}),{preserveWorking:true});
       const verified=preservation.receipt;clearTemporary('temporary_to_durable');memoryMode='durable';selectContext(steward.workingContext(acquired,{canonical:true}));return{...status(),verified};
     },
-    async endSession(choice){
+    async endSession(choice,decisionId){
       if(inFlight)throw Error('Wait for the active turn.');
-      if(independentMemory&&memoryMode==='temporary'&&pendingWork.length&&!choice)return{...status(),needsDecision:true};
-      if(independentMemory&&memoryMode==='temporary'&&choice==='discard'){pendingEvidence=[];pendingByScope.clear();pendingWork.length=0;pendingAttempt=undefined;}
-      else await this.review('sleep');
-      if(memoryMode==='temporary'&&status().meaningfulChanges&&!choice)return{...status(),needsDecision:true};
-      if(memoryMode==='temporary'&&choice==='understanding'){
-        const result=await this.setMode('durable','understanding');await steward.releaseScope();clearTemporary();memoryMode='temporary';await this.checkout();return{...status(),verified:result.verified,ended:true};
+      if(choice!==undefined&&!['understanding','discard'].includes(choice))throw Error('Choose a valid Sleep disposition.');
+      let verified;
+      if(memoryMode==='temporary'){
+        if(!choice || choice==='understanding'&&!completeViews&&!sleepDecision){
+          if(sleepDecision?.saveStarted)return {...structuredClone(sleepDecision.comparison),saveInProgress:true};
+          let blocked;
+          try{await this.review('sleep');}
+          catch(error){
+            if(!independentMemory||error.status===401)throw error;
+            blocked=error.diagnostic??'memory_review_failed';
+          }
+          const state=status();
+          if(!blocked&&(pendingEvidence.length||pendingWork.length||[...pendingByScope].some(([scope,evidence])=>scope!==currentScope&&evidence.length))){
+            blocked='memory_evidence_pending';
+          }
+          if(!blocked&&state.meaningfulChanges&&!temporaryResults.length)blocked='memory_review_source';
+          if(blocked||state.meaningfulChanges){
+            const comparison={...state,needsDecision:true,canSave:!blocked,reviewBlock:blocked,decisionId:crypto.randomUUID()};
+            sleepDecision={comparison,state:comparedState(),saveStarted:false};
+            if(!choice)return structuredClone(comparison);
+          }
+        }
+        if(choice==='understanding'){
+          const comparison=sleepDecision?.comparison;
+          if(!comparison?.canSave||completeViews&&comparison.decisionId!==decisionId||sleepDecision.state!==comparedState()){
+            throw Error('Review the current Sleep comparison before authorizing a save.');
+          }
+          if(preservation&&preservation.choice!=='understanding')throw Error('Finish the existing preservation choice first.');
+          inFlight=true;
+          try{
+            if(!sleepDecision.saveStarted){
+              const committed=await this.inspect();
+              if(committed.currentState.scopeId!==comparison.scopeId||committed.currentState.revision!==comparison.committedRevision){
+                throw Error('Committed understanding changed since this session began. The Sleep save has not overwritten it.');
+              }
+            }
+            preservation??={choice:'understanding',archived:false,verified:false};
+            verified=await saveTemporaryUnderstanding(()=>{sleepDecision.saveStarted=true;});
+          }finally{inFlight=false;}
+        }else if(choice==='discard'){
+          if(sleepDecision?.saveStarted)throw Error('Finish verifying the authorized Sleep save before discarding.');
+          pendingEvidence=[];pendingByScope.clear();pendingWork.length=0;pendingAttempt=undefined;
+        }
+      }else{
+        await this.review('sleep');
+        verified=await this.commitReview();
       }
-      const verified=await this.commitReview();await steward.releaseScope();clearTemporary('session_ended');
-      const context=await steward.assemble([],{source:'session:ended',role:'user',text:'Read latest committed understanding.'});
-      selectContext(await steward.checkoutContext(context,{readOnly:true}));return{...status(),verified,ended:true};
+      inFlight=true;
+      try{
+        await steward.releaseScope();
+        clearTemporary('session_ended');
+        const context=await steward.assemble([],{source:'session:ended',role:'user',text:'Read latest committed understanding.'});
+        selectContext(await steward.checkoutContext(context,{readOnly:true}));
+        return{...status(),verified,ended:true};
+      }finally{inFlight=false;}
     },
     async handoff(){if(inFlight)throw Error('Wait for the active turn.');await this.review('handoff');const verified=await this.commitReview();await steward.releaseScope();return {status:'released',scopeId:currentScope,verified};},
     recentForHandoff() { return structuredClone(handoffRecent().slice(-4)); },
@@ -352,6 +409,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
     async send(message, { keepInContext = true, libraryEvidence, visual, memoryDisposition = 'auto' } = {}) {
       if (!text(message, 4000)) throw new Error("Enter a message between 1 and 4,000 characters.");
       if (inFlight) throw new Error("A conversation turn is already in progress.");
+      if(sleepDecision?.saveStarted)throw Error('Finish verifying the authorized Sleep save before continuing.');
       inFlight = true;
       try {
         if(semantic&&JSON.stringify([sessionResults,pendingWork]).length>2*1024*1024)throw Error('Session evidence capacity reached. Review and finish this session before continuing; no evidence was discarded.');
