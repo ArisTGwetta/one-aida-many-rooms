@@ -1,9 +1,9 @@
 {
   "slot": "CANDIDATE",
-  "sourceCommit": "c6424163c701e30888777c52e97db518d4b3444b",
-  "status": "Complete scoped SHORT and LONG views; supervised live acceptance pending",
+  "sourceCommit": "145164209d74e61050a544b2258562e4430ac10c",
+  "status": "Sleep handoff before preservation and state-only waking; supervised live acceptance pending",
   "runtimeFiles": 68,
   "promotionRequires": "Explicit user acceptance",
-  "tests": "210/210 offline; project evolution, correction, retain, RECENT+ retirement and pending retry exercised synthetically",
+  "tests": "214/214 offline; scoped Review, comparison, discard, guarded save, retry and transcript-free waking exercised synthetically",
   "currentSourceCommit": "c1c6fb59191d9c40f2e77eb15233cba6da54593a"
 }

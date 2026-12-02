@@ -528,7 +528,9 @@ async function setupChat(folderId) {
     run("Recovering conversation from Drive…", () => recover(conversationField.value.trim()), journalStatus));
   byId("journal-new").addEventListener("click", () => run("Starting a conversation…", async () => {
     if(!await endConversation())return 'New conversation cancelled; temporary work retained.';
+    const projectId=steward.activeProjectId;
     resetChat({ id: crypto.randomUUID(), turns: [], entries: [],reason:'explicit_new_conversation' });
+    if(projectId)await steward.enterScope(projectId);
     mindContext(await session.checkout());
     return "New conversation.";
   }, journalStatus));
@@ -548,12 +550,42 @@ async function setupChat(folderId) {
     for(const mode of ['temporary','durable'])byId('mode-'+mode).setAttribute('aria-pressed',String(conversationMode===mode));
     byId('memory-mode-status').textContent=conversationMode==='temporary'?'Just chatting: evolving understanding is session-local, unsaved and not archived.':'Remember with me: meaningful changes and eligible exchanges are saved with readback verification.';
   }
-  function preservationChoice(ending=false){
+  function describeSleepComparison(state){
+    const textOf=items=>(items??[]).map(item=>typeof item==='string'?item:item.text).join('\n')||'None';
+    const fields=[
+      ['LONG',value=>textOf(value?.long)],
+      ['SHORT',value=>textOf(value?.short)],
+      ['Focus',value=>textOf(value?.orientation?.focus)],
+      ['Unfinished commitments',value=>textOf(value?.orientation?.unfinished)],
+      ['Questions to reconsider',value=>textOf(value?.review?.questions)],
+      ['Other memory proposals',value=>textOf(value?.review?.candidates)],
+      ['Affect',value=>value?.affect?.label??'None']
+    ];
+    const sections=fields.map(([label,read])=>{
+      const before=read(state.committed),after=read(state.current);
+      return before===after?`${label} (retained)\n${after}`:`${label}\nCommitted: ${before}\n${state.canSave?'After review':'Working'}: ${after}`;
+    });
+    return [`Room: ${state.scopeId}`,...sections].join('\n\n');
+  }
+  function preservationChoice(ending=false,comparison){
     const dialog=byId('memory-transition');
-    const state=session.memoryStatus;
+    const state=comparison??session.memoryStatus;
     const understanding=value=>value?Object.fromEntries(['scopeId','revision','long','short','recent','facts','insights','review','affect','orientation'].map(key=>[key,value[key]])):null;
-    byId('memory-transition-state').textContent=JSON.stringify({scopeId:state.scopeId,committed:understanding(state.committed),working:understanding(state.current),temporaryExchanges:state.temporaryExchanges,rawConversation:'Not included in Save understanding only.'},null,2);
-    byId('memory-transition-explanation').textContent=ending?'Your temporary understanding differs from committed memory. Save understanding only, without archiving raw conversation, or let it go. Cancel keeps the session open.':'Choose exactly what to preserve from temporary conversation before durable mode starts. No temporary content is saved automatically.';
+    const sleepComparison=byId('sleep-comparison');
+    sleepComparison.hidden=!ending;
+    sleepComparison.textContent=ending?describeSleepComparison(state):'';
+    byId('memory-transition-state').textContent=JSON.stringify({scopeId:state.scopeId,committed:understanding(state.committed),working:understanding(state.current),temporaryExchanges:state.temporaryExchanges},null,2);
+    const otherRooms=ending?state.review.pendingScopes.filter(scope=>scope!==state.scopeId).length:0;
+    byId('memory-transition-explanation').textContent=!ending
+      ?'Choose what to preserve from temporary conversation before durable mode starts.'
+      :state.saveInProgress
+        ?'This authorized save still needs verification. Retry the same save or cancel and return to Sleep later.'
+        :state.canSave
+        ?'This is the understanding available to carry forward. Saving it leaves the raw temporary conversation unarchived. Cancel keeps the session open.'
+        :`Sleep could not finish reconciling this session (${state.reviewBlock}). ${state.review.unreviewedSources} evidence source(s) remain unreviewed in this room${otherRooms?`, with pending work in ${otherRooms} other room(s)`:''}. Cancel to keep working and retry Sleep, or explicitly let the temporary portion go.`;
+    byId('preserve-understanding').disabled=ending&&!state.canSave;
+    byId('preserve-understanding').textContent=ending&&state.saveInProgress?'Retry save verification':'Save understanding only';
+    byId('preserve-neither').disabled=Boolean(ending&&state.saveInProgress);
     for(const id of ['preserve-exchanges','preserve-both'])byId(id).hidden=ending;
     dialog.returnValue='cancel';dialog.showModal();
     return new Promise(resolve=>dialog.addEventListener('close',()=>resolve(dialog.returnValue),{once:true}));
@@ -573,9 +605,15 @@ async function setupChat(folderId) {
     if(pending)await savePending();
     if(session.memoryStatus.review.unreviewedSources||session.recentTurnCount){providerCalls=[];selection=await prepareSelection();}
     let result=await session.endSession();
-    if(result.needsDecision){const choice=await preservationChoice(true);if(choice==='cancel')return false;result=await session.endSession(choice==='understanding'?'understanding':'discard');}
+    if(result.needsDecision){
+      const choice=await preservationChoice(true,result);
+      if(choice==='cancel')return false;
+      result=await session.endSession(choice==='understanding'?'understanding':'discard',result.decisionId);
+    }
     preceding=undefined;mindTrace('session_ended',result);showMode();
-    byId('mind-status').textContent=result.verified?'Understanding saved and read back; raw temporary conversation was not archived.':conversationMode==='durable'?'Durable handoff completed. Previously verified understanding retained; no additional commit was needed.':'Session ended. Uncommitted temporary understanding was discarded; durable memory is unchanged.';
+    byId('mind-status').textContent=conversationMode==='durable'
+      ?result.verified?'Durable handoff completed. Reviewed understanding was saved and read back.':'Durable handoff completed. Previously verified understanding was retained.'
+      :result.verified?'Understanding saved and read back; raw temporary conversation was not archived.':'Session ended. Uncommitted temporary understanding was discarded; durable memory is unchanged.';
     return true;
     }catch(error){throw Object.assign(error,{providerCalls});}
   }
