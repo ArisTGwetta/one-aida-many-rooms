@@ -1,3 +1,4 @@
+import { openAIModel } from "./providers.mjs";
 import { skillDescriptor } from "./skill-registry.mjs";
 
 const take = (value, limit) => typeof value === "string" ? value.trim().slice(0, limit) : "";
@@ -26,20 +27,59 @@ export function uncleChattBinding(authorized) {
   };
 }
 
-export function setupUncleChatt({ registry, contextSource, run, recent }) {
+const consultationContract = {
+  instructions: "Answer the approved brief as an independent assistant. Be concise and identify assumptions or uncertainty.",
+  schema: { type: "object", properties: { answer: { type: "string" } },
+    required: ["answer"], additionalProperties: false },
+  maxTokens: 900
+};
+
+export async function consultUncleChatt(brief, transport) {
+  if (typeof brief !== "string" || !brief.trim() || brief.length > 5000) {
+    throw new Error("Prepare a brief of up to 5,000 characters.");
+  }
+  const result = await transport({ provider: "openai", model: openAIModel,
+    input: { brief }, contract: consultationContract });
+  let value;
+  try { value = JSON.parse(result.raw); }
+  catch { throw new Error("Uncle Chatt returned an unreadable answer."); }
+  if (!value || Object.keys(value).length !== 1 || typeof value.answer !== "string" ||
+      !value.answer.trim() || value.answer.length > 6000) {
+    throw new Error("Uncle Chatt returned an invalid answer.");
+  }
+  return { brief, answer: value.answer.trim(), provider: result.provider, model: result.model, usage: result.usage };
+}
+
+export function setupUncleChatt({ registry, contextSource, run, recent, consult, canConsult }) {
   const id = name => document.getElementById(name);
   const dialog = id("chatt-dialog");
   const button = id("chatt-open");
   const question = id("chatt-question");
   const draft = id("chatt-brief");
   const status = id("chatt-status");
+  const send = id("chatt-send");
+  const answer = id("chatt-answer");
   let offerQuestion;
+  let sending = false;
+  let prepared = false;
+  let sent = false;
+
+  function refreshSend() {
+    const available = canConsult();
+    send.disabled = sending || sent || !prepared || !draft.value.trim() || !available;
+    id("chatt-api-note").hidden = available;
+  }
   const capability = registry.descriptors().find(skill => skill.id === "ask_uncle_chatt");
   function clear() {
     question.value = draft.value = "";
     id("chatt-include-recent").checked = false;
     status.textContent = "";
     draft.disabled = id("chatt-copy").disabled = true;
+    answer.hidden = true;
+    answer.textContent = "";
+    prepared = sent = false;
+    id("chatt-discard").textContent = "Discard";
+    refreshSend();
   }
   button.addEventListener("click", () => {
     clear();
@@ -49,7 +89,12 @@ export function setupUncleChatt({ registry, contextSource, run, recent }) {
   });
   id("chatt-form").addEventListener("submit", event => {
     event.preventDefault();
+    if (sending) return;
     const input = { question: question.value.trim() };
+    prepared = sent = false;
+    answer.hidden = true;
+    answer.textContent = "";
+    refreshSend();
     const context = { recent: id("chatt-include-recent").checked ? recent() : [] };
     draft.value = "";
     draft.disabled = id("chatt-copy").disabled = true;
@@ -63,7 +108,42 @@ export function setupUncleChatt({ registry, contextSource, run, recent }) {
       if (!dialog.open) return "";
       draft.value = result.brief;
       draft.disabled = id("chatt-copy").disabled = false;
-      return "Review and edit the draft before copying it.";
+      prepared = true;
+      refreshSend();
+      return "Review and edit the brief before sending or copying it.";
+    }, status);
+  });
+  draft.addEventListener("input", () => {
+    sent = false;
+    refreshSend();
+  });
+  dialog.addEventListener("cancel", event => { if (sending) event.preventDefault(); });
+  send.addEventListener("click", () => {
+    if (send.disabled) return;
+    const approvedBrief = draft.value;
+    run("Sending the approved brief to Uncle Chatt…", async () => {
+      sending = true;
+      draft.readOnly = id("chatt-discard").disabled = true;
+      refreshSend();
+      try {
+        const result = await consult(approvedBrief);
+        if (!dialog.open) return "";
+        answer.textContent = result.answer;
+        answer.hidden = false;
+        id("chatt-discard").textContent = "Done";
+        sent = true;
+        return "Answer received. You can discuss it with Aida in this conversation.";
+      } catch (error) {
+        if (error.code === "transport_uncertain") {
+          throw new Error("The API outcome is uncertain. Your brief is still here. Sending again may make another billable request.");
+        }
+        if (error.status === 401) throw new Error("OpenAI rejected the API credential. Unlock it again before retrying.");
+        throw error;
+      } finally {
+        sending = false;
+        draft.readOnly = id("chatt-discard").disabled = false;
+        refreshSend();
+      }
     }, status);
   });
   id("chatt-copy").addEventListener("click", async () => {
@@ -85,6 +165,7 @@ export function setupUncleChatt({ registry, contextSource, run, recent }) {
     refresh(busy, authorized) {
       button.disabled = busy || !authorized;
       id("chatt-prepare").disabled = busy || !authorized;
+      refreshSend();
     }
   };
 }

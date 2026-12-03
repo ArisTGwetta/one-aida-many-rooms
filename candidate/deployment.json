@@ -1,9 +1,9 @@
 {
   "slot": "CANDIDATE",
-  "sourceCommit": "145164209d74e61050a544b2258562e4430ac10c",
-  "status": "Sleep handoff before preservation and state-only waking; supervised live acceptance pending",
+  "sourceCommit": "90299f539134588380f6a4679ac94584b57f30f7",
+  "status": "Uncle Chatt API consultation; supervised live acceptance pending",
   "runtimeFiles": 68,
   "promotionRequires": "Explicit user acceptance",
-  "tests": "214/214 offline; scoped Review, comparison, discard, guarded save, retry and transcript-free waking exercised synthetically",
+  "tests": "217/217 offline; explicit send, approved-only request body, retry, and same-scope Aida handoff",
   "currentSourceCommit": "c1c6fb59191d9c40f2e77eb15233cba6da54593a"
 }

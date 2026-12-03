@@ -1,5 +1,5 @@
 import { createSnailDriveReader, snailMiniBinding } from "./snail-mini.mjs";
-import { setupUncleChatt, uncleChattBinding } from "./uncle-chatt.mjs";
+import { consultUncleChatt, setupUncleChatt, uncleChattBinding } from "./uncle-chatt.mjs";
 import { setupGlasses } from "./glasses.mjs";
 import { rememberSearchBinding, setupMindPalace } from "./mind-palace.mjs";
 import { projectSkills } from "./project-skills.mjs";
@@ -140,7 +140,37 @@ async function setupChat(folderId) {
       return providers.createStructuredTransport({ keyFor: theaterKey })(request);
     }
   } });
-  const chatt = setupUncleChatt({ registry: skills, contextSource, run, recent: () => session?.recentForHandoff() ?? [] });
+  let consultation;
+  const chatt = setupUncleChatt({ registry: skills, contextSource, run,
+    recent: () => session?.recentForHandoff() ?? [],
+    canConsult: () => Boolean(!localDevelopment && session && theaterKey("openai")),
+    async consult(brief) {
+      const owner = session, projectId = steward.activeProjectId, authorizedToken = token;
+      const { createStructuredTransport } = await import("./providers.mjs");
+      const key = theaterKey("openai");
+      let receipt;
+      try {
+        receipt = await consultUncleChatt(brief, createStructuredTransport({
+          keyFor: () => token === authorizedToken ? key : undefined
+        }));
+      } catch (error) {
+        if (error.status === 401 && token === authorizedToken) {
+          if (browserKey === key) browserKey = undefined;
+          if (theaterKeys.get("openai") === key) theaterKeys.delete("openai");
+          showSelection();
+        }
+        throw error;
+      }
+      sessionUsd += receipt.usage?.estimatedUsd ?? 0;
+      providerCalls = [{ purpose: "uncle_chatt", provider: receipt.provider, model: receipt.model, usage: receipt.usage }];
+      showBudget();
+      if (session !== owner || steward.activeProjectId !== projectId || token !== authorizedToken) {
+        throw new Error("The originating conversation changed before the answer arrived.");
+      }
+      consultation = { owner, projectId, receipt };
+      return receipt;
+    }
+  });
   const palace = setupMindPalace({ token: () => token, run, contextSource, registry: skills, async suggest(workspace) {
     providerCalls = [];
     showBudget();
@@ -412,6 +442,7 @@ async function setupChat(folderId) {
     palace.clear();
     glasses.reset();
     chatt.reset();
+    consultation = undefined;
     conversationId = id;
     conversationField.value = id;
     preceding = undefined;
@@ -672,7 +703,10 @@ async function setupChat(folderId) {
       }
       let result;
       try {
-        result = await session.send(submitted, { keepInContext: chosenDisposition !== "excluded", libraryEvidence, visual, memoryDisposition:chosenDisposition });
+        const handoff = consultation?.owner === session ? consultation : undefined;
+        result = await session.send(submitted, { keepInContext: chosenDisposition !== "excluded", libraryEvidence, visual,
+          memoryDisposition: chosenDisposition, consultation: handoff });
+        if (result.envelope.consultationEvidence && chosenDisposition !== "excluded") consultation = undefined;
       } catch (error) {
         if (visual?.image) error.message = "Aida could not inspect the current image. " + error.message;
         throw Object.assign(error, { providerCalls });
