@@ -83,10 +83,11 @@ test("the dialog sends only after approval and keeps edited text after a failed 
   let work;
   try {
     let activeScope = "atlas";
+    let recent = [{ role: "user", text: "Private history." }];
     const controlsApi = setupUncleChatt({
       registry, contextSource: { load: async () => ({ capabilities: [] }) },
       scope: () => activeScope,
-      recent: () => [{ role: "user", text: "Private history." }],
+      recent: () => recent,
       canConsult: () => true,
       run(label, action, target) {
         work = action().then(text => { target.textContent = text; }, error => { target.textContent = error.message; });
@@ -104,6 +105,20 @@ test("the dialog sends only after approval and keeps edited text after a failed 
     assert.equal(control("chatt-question").value, "");
     control("chatt-dialog").close();
 
+    recent = [
+      { role: "user", text: "An older exchange outside the brief." },
+      { role: "aida", text: "An older answer." },
+      { role: "user", text: "How should we verify the map?" },
+      { role: "aida", text: "Could Uncle Chatt suggest a way to verify the legend?" }
+    ];
+    fire("chatt-open", "click");
+    await work;
+    assert.match(control("chatt-brief").value, /verify the map/);
+    assert.match(control("chatt-brief").value, /verify the legend/);
+    assert.doesNotMatch(control("chatt-brief").value, /older exchange/);
+    assert.deepEqual(attempts, []);
+    control("chatt-dialog").close();
+
     controlsApi.offer("Aida’s proposed question.");
     control("message").value = "An unrelated unsent message.";
     fire("chatt-open", "click");
@@ -112,7 +127,7 @@ test("the dialog sends only after approval and keeps edited text after a failed 
     assert.doesNotMatch(control("chatt-brief").value, /unrelated unsent message/);
     assert.equal(control("chatt-send").disabled, false);
     assert.deepEqual(attempts, []);
-    assert.doesNotMatch(control("chatt-brief").value, /Private history/);
+    assert.doesNotMatch(control("chatt-brief").value, /Private history|verify the map/);
     assert.equal(control("chatt-copy").disabled, false);
     control("chatt-brief").value = "Edited and approved brief.";
     fire("chatt-brief", "input");

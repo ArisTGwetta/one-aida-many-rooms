@@ -261,3 +261,7 @@ with fixtures. The supervised live OpenAI acceptance remains pending.
 Opening Aida’s offer now prepares the brief from her validated proposed question.
 The user can review and edit it before explicitly sending it. The offer is
 scoped to the originating room and the preview adds no recent excerpts by default.
+
+If an ordinary chat reply arrives without a structured offer, opening the button
+with an empty composer previews a brief using the last exchange in the current
+room. The preview still requires explicit Send before the API receives any text.

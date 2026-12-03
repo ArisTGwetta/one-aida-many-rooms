@@ -60,6 +60,7 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   const send = id("chatt-send");
   const answer = id("chatt-answer");
   let offer;
+  let fallbackExchange;
   const defaultLabel = "Ask Uncle Chatt";
   function currentOffer() {
     return offer?.scope === scope() ? offer : undefined;
@@ -75,6 +76,7 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   }
   const capability = registry.descriptors().find(skill => skill.id === "ask_uncle_chatt");
   function clear() {
+    fallbackExchange = undefined;
     question.value = draft.value = "";
     id("chatt-include-recent").checked = false;
     status.textContent = "";
@@ -89,8 +91,20 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
     clear();
     question.value = take(currentOffer()?.question || id("message").value, 1200);
     dialog.showModal();
-    if (question.value) prepare();
-    else question.focus();
+    if (question.value) {
+      prepare();
+      return;
+    }
+    // A conversational suggestion can arrive without a structured offer.
+    const latest = recent().slice(-2);
+    if (latest[0]?.role === "user" && latest[1]?.role === "aida") {
+      question.value = "Help with the question or next step in this exchange.";
+      id("chatt-include-recent").checked = true;
+      fallbackExchange = latest;
+      prepare();
+    } else {
+      question.focus();
+    }
   });
   function prepare() {
     if (sending) return;
@@ -99,7 +113,7 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
     answer.hidden = true;
     answer.textContent = "";
     refreshSend();
-    const context = { recent: id("chatt-include-recent").checked ? recent() : [] };
+    const context = { recent: id("chatt-include-recent").checked ? fallbackExchange ?? recent() : [] };
     draft.value = "";
     draft.disabled = id("chatt-copy").disabled = true;
     run("Preparing a local draft…", async () => {
