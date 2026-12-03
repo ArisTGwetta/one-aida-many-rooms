@@ -82,8 +82,10 @@ test("the dialog sends only after approval and keeps edited text after a failed 
   const attempts = [];
   let work;
   try {
-    setupUncleChatt({
+    let activeScope = "atlas";
+    const controlsApi = setupUncleChatt({
       registry, contextSource: { load: async () => ({ capabilities: [] }) },
+      scope: () => activeScope,
       recent: () => [{ role: "user", text: "Private history." }],
       canConsult: () => true,
       run(label, action, target) {
@@ -95,10 +97,20 @@ test("the dialog sends only after approval and keeps edited text after a failed 
         return { answer: "A scoped answer." };
       }
     });
+    controlsApi.offer("Private proposal from Atlas.");
+    activeScope = null;
+    controlsApi.refresh(false, true);
     fire("chatt-open", "click");
-    control("chatt-question").value = "Original question";
-    fire("chatt-form", "submit");
+    assert.equal(control("chatt-question").value, "");
+    control("chatt-dialog").close();
+
+    controlsApi.offer("Aida’s proposed question.");
+    control("message").value = "An unrelated unsent message.";
+    fire("chatt-open", "click");
     await work;
+    assert.match(control("chatt-brief").value, /Aida’s proposed question/);
+    assert.doesNotMatch(control("chatt-brief").value, /unrelated unsent message/);
+    assert.equal(control("chatt-send").disabled, false);
     assert.deepEqual(attempts, []);
     assert.doesNotMatch(control("chatt-brief").value, /Private history/);
     assert.equal(control("chatt-copy").disabled, false);

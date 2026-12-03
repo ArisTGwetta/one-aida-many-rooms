@@ -257,3 +257,7 @@ retention rules apply to the subsequent discussion.
 
 The API body, approval and retry behavior, and conversation scope were exercised
 with fixtures. The supervised live OpenAI acceptance remains pending.
+
+Opening Aida’s offer now prepares the brief from her validated proposed question.
+The user can review and edit it before explicitly sending it. The offer is
+scoped to the originating room and the preview adds no recent excerpts by default.
