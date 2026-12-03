@@ -143,6 +143,7 @@ async function setupChat(folderId) {
   let consultation;
   const chatt = setupUncleChatt({ registry: skills, contextSource, run,
     recent: () => session?.recentForHandoff() ?? [],
+    scope: () => steward?.activeProjectId ?? null,
     canConsult: () => Boolean(!localDevelopment && session && theaterKey("openai")),
     async consult(brief) {
       const owner = session, projectId = steward.activeProjectId, authorizedToken = token;
@@ -724,7 +725,8 @@ async function setupChat(folderId) {
       if (inspectionReceipt && chosenDisposition !== "excluded") turn.visualReceipt = inspectionReceipt;
       appendExchange(turn);
       if (result.receipt.outcome.status === "proposed" && result.receipt.outcome.route === "ask_uncle_chatt") {
-        chatt.offer(turn.user.text);
+        const question = result.receipt.action.arguments.find(argument => argument.name === "question")?.value;
+        if (question) chatt.offer(question);
       }
       transcript.dispatchEvent(new CustomEvent("aida-affect", { detail: {
         valence: result.response.affect.valence, arousal: result.response.affect.arousal

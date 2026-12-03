@@ -1,9 +1,9 @@
 {
   "slot": "CANDIDATE",
-  "sourceCommit": "90299f539134588380f6a4679ac94584b57f30f7",
-  "status": "Uncle Chatt API consultation; supervised live acceptance pending",
+  "sourceCommit": "7cd15413f8f8c37ac15c85616de89899efcfeff0",
+  "status": "Prepared Uncle Chatt offers; supervised live acceptance pending",
   "runtimeFiles": 68,
   "promotionRequires": "Explicit user acceptance",
-  "tests": "217/217 offline; explicit send, approved-only request body, retry, and same-scope Aida handoff",
+  "tests": "217/217 offline; automatic offer draft, explicit send, retry and same-scope handoff",
   "currentSourceCommit": "c1c6fb59191d9c40f2e77eb15233cba6da54593a"
 }

@@ -50,7 +50,7 @@ export async function consultUncleChatt(brief, transport) {
   return { brief, answer: value.answer.trim(), provider: result.provider, model: result.model, usage: result.usage };
 }
 
-export function setupUncleChatt({ registry, contextSource, run, recent, consult, canConsult }) {
+export function setupUncleChatt({ registry, contextSource, run, recent, consult, canConsult, scope }) {
   const id = name => document.getElementById(name);
   const dialog = id("chatt-dialog");
   const button = id("chatt-open");
@@ -59,7 +59,11 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   const status = id("chatt-status");
   const send = id("chatt-send");
   const answer = id("chatt-answer");
-  let offerQuestion;
+  let offer;
+  const defaultLabel = "Ask Uncle Chatt";
+  function currentOffer() {
+    return offer?.scope === scope() ? offer : undefined;
+  }
   let sending = false;
   let prepared = false;
   let sent = false;
@@ -83,12 +87,12 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   }
   button.addEventListener("click", () => {
     clear();
-    question.value = take(offerQuestion || id("message").value, 1200);
+    question.value = take(currentOffer()?.question || id("message").value, 1200);
     dialog.showModal();
-    question.focus();
+    if (question.value) prepare();
+    else question.focus();
   });
-  id("chatt-form").addEventListener("submit", event => {
-    event.preventDefault();
+  function prepare() {
     if (sending) return;
     const input = { question: question.value.trim() };
     prepared = sent = false;
@@ -112,6 +116,10 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
       refreshSend();
       return "Review and edit the brief before sending or copying it.";
     }, status);
+  }
+  id("chatt-form").addEventListener("submit", event => {
+    event.preventDefault();
+    prepare();
   });
   draft.addEventListener("input", () => {
     sent = false;
@@ -160,9 +168,20 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   id("chatt-discard").addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", clear);
   return {
-    offer(text) { offerQuestion = text; button.textContent = "Review Aida’s Uncle Chatt offer"; },
-    reset() { offerQuestion = undefined; button.textContent = "Ask Uncle Chatt"; if (dialog.open) dialog.close(); },
+    offer(text) {
+      offer = { question: text, scope: scope() };
+      button.textContent = "Review Aida’s brief for Uncle Chatt";
+    },
+    reset() {
+      offer = undefined;
+      button.textContent = defaultLabel;
+      if (dialog.open) dialog.close();
+    },
     refresh(busy, authorized) {
+      if (!currentOffer()) {
+        offer = undefined;
+        button.textContent = defaultLabel;
+      }
       button.disabled = busy || !authorized;
       id("chatt-prepare").disabled = busy || !authorized;
       refreshSend();
