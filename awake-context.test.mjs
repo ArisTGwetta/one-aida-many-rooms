@@ -684,3 +684,28 @@ test("ordinary Chat constrains awake arguments and diagnoses malformed provider 
   assert.equal((await session.send("How is your day?")).receipt.outcome.status, "conversation");
   assert.equal(calls, 5);
 });
+
+test("Uncle Chatt advice reaches Aida only in the originating scope and on retained chat turns", async () => {
+  const { source } = fixture();
+  const steward = createAwakeSteward(source);
+  const calls = [];
+  const session = chat(steward, envelope => {
+    calls.push(envelope);
+    return answer(envelope);
+  });
+  const consultation = { projectId: "atlas", receipt: { brief: "Approved map brief.", answer: "Check the legend." } };
+  await session.send("Everyday question", { consultation });
+  assert.equal(calls.at(-1).consultationEvidence, undefined);
+
+  await steward.enterScope("atlas");
+  await session.send("Off the record", { consultation, keepInContext: false });
+  assert.equal(calls.at(-1).consultationEvidence, undefined);
+  await session.send("What do you think of Chatt’s answer?", { consultation });
+  assert.deepEqual(calls.at(-1).consultationEvidence, {
+    source: "Uncle Chatt", brief: consultation.receipt.brief, answer: consultation.receipt.answer
+  });
+  assert.equal(calls.at(-1).context.currentProjectId, "atlas");
+  assert.ok(calls.at(-1).memory.facts.some(fact => fact.text === "Original memory."));
+  assert.ok(calls.at(-1).context.capabilities.some(skill => skill.id === "just_keep_talking"));
+  assert.ok(!calls.at(-1).context.references.some(reference => JSON.stringify(reference).includes("Check the legend")));
+});

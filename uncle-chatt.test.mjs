@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createSkillRegistry } from "./skill-registry.mjs";
-import { uncleChattBinding } from "./uncle-chatt.mjs";
+import { createStructuredTransport } from "./providers.mjs";
+import { consultUncleChatt, setupUncleChatt, uncleChattBinding } from "./uncle-chatt.mjs";
 import { createAwakeSteward } from "./awake-context.mjs";
 
 test("Uncle Chatt is a manual draft capability with opt-in context and no model or write", async () => {
@@ -33,4 +34,89 @@ test("Uncle Chatt is a manual draft capability with opt-in context and no model 
   });
   assert.deepEqual(receipt.outcome, { status: "proposed", route: "ask_uncle_chatt" });
   assert.deepEqual(receipt.applied, []);
+});
+
+test("Uncle Chatt sends exactly the approved brief through standalone OpenAI transport", async () => {
+  const brief = "  Approved question\nExplicitly included excerpt.  ";
+  const transport = createStructuredTransport({
+    keyFor: () => "fixture-key",
+    async fetchRequest(url, request) {
+      assert.equal(url, "https://api.openai.com/v1/responses");
+      const body = JSON.parse(request.body);
+      assert.deepEqual(JSON.parse(body.input), { brief });
+      assert.equal(body.store, false);
+      assert.ok(!Object.hasOwn(body, "previous_response_id"));
+      assert.ok(!Object.hasOwn(body, "tools"));
+      assert.match(body.instructions, /independent assistant/);
+      assert.doesNotMatch(JSON.stringify(body), /Aida|continuity|identity/);
+      return Response.json({ status: "completed", output: [{ type: "message", content: [
+        { type: "output_text", text: JSON.stringify({ answer: "An independent answer." }) }
+      ] }] });
+    }
+  });
+  const receipt = await consultUncleChatt(brief, transport);
+  assert.equal(receipt.brief, brief);
+  assert.equal(receipt.answer, "An independent answer.");
+  await assert.rejects(consultUncleChatt(" ", transport), /Prepare a brief/);
+  await assert.rejects(consultUncleChatt(brief, async () => ({ raw: '{"answer":"","extra":true}' })), /invalid answer/);
+});
+
+test("the dialog sends only after approval and keeps edited text after a failed call", async () => {
+  const controls = new Map();
+  class Control extends EventTarget {
+    value = "";
+    showModal() { this.open = true; }
+    close() { this.open = false; this.dispatchEvent(new Event("close")); }
+    focus() {}
+  }
+  const originalDocument = globalThis.document;
+  globalThis.document = {
+    getElementById(id) {
+      if (!controls.has(id)) controls.set(id, new Control());
+      return controls.get(id);
+    }
+  };
+  const control = id => document.getElementById(id);
+  const fire = (id, event) => control(id).dispatchEvent(new Event(event, { cancelable: true }));
+  const registry = createSkillRegistry([uncleChattBinding(() => true)]);
+  const attempts = [];
+  let work;
+  try {
+    setupUncleChatt({
+      registry, contextSource: { load: async () => ({ capabilities: [] }) },
+      recent: () => [{ role: "user", text: "Private history." }],
+      canConsult: () => true,
+      run(label, action, target) {
+        work = action().then(text => { target.textContent = text; }, error => { target.textContent = error.message; });
+      },
+      async consult(brief) {
+        attempts.push(brief);
+        if (attempts.length === 1) throw Object.assign(new Error("Timed out"), { code: "transport_uncertain" });
+        return { answer: "A scoped answer." };
+      }
+    });
+    fire("chatt-open", "click");
+    control("chatt-question").value = "Original question";
+    fire("chatt-form", "submit");
+    await work;
+    assert.deepEqual(attempts, []);
+    assert.doesNotMatch(control("chatt-brief").value, /Private history/);
+    assert.equal(control("chatt-copy").disabled, false);
+    control("chatt-brief").value = "Edited and approved brief.";
+    fire("chatt-brief", "input");
+    fire("chatt-send", "click");
+    fire("chatt-send", "click");
+    await work;
+    assert.deepEqual(attempts, ["Edited and approved brief."]);
+    assert.equal(control("chatt-brief").value, attempts[0]);
+    assert.match(control("chatt-status").textContent, /another billable request/);
+    assert.equal(control("chatt-send").disabled, false);
+    fire("chatt-send", "click");
+    await work;
+    assert.deepEqual(attempts, [attempts[0], attempts[0]]);
+    assert.equal(control("chatt-answer").textContent, "A scoped answer.");
+    assert.equal(control("chatt-send").disabled, true);
+  } finally {
+    globalThis.document = originalDocument;
+  }
 });

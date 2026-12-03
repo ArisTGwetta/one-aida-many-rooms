@@ -346,7 +346,7 @@
   </aside>
   <dialog id="chatt-dialog" aria-labelledby="chatt-title">
     <h2 id="chatt-title">Ask Uncle Chatt</h2>
-    <p>Prepare a local draft to review and copy. You choose what to paste into ChatGPT.</p>
+    <p>Review the brief before sending. OpenAI receives only the text in the editable brief. Sending uses your API account.</p>
     <form id="chatt-form">
       <label for="chatt-question">Question</label>
       <textarea id="chatt-question" rows="2" maxlength="1200" required></textarea>
@@ -356,10 +356,13 @@
     <label for="chatt-brief">Editable brief</label>
     <textarea id="chatt-brief" rows="8" maxlength="5000" disabled></textarea>
     <div class="actions">
+      <button id="chatt-send" type="button" disabled>Send to Uncle Chatt</button>
       <button id="chatt-copy" type="button" disabled>Copy brief</button>
       <button id="chatt-discard" type="button">Discard</button>
     </div>
+    <p id="chatt-api-note" hidden>API send requires an unlocked OpenAI credential in hosted Aida. You can still copy the brief.</p>
     <p id="chatt-status" role="status"></p>
+    <p id="chatt-answer" aria-label="Uncle Chatt’s answer" style="white-space: pre-wrap" hidden></p>
   </dialog>
 </body>
 </html>

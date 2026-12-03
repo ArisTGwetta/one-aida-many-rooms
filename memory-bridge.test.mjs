@@ -112,7 +112,7 @@ async function ordinaryChat(f,propose,{mode='temporary',mutateResponse,consolida
   const save=app.slice(app.indexOf('  async function savePending() {'),app.indexOf('\n  byId("journal-resume")'));
   const handler=app.slice(app.indexOf('  byId("chat-form").addEventListener("submit"'),app.indexOf('\n  return async () => {'));
   const sleep=app.slice(app.indexOf('  function showMode(){'),app.indexOf("  for(const mode of ['temporary','durable'])byId('mode-'+mode).addEventListener"));
-  runInNewContext(`let mindEvidence={};${inspect}${trace}${save}${sleep}${handler}`,sandbox);
+  runInNewContext(`let mindEvidence={},consultation;${inspect}${trace}${save}${sleep}${handler}`,sandbox);
   return{client,session:sandbox.session,requests,exchanges,budgets,events,get,
     async send(text){get('message').value=text;get('chat-form').handlers.submit({preventDefault(){}});return completed;},
     async sleep(choice){const dialog=get('memory-transition');dialog.showModal=()=>queueMicrotask(()=>{dialog.returnValue=choice;dialog.handlers.close();});return sandbox.endConversation();}

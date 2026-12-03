@@ -406,7 +406,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
         inFlight = false;
       }
     },
-    async send(message, { keepInContext = true, libraryEvidence, visual, memoryDisposition = 'auto' } = {}) {
+    async send(message, { keepInContext = true, libraryEvidence, visual, memoryDisposition = 'auto', consultation } = {}) {
       if (!text(message, 4000)) throw new Error("Enter a message between 1 and 4,000 characters.");
       if (inFlight) throw new Error("A conversation turn is already in progress.");
       if(sleepDecision?.saveStarted)throw Error('Finish verifying the authorized Sleep save before continuing.');
@@ -424,6 +424,10 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
         let context = steward ? await steward.assemble(recent, user, visual ? visual.evidence.projectId ?? null : undefined) : undefined;
         if(context&&steward.checkoutContext){context=await steward.checkoutContext(context,{readOnly:memoryMode==='temporary'});selectContext(context);}
         if(context)context.memoryMode=memoryMode;
+        const consultationEvidence = context && keepInContext && !visual && !context.lookupProject && !context.projectEvidenceRead &&
+          consultation && consultation.projectId === context.currentProjectId
+          ? { source: "Uncle Chatt", brief: consultation.receipt.brief, answer: consultation.receipt.answer }
+          : undefined;
         if (context && workspaceEvidence) {
           context = { ...context, capabilities: context.capabilities.filter(skill => skill.id !== "search_remember") };
         }
@@ -449,6 +453,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
           environment: { recentStorage: recoveredTurns.length ? "drive-and-browser-session" : "browser-session", tools: [] },
           user,
           ...(workspaceEvidence ? { workspaceEvidence } : {}),
+          ...(consultationEvidence ? { consultationEvidence } : {}),
           ...(visual ? { visualEvidence: structuredClone(visual.evidence) } : {}),
           ...(context ? { context } : {})
         };
@@ -457,6 +462,10 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
           let raw;
           try {
             const request=structuredClone(envelope);
+            if (request.consultationEvidence && (request.context.lookupProject || request.context.projectEvidenceRead ||
+                request.context.currentProjectId !== consultation.projectId)) {
+              delete request.consultationEvidence;
+            }
             if(request.context?.globalState&&!consolidation){
               request.context.globalState.facts=[...request.context.globalState.facts,...request.memory.facts];
               if(request.context.currentState.scopeId==='everyday')request.context.currentState.facts=structuredClone(request.context.globalState.facts);

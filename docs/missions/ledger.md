@@ -244,3 +244,16 @@ discard, private project waking with a retained doubt, stale consent, and a
 lost save response. The reflective Drive-journal queue remains separate.
 Dear Diary remains future direction. Only CANDIDATE is published. No paid
 provider calls or live Drive writes were made.
+
+### Uncle Chatt API consultation
+
+The existing manual skill prepares an editable brief with optional recent excerpts.
+Explicit Send uses the existing scoped OpenAI transport and submits only that brief.
+Copy remains available. The browser shows the attributed answer and can provide the
+approved brief and advice to Aida on the next retained turn in the originating
+conversation and project scope. A foreign project read does not receive the advice.
+The consultation packet stays in browser session state. Regular conversation and
+retention rules apply to the subsequent discussion.
+
+The API body, approval and retry behavior, and conversation scope were exercised
+with fixtures. The supervised live OpenAI acceptance remains pending.
