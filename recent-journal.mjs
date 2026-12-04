@@ -2,6 +2,12 @@ import { createDriveClient } from "./memory.mjs";
 import { validateCheckpoint } from './memory-bridge.mjs';
 
 export const recentTurns = 3;
+export const maxOutsideCommentsPerTurn = 8;
+export function validOutsideComment(comment) {
+  return comment && Object.keys(comment).length === 2 &&
+    typeof comment.speaker === "string" && Boolean(comment.speaker.trim()) && comment.speaker.length <= 80 &&
+    typeof comment.text === "string" && Boolean(comment.text.trim()) && comment.text.length <= 6000;
+}
 const day = 24 * 60 * 60 * 1000;
 const marker = "recent-v1";
 const projectMarker='recent-project-v1';
@@ -79,6 +85,8 @@ function validateEvent(event) {
         !validMessage(turn.user, "user", `turn:${turn.turnId}:user`) ||
         !validMessage(turn.aida, "aida", `turn:${turn.turnId}:aida`) ||
         (turn.visualReceipt !== undefined && !validVisualReceipt(turn.visualReceipt, turn)) ||
+        (turn.outsideComments !== undefined && (!Array.isArray(turn.outsideComments) ||
+          turn.outsideComments.length > maxOutsideCommentsPerTurn || !turn.outsideComments.every(validOutsideComment))) ||
         dispositionFor(turn.user.text, "auto") === "excluded") {
       throw new Error("A Drive journal turn has invalid source evidence.");
     }

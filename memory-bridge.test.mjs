@@ -1299,3 +1299,16 @@ test('failed lookup memory keeps private project evidence out of subsequent Ever
   await ui.send('An unrelated Everyday question.');const next=JSON.parse(ui.requests.at(-1).input);assert.equal(next.context.currentState.scopeId,'everyday');assert.ok(!JSON.stringify(next).includes('PRIVATE_SYNTHETIC_LOOKUP_DETAILS'));assert.deepEqual(next.context.pendingMemory,[]);assert.ok(ui.session.memoryStatus.review.pendingScopes.includes('project:atlas'));
   const calls=ui.requests.length;await ui.session.endSession('discard');assert.equal(ui.requests.length,calls);assert.deepEqual(ui.session.memoryStatus.review.pendingScopes,[]);assert.equal(f.writes.length,0);
 });
+
+test("a consultation comment attaches once to the next retained exchange for authorized archive", async () => {
+  const ui = await ordinaryChat(fixture(), () => ({}));
+  const comment = ui.session.recordOutsideComment("Uncle Chatt", "Reference https://example.com/guide");
+  assert.deepEqual(ui.session.outsideComments(), [comment]);
+  await ui.send("Off the record, keep this out of the archive.");
+  assert.equal(ui.exchanges.at(-1).outsideComments, undefined);
+  await ui.send("Let’s discuss the reference.");
+  assert.deepEqual(ui.exchanges.at(-1).outsideComments, [comment]);
+  await ui.send("Continue with the plan.");
+  assert.equal(ui.exchanges.at(-1).outsideComments, undefined);
+  assert.ok(ui.requests.every(request => !JSON.stringify(request).includes(comment.text)));
+});

@@ -190,3 +190,21 @@ test("separate clients append without overwriting and startup loads only the new
   assert.equal((await device.page(id, firstPage.next)).entries[0].event.eventId, turns[0].turnId);
   assert.equal(drive.files.size, 11);
 });
+
+test("outside comments survive approved journal recovery as attributed transcript data", async () => {
+  const drive = fakeDrive();
+  const journal = drive.open();
+  const { id } = await journal.recover();
+  const chat = session();
+  const decision = await exchange(chat, id, "Remember this: I found the link.");
+  const comment = chat.recordOutsideComment("Uncle Chatt", "Guide at https://example.com/guide");
+  decision.turn.outsideComments = [comment];
+  await journal.save({ event: makeJournalEvent(id, decision.turn, decision.disposition, undefined, start) });
+  const recovered = await drive.open().recover(id);
+  assert.deepEqual(recovered.turns[0].outsideComments, [comment]);
+  assert.deepEqual(session(recovered.turns).outsideComments(), [comment]);
+  assert.throws(() => makeJournalEvent(id, { ...decision.turn, outsideComments: [{ speaker: "", text: "x" }] },
+    decision.disposition, undefined, start), /invalid source evidence/);
+  assert.equal((await exchange(session(recovered.turns), id, "Continue")).envelope.memory.recent
+    .some(entry => entry.text === comment.text), false);
+});

@@ -50,7 +50,7 @@ export async function consultUncleChatt(brief, transport) {
   return { brief, answer: value.answer.trim(), provider: result.provider, model: result.model, usage: result.usage };
 }
 
-export function setupUncleChatt({ registry, contextSource, run, recent, consult, canConsult, scope }) {
+export function setupUncleChatt({ registry, contextSource, run, recent, consult, canConsult, scope, chatStatus }) {
   const id = name => document.getElementById(name);
   const dialog = id("chatt-dialog");
   const button = id("chatt-open");
@@ -58,7 +58,6 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   const draft = id("chatt-brief");
   const status = id("chatt-status");
   const send = id("chatt-send");
-  const answer = id("chatt-answer");
   let offer;
   let fallbackExchange;
   const defaultLabel = "Ask Uncle Chatt";
@@ -67,11 +66,10 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   }
   let sending = false;
   let prepared = false;
-  let sent = false;
 
   function refreshSend() {
     const available = canConsult();
-    send.disabled = sending || sent || !prepared || !draft.value.trim() || !available;
+    send.disabled = sending || !prepared || !draft.value.trim() || !available;
     id("chatt-api-note").hidden = available;
   }
   const capability = registry.descriptors().find(skill => skill.id === "ask_uncle_chatt");
@@ -81,10 +79,7 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
     id("chatt-include-recent").checked = false;
     status.textContent = "";
     draft.disabled = id("chatt-copy").disabled = true;
-    answer.hidden = true;
-    answer.textContent = "";
-    prepared = sent = false;
-    id("chatt-discard").textContent = "Discard";
+    prepared = false;
     refreshSend();
   }
   button.addEventListener("click", () => {
@@ -109,9 +104,7 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   function prepare() {
     if (sending) return;
     const input = { question: question.value.trim() };
-    prepared = sent = false;
-    answer.hidden = true;
-    answer.textContent = "";
+    prepared = false;
     refreshSend();
     const context = { recent: id("chatt-include-recent").checked ? fallbackExchange ?? recent() : [] };
     draft.value = "";
@@ -135,38 +128,30 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
     event.preventDefault();
     prepare();
   });
-  draft.addEventListener("input", () => {
-    sent = false;
-    refreshSend();
-  });
-  dialog.addEventListener("cancel", event => { if (sending) event.preventDefault(); });
+  draft.addEventListener("input", refreshSend);
   send.addEventListener("click", () => {
     if (send.disabled) return;
     const approvedBrief = draft.value;
     run("Sending the approved brief to Uncle Chatt…", async () => {
       sending = true;
-      draft.readOnly = id("chatt-discard").disabled = true;
       refreshSend();
+      dialog.close();
       try {
-        const result = await consult(approvedBrief);
-        if (!dialog.open) return "";
-        answer.textContent = result.answer;
-        answer.hidden = false;
-        id("chatt-discard").textContent = "Done";
-        sent = true;
-        return "Answer received. You can discuss it with Aida in this conversation.";
+        await consult(approvedBrief);
+        clear();
+        return "Uncle Chatt replied in the conversation.";
       } catch (error) {
-        if (error.code === "transport_uncertain") {
-          throw new Error("The API outcome is uncertain. Your brief is still here. Sending again may make another billable request.");
-        }
-        if (error.status === 401) throw new Error("OpenAI rejected the API credential. Unlock it again before retrying.");
-        throw error;
+        const message = error.code === "transport_uncertain"
+          ? "The API outcome is uncertain. Sending again may make another billable request."
+          : error.status === 401 ? "OpenAI rejected the credential. Reopen the brief after unlocking it again." : error.message;
+        dialog.showModal();
+        status.textContent = message;
+        return message;
       } finally {
         sending = false;
-        draft.readOnly = id("chatt-discard").disabled = false;
         refreshSend();
       }
-    }, status);
+    }, chatStatus());
   });
   id("chatt-copy").addEventListener("click", async () => {
     if (!draft.value.trim()) return;
@@ -180,7 +165,6 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
     }
   });
   id("chatt-discard").addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", clear);
   return {
     offer(text) {
       offer = { question: text, scope: scope() };

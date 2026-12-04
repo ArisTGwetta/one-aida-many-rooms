@@ -709,3 +709,27 @@ test("Uncle Chatt advice reaches Aida only in the originating scope and on retai
   assert.ok(calls.at(-1).context.capabilities.some(skill => skill.id === "just_keep_talking"));
   assert.ok(!calls.at(-1).context.references.some(reference => JSON.stringify(reference).includes("Check the legend")));
 });
+
+test("an active steward reuses verified reads and checkout within their freshness and lease", async () => {
+  const { source } = fixture();
+  let time = 10_000;
+  let checks = 0;
+  source.checkout = async () => {
+    checks++;
+    return { expiresAt: new Date(time + 300_000).toISOString() };
+  };
+  const steward = createAwakeSteward(source, { sessionId: "test", now: () => time });
+  const user = { source: "turn:fixture:user", role: "user", text: "Continue the work." };
+  const options = { reuseMs: 300_000 };
+  const checkout = async () => steward.checkoutContext(await steward.assemble([], user, undefined, options), options);
+  await checkout();
+  time += 299_999;
+  await checkout();
+  assert.equal(checks, 1);
+  time++;
+  await checkout();
+  assert.equal(checks, 2);
+  steward.invalidateReads();
+  await checkout();
+  assert.equal(checks, 3);
+});

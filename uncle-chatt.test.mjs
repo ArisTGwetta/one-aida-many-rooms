@@ -80,6 +80,7 @@ test("the dialog sends only after approval and keeps edited text after a failed 
   const fire = (id, event) => control(id).dispatchEvent(new Event(event, { cancelable: true }));
   const registry = createSkillRegistry([uncleChattBinding(() => true)]);
   const attempts = [];
+  const published = [];
   let work;
   try {
     let activeScope = "atlas";
@@ -89,13 +90,14 @@ test("the dialog sends only after approval and keeps edited text after a failed 
       scope: () => activeScope,
       recent: () => recent,
       canConsult: () => true,
+      chatStatus: () => control("chat-status"),
       run(label, action, target) {
         work = action().then(text => { target.textContent = text; }, error => { target.textContent = error.message; });
       },
       async consult(brief) {
         attempts.push(brief);
         if (attempts.length === 1) throw Object.assign(new Error("Timed out"), { code: "transport_uncertain" });
-        return { answer: "A scoped answer." };
+        published.push("A scoped answer.");
       }
     });
     controlsApi.offer("Private proposal from Atlas.");
@@ -132,16 +134,20 @@ test("the dialog sends only after approval and keeps edited text after a failed 
     control("chatt-brief").value = "Edited and approved brief.";
     fire("chatt-brief", "input");
     fire("chatt-send", "click");
+    assert.equal(control("chatt-dialog").open, false);
     fire("chatt-send", "click");
     await work;
     assert.deepEqual(attempts, ["Edited and approved brief."]);
     assert.equal(control("chatt-brief").value, attempts[0]);
     assert.match(control("chatt-status").textContent, /another billable request/);
+    assert.equal(control("chatt-dialog").open, true);
     assert.equal(control("chatt-send").disabled, false);
     fire("chatt-send", "click");
     await work;
     assert.deepEqual(attempts, [attempts[0], attempts[0]]);
-    assert.equal(control("chatt-answer").textContent, "A scoped answer.");
+    assert.deepEqual(published, ["A scoped answer."]);
+    assert.equal(control("chatt-dialog").open, false);
+    assert.match(control("chat-status").textContent, /replied in the conversation/);
     assert.equal(control("chatt-send").disabled, true);
   } finally {
     globalThis.document = originalDocument;

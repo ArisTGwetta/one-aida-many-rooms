@@ -3,6 +3,7 @@ import { incidentalConsultation } from './memory-bridge.mjs';
 import {aidaIdentity,restingAffect,scopeId,nextMind,emptyMind,currentPackage} from './living-mind.mjs';
 import { projectPrompt } from './prompt-budget.mjs';
 import { validateConsolidation } from './recent-plus.mjs';
+import { maxOutsideCommentsPerTurn, validOutsideComment } from './recent-journal.mjs';
 
 export const conversationVersion = "0.2";
 export class ConversationTransportError extends Error {}
@@ -121,12 +122,31 @@ export function parseLibrarySuggestion(raw) {
 }
 
 // The provider boundary accepts one envelope and returns JSON text.
-export function createConversationSession({ memoryStore, provider, recoveredTurns = [], loadCanonicalFacts = async () => [], steward,recoverConversation=true,mode='legacy',stateStore,archiveTurns=async()=>{throw Error('Archiving is unavailable.');},sessionId=crypto.randomUUID(),conversationId=null,resetReason='session_created',consolidation=false,independentMemory=false,completeViews=false }) {
+export function createConversationSession({ memoryStore, provider, recoveredTurns = [], loadCanonicalFacts = async () => [], steward,recoverConversation=true,mode='legacy',stateStore,archiveTurns=async()=>{throw Error('Archiving is unavailable.');},sessionId=crypto.randomUUID(),conversationId=null,resetReason='session_created',consolidation=false,independentMemory=false,completeViews=false,memoryRefreshMs=0,memoryReadVersion=()=>0,now=Date.now }) {
   let recent = recoverConversation?recoveredTurns.flatMap(turn => [turn.user, turn.aida]).slice(-recentLimit):[];
   let lastOrder = recoveredTurns.reduce((latest, turn) => Math.max(latest, turn.order), 0);
   let affect = { ...initialAffect };
   let inFlight = false;
   const histories=new Map(),affects=new Map();let currentScope='everyday';
+  const outsideByScope = new Map();
+  const outsidePending = new Map();
+  for (const turn of recoveredTurns) {
+    if (!turn.outsideComments?.length) continue;
+    const scope = turn.scopeId ?? 'everyday';
+    outsideByScope.set(scope, [...(outsideByScope.get(scope) ?? []), ...turn.outsideComments]);
+  }
+  let memorySnapshot;
+  async function readTurnMemory(reuseMs) {
+    const version = memoryReadVersion();
+    const age = memorySnapshot ? now() - memorySnapshot.at : Infinity;
+    if (reuseMs && age >= 0 && age < reuseMs && memorySnapshot.version === version) {
+      return { values: memorySnapshot.values, reused: true };
+    }
+    memorySnapshot = undefined;
+    const values = await Promise.all([memoryStore.recall(), loadCanonicalFacts()]);
+    if (reuseMs) memorySnapshot = { at: now(), version, values };
+    return { values, reused: false };
+  }
   let memoryMode=mode,lastContext,temporaryBase,temporaryResults=[],preservation,sleepDecision;
   const temporaryStates=new Map();
   const stateLayers=['long','short','recent','facts','insights'];
@@ -159,6 +179,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
     if(independentMemory&&reason!=='scope_change'&&pendingWork.length)throw Error('Other scoped memory work remains pending. Review it in its room or explicitly discard the temporary session.');
     steward?.discardWorking?.();temporaryStates.clear();temporaryResults=[];temporaryBase=undefined;preservation=undefined;sleepDecision=undefined;histories.delete(currentScope);affects.delete(currentScope);recent=[];pendingAttempt=undefined;lastCheckpoint=-1;
     observations.delete(currentScope);
+    outsidePending.delete(currentScope);
     if(independentMemory&&reason==='scope_change'){consolidated.delete(currentScope);consolidationOrigins.delete(currentScope);pendingByScope.delete(currentScope);}
     else{consolidated.clear();consolidationOrigins.clear();pendingWork.length=0;pendingByScope.clear();}
     sessionResults.length=0;turnsSinceCheckpoint=0;intervalTurns=0;diagnostic.resetReason=reason;diagnostic.resetSequence++;diagnostic.previousTurnSequence=sequence;
@@ -248,7 +269,12 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
 
   return {
     get memoryStatus(){return status();},
-    reauthorized(){diagnostic.authorizationRefreshes=(diagnostic.authorizationRefreshes??0)+1;return status();},
+    reauthorized(){
+      memorySnapshot = undefined;
+      steward?.invalidateReads?.();
+      diagnostic.authorizationRefreshes=(diagnostic.authorizationRefreshes??0)+1;
+      return status();
+    },
     acceptCommit(verified){
       if(verified?.status!=='verified')throw Error('Only readback-verified state may be marked committed.');
       const selected=verified.records.find(r=>(r.projectId?'project:'+r.projectId:'everyday')===currentScope);
@@ -308,7 +334,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
       const base=await stateStore.load(),id=steward.activeProjectId,project=id?await stateStore.project(id):null;
       return{...base,currentProjectId:id,currentState:currentPackage(project?.continuity??base.global,id),globalState:currentPackage(base.global),inspectionOnly:true};
     },
-    async checkout(options={}){if(pendingReviewCommit)throw Error('Verify or explicitly discard the reviewed local update before replacing its working context.');const user={source:'session:checkout',role:'user',text:'Check current scope.'};let context=await steward.assemble([],user);context=await steward.checkoutContext(context,{...options,readOnly:memoryMode==='temporary'});selectContext(context);return context;},
+    async checkout(options={}){if(pendingReviewCommit)throw Error('Verify or explicitly discard the reviewed local update before replacing its working context.');steward.invalidateReads?.();const user={source:'session:checkout',role:'user',text:'Check current scope.'};let context=await steward.assemble([],user);context=await steward.checkoutContext(context,{...options,readOnly:memoryMode==='temporary'});selectContext(context);return context;},
     async discardReviewedUpdate(){
       if(!pendingReviewCommit||pendingEvidence.length)throw Error('Only a completed but uncommitted review may be explicitly discarded.');
       pendingReviewCommit=null;reviewCheckpoint=undefined;if(lastEvaluation)lastEvaluation.understandingPersistence='discarded_by_user';return this.discardTemporary();
@@ -391,6 +417,15 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
     },
     async handoff(){if(inFlight)throw Error('Wait for the active turn.');await this.review('handoff');const verified=await this.commitReview();await steward.releaseScope();return {status:'released',scopeId:currentScope,verified};},
     recentForHandoff() { return structuredClone(handoffRecent().slice(-4)); },
+    outsideComments() { return structuredClone(outsideByScope.get(scopeId(steward?.activeProjectId)) ?? []); },
+    recordOutsideComment(speaker, text) {
+      const comment = { speaker, text };
+      if (!validOutsideComment(comment)) throw Error("Invalid outside comment.");
+      const scope = scopeId(steward?.activeProjectId);
+      outsideByScope.set(scope, [...(outsideByScope.get(scope) ?? []), comment]);
+      outsidePending.set(scope, [...(outsidePending.get(scope) ?? []), comment]);
+      return { ...comment };
+    },
     get recentTurnCount() { return recent.length / 2; },
     omitTurn(turn) {
       recent = recent.filter(entry => entry.source !== turn.user.source && entry.source !== turn.aida.source);
@@ -419,10 +454,18 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
         const turnId = pendingAttempt?.turnId??crypto.randomUUID();
         const startedAt = new Date().toISOString();
         const order = Math.max(Date.parse(startedAt), lastOrder + 1);
-        const [saved, canonical] = await Promise.all([memoryStore.recall(), loadCanonicalFacts()]);
+        const reuseMs = visual ? 0 : memoryRefreshMs;
         const user = { source: `turn:${turnId}:user`, role: "user", text: message.trim() };
-        let context = steward ? await steward.assemble(recent, user, visual ? visual.evidence.projectId ?? null : undefined) : undefined;
-        if(context&&steward.checkoutContext){context=await steward.checkoutContext(context,{readOnly:memoryMode==='temporary'});selectContext(context);}
+        const [memoryRead, contextRead] = await Promise.allSettled([
+          readTurnMemory(reuseMs),
+          steward?.assemble(recent, user, visual ? visual.evidence.projectId ?? null : undefined, { reuseMs })
+        ]);
+        if (memoryRead.status === "rejected") throw memoryRead.reason;
+        if (contextRead.status === "rejected") throw contextRead.reason;
+        const memory = memoryRead.value;
+        const [saved, canonical] = memory.values;
+        let context = contextRead.value;
+        if(context&&steward.checkoutContext){context=await steward.checkoutContext(context,{readOnly:memoryMode==='temporary',reuseMs});selectContext(context);}
         if(context)context.memoryMode=memoryMode;
         const consultationEvidence = context && keepInContext && !visual && !context.lookupProject && !context.projectEvidenceRead &&
           consultation && consultation.projectId === context.currentProjectId
@@ -497,7 +540,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
         }
         if (response.skillRequest) {
           context = await steward.resolveSkill(context, user, response.skillRequest, envelope, keepInContext);
-          if(steward.checkoutContext){context=await steward.checkoutContext(context,{readOnly:memoryMode==='temporary'});selectContext(context);envelope.memory.recent=structuredClone(recent);envelope.affect=structuredClone(affect);}
+          if(steward.checkoutContext){context=await steward.checkoutContext(context,{readOnly:memoryMode==='temporary',reuseMs});selectContext(context);envelope.memory.recent=structuredClone(recent);envelope.affect=structuredClone(affect);}
           context=reviewRequest(context,user,triggers);
           envelope.context = context;
           try {
@@ -538,8 +581,12 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
         lastOrder = order;
         affect = { ...response.affect };
         affects.set(currentScope,{...affect});
-        const result={ envelope, response, receipt, requestContext,...(memoryFailure?{memoryPending:memoryFailure,memoryWarning:keepInContext?'We can keep talking. I had difficulty updating memory, so I have kept this exchange pending; the memory update has not been saved.':'We can keep talking. The memory update could not be applied; this excluded exchange was not retained or saved.'}:{}),turn: { turnId, order, startedAt, completedAt: new Date().toISOString(), user, aida,...(context?{scopeId:currentScope}:{}) } };
+        const result={ envelope, response, receipt, requestContext,memoryReadsReused:memory.reused,...(memoryFailure?{memoryPending:memoryFailure,memoryWarning:keepInContext?'We can keep talking. I had difficulty updating memory, so I have kept this exchange pending; the memory update has not been saved.':'We can keep talking. The memory update could not be applied; this excluded exchange was not retained or saved.'}:{}),turn: { turnId, order, startedAt, completedAt: new Date().toISOString(), user, aida,...(context?{scopeId:currentScope}:{}) } };
         if(semantic&&permitted&&!receipt.preview&&!context.lookupProject&&!context.projectEvidenceRead){
+          const waiting = outsidePending.get(currentScope);
+          if (waiting?.length) {
+            result.turn.outsideComments = waiting.splice(0, maxOutsideCommentsPerTurn);
+          }
           if(!deferred)applyWorking(envelope,response,receipt,result);
           // Retain original exchanges/receipts for explicitly authorized preservation,
           // not a quadratic archive of every frozen prompt and its earlier evidence.

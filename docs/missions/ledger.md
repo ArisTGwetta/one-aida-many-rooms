@@ -265,3 +265,19 @@ scoped to the originating room and the preview adds no recent excerpts by defaul
 If an ordinary chat reply arrives without a structured offer, opening the button
 with an empty composer previews a brief using the last exchange in the current
 room. The preview still requires explicit Send before the API receives any text.
+
+### Outside replies in the transcript and warm Drive reads
+
+Sending the approved consultation closes the brief. The returned answer appears
+as an attributed outside comment, with HTTP and HTTPS links rendered as links.
+An API failure reopens the draft with its text preserved. Outside comments stay
+in the current browser conversation and can be recovered through the existing
+archive when the following retained exchange is saved with their transcript
+metadata. Temporary chats keep their existing consent requirements.
+
+Ordinary chat reuses verified memory and room context for up to five minutes
+from the last successful read. Reauthorization and local memory edits invalidate
+the applicable cache. Scope changes use current context. Durable checkout
+reuse also requires a current local revision and an unexpired lease. Conditional
+writes and readback still use Drive. Explicit review, recovery and inspection
+retain their read and integrity checks.

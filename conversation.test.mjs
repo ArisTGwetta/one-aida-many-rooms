@@ -129,3 +129,33 @@ test("response validation enforces version, affect, evidence, correction targets
   assert.throws(() => validate(output => { output.candidates.short.push(candidate); }), /correction/);
   assert.throws(() => validate(output => { output.tools.push({ tool: "write-drive", purpose: "Save the fact" }); }), /tool proposal/);
 });
+
+test("ordinary turns reuse Drive memory for five minutes and refresh after local changes", async () => {
+  let time = 1_000;
+  let version = 0;
+  let reads = 0;
+  let canonicalReads = 0;
+  let current = saved;
+  const session = createConversationSession({
+    memoryStore: { async recall() { reads++; return current; } },
+    async loadCanonicalFacts() { canonicalReads++; return []; },
+    memoryRefreshMs: 300_000, memoryReadVersion: () => version, now: () => time,
+    provider: async envelope => JSON.stringify(simulatedResponse(envelope))
+  });
+  assert.equal((await session.send("First turn")).memoryReadsReused, false);
+  current = null;
+  time += 299_999;
+  const warm = await session.send("Warm turn");
+  assert.equal(warm.memoryReadsReused, true);
+  assert.equal(warm.envelope.memory.facts[0].text, firstFact.text);
+  assert.equal(reads, 1);
+  assert.equal(canonicalReads, 1);
+  time++;
+  assert.equal((await session.send("Recheck age")).envelope.memory.facts.length, 0);
+  version++;
+  assert.equal((await session.send("Recheck local write")).memoryReadsReused, false);
+  session.reauthorized();
+  assert.equal((await session.send("Recheck authorization")).memoryReadsReused, false);
+  assert.equal(reads, 4);
+  assert.equal(canonicalReads, 4);
+});
