@@ -1,9 +1,9 @@
 {
   "slot": "CANDIDATE",
-  "sourceCommit": "b5328ba94e29b10b7e63a37c7792c5c3baef287d",
-  "status": "Outside replies and five-minute Drive read reuse; supervised live acceptance pending",
+  "sourceCommit": "2ce7a2f8ca29c18d5fbf8b73fc0fd5120fe368d4",
+  "status": "Direct Uncle Chatt requests in transcript; supervised live acceptance pending",
   "runtimeFiles": 68,
   "promotionRequires": "Explicit user acceptance",
-  "tests": "221/221 offline; outside reply flow, authorized transcript recovery, and Drive refresh window",
+  "tests": "221/221 offline; first-message drafting, no duplicate acknowledgements, and existing consultation flow",
   "currentSourceCommit": "c1c6fb59191d9c40f2e77eb15233cba6da54593a"
 }
