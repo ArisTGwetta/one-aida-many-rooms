@@ -17,6 +17,7 @@ const remember = byId("remember");
 const recall = byId("recall");
 const status = byId("status");
 const evidence = byId("evidence");
+let memoryReadRevision = 0;
 let token;
 let store;
 let session;
@@ -144,6 +145,7 @@ async function setupChat(folderId) {
   const chatt = setupUncleChatt({ registry: skills, contextSource, run,
     recent: () => session?.recentForHandoff() ?? [],
     scope: () => steward?.activeProjectId ?? null,
+    chatStatus: () => byId("chat-status"),
     canConsult: () => Boolean(!localDevelopment && session && theaterKey("openai")),
     async consult(brief) {
       const owner = session, projectId = steward.activeProjectId, authorizedToken = token;
@@ -169,6 +171,7 @@ async function setupChat(folderId) {
         throw new Error("The originating conversation changed before the answer arrived.");
       }
       consultation = { owner, projectId, receipt };
+      appendOutsideComment(owner.recordOutsideComment("Uncle Chatt", receipt.answer));
       return receipt;
     }
   });
@@ -405,7 +408,11 @@ async function setupChat(folderId) {
   }
 
   const clearSleepPanel = setupSleepPanel({
-    store: sleepStore, journal, run,
+    store: { ...sleepStore, async review(decision) {
+      const saved = await sleepStore.review(decision);
+      memoryReadRevision++;
+      return saved;
+    } }, journal, run,
     async beforeRun(){if(!await endConversation())return false;return true;},
     async provider(sleep) { return invokeProvider({ ...await prepareSelection(), sleep }); }
   });
@@ -418,6 +425,31 @@ async function setupChat(folderId) {
     ].filter(Boolean).join("\n");
     byId("support-label").hidden = !availableSupport(preceding, "candidate");
     support.checked = false;
+  }
+
+  function appendOutsideComment(comment) {
+    const line = document.createElement("p");
+    line.dataset.speaker = "external";
+    const name = document.createElement("strong");
+    name.textContent = comment.speaker + ": ";
+    line.append(name);
+    let offset = 0;
+    for (const match of comment.text.matchAll(/\[([^\]\n]+)\]\((https?:\/\/[^\s<>]+?)\)|https?:\/\/[^\s<>]+/gi)) {
+      const rawUrl = match[2] ?? match[0].replace(/[.,;!?]+$/, "").replace(/\)+$/, "");
+      let url;
+      try { url = new URL(rawUrl); } catch { continue; }
+      if (!["https:", "http:"].includes(url.protocol)) continue;
+      line.append(comment.text.slice(offset, match.index));
+      const link = document.createElement("a");
+      link.href = url.href;
+      link.textContent = match[1] ?? rawUrl;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      line.append(link);
+      offset = match.index + (match[2] ? match[0].length : rawUrl.length);
+    }
+    line.append(comment.text.slice(offset));
+    transcript.append(line);
   }
 
   function appendExchange(turn) {
@@ -453,7 +485,10 @@ async function setupChat(folderId) {
     records.textContent = "";
     nextPage = undefined;
     transcript.replaceChildren();
-    turns.forEach(appendExchange);
+    for (const turn of turns) {
+      turn.outsideComments?.forEach(appendOutsideComment);
+      appendExchange(turn);
+    }
     details.hidden = true;
     byId("conversation-evidence").textContent = "";
     chatStatus.textContent = "Enter a message to start.";
@@ -472,6 +507,8 @@ async function setupChat(folderId) {
       },
       recoverConversation:!byId('mind-state-only').checked,
       loadCanonicalFacts: sleepStore.canonicalFacts,
+      memoryRefreshMs: 5 * 60 * 1000,
+      memoryReadVersion: () => memoryReadRevision,
       recoveredTurns: turns,
       async provider(envelope, image) {
         const call = { purpose: envelope.context?.memoryReview?.reviewOnly?'memory_review:'+envelope.context.memoryReview.triggers.join(','):envelope.librarySuggestion ? "suggest_library_query" : providerCalls.length ? "answer_with_skill_result" :
@@ -675,7 +712,7 @@ async function setupChat(folderId) {
     if(session.memoryStatus.review.pendingCommit){if(!confirm('Discard the completed review update that has not been committed? Existing Drive memory remains unchanged.'))return 'Reviewed update retained.';await session.discardReviewedUpdate();mindTrace('discarded_review',session.memoryStatus);return 'Reviewed local update discarded; committed Drive memory unchanged.';}
     const old=pending;if(!old)return 'No pending update.';const turn=old.turn??old.event?.turns.find(t=>t.turnId===(old.checkpoint?.operationId??old.event.eventId));if(turn)session.omitTurn(turn);pending=undefined;mindTrace('discarded_uncommitted',{operationId:old.checkpoint?.operationId??old.event?.eventId,evidenceFileId:old.journalVerified??old.fileId??null,canonicalStateUnchanged:true});return 'Uncommitted local update discarded. Drive evidence and verified current state are unchanged.';
   },byId('mind-status')));
-  byId('mind-scope').addEventListener('change',()=>run('Loading selected room continuity…',async()=>{const target=byId('mind-scope').value||null;if(pending)await savePending();if(session.memoryStatus.temporaryExchanges&&!await endConversation()){byId('mind-scope').value=steward.activeProjectId??'';return 'Room change cancelled.';}if(session.memoryStatus.review.unreviewedSources){providerCalls=[];selection=await prepareSelection();}clearProjectPreview();palace.clear();glasses.reset();transcript.replaceChildren();preceding=undefined;return mindContext(await session.enterScope(target));},byId('mind-status')));
+  byId('mind-scope').addEventListener('change',()=>run('Loading selected room continuity…',async()=>{const target=byId('mind-scope').value||null;if(pending)await savePending();if(session.memoryStatus.temporaryExchanges&&!await endConversation()){byId('mind-scope').value=steward.activeProjectId??'';return 'Room change cancelled.';}if(session.memoryStatus.review.unreviewedSources){providerCalls=[];selection=await prepareSelection();}clearProjectPreview();palace.clear();glasses.reset();transcript.replaceChildren();preceding=undefined;const context=await session.enterScope(target);session.outsideComments().forEach(appendOutsideComment);return mindContext(context);},byId('mind-status')));
 
   byId("chat-form").addEventListener("submit", event => {
     event.preventDefault();
@@ -739,7 +776,7 @@ async function setupChat(folderId) {
       sources = [turn.user.source, turn.aida.source];
       showJournalContext();
       byId("conversation-evidence").textContent = JSON.stringify({
-        ...providerCalls.at(-1), providerCalls, driveEvidence: result.envelope.memory.facts.map(({ source, recordId, savedAt, destination, proposalId, reviewId, sources }) =>
+        ...providerCalls.at(-1), providerCalls, memoryReadsReused: result.memoryReadsReused, driveEvidence: result.envelope.memory.facts.map(({ source, recordId, savedAt, destination, proposalId, reviewId, sources }) =>
           ({ source, recordId, savedAt, destination, proposalId, reviewId, sources })),
         memoryAcceptance:result.memoryPending??{status:result.receipt.semanticStatus}, recentMessageCount: result.envelope.memory.recent.length, response: result.response,
         awakeContext: { projectId: result.envelope.context.currentProjectId, references: result.envelope.context.references },
@@ -887,6 +924,7 @@ byId("memory-form").addEventListener("submit", event => {
   if (remember.disabled) return;
   run("Saving and checking the record in Drive…", async () => {
     show(await store.remember(byId("memory").value));
+    memoryReadRevision++;
     return "Memory saved and read back from Google Drive.";
   });
 });

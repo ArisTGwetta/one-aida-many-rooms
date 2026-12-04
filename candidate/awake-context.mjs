@@ -260,13 +260,13 @@ export function createContextSource(folderId, token, fetchRequest = fetch) {
       if(release&&!mind.checkout)return {status:'released',scopeId:mind.scopeId};
       if(release&&mind.checkout?.sessionId!==sessionId)throw Error('Only this session can release its checkout.');
       const expiresAt=new Date(Date.now()+20*60*1000).toISOString();
-      if(!release&&mind.checkout?.sessionId===sessionId&&Date.parse(mind.checkout.expiresAt)>Date.now())return {status:'checked_out',scopeId:mind.scopeId};
+      if(!release&&mind.checkout?.sessionId===sessionId&&Date.parse(mind.checkout.expiresAt)>Date.now())return {status:'checked_out',scopeId:mind.scopeId,expiresAt:mind.checkout.expiresAt};
       mind.checkout=release?null:{sessionId,expiresAt};
       const record={...current.record,livingMind:validateMind(mind,projectId)};
       await drive.replaceVersioned(original.id,record,current.etag);
       if(JSON.stringify((await drive.readVersioned(original.id)).record)!==JSON.stringify(record))throw Error('Checkout write unconfirmed.');
       loaded.set(name,{id:original.id,ref:`drive:${original.id}`,doc:record});revision++;
-      return {status:release?'released':'checked_out',scopeId:mind.scopeId};
+      return {status:release?'released':'checked_out',scopeId:mind.scopeId,...(!release?{expiresAt}:{})};
     },
     async checkpointStatus(checkpoint) {
       validateCheckpoint(checkpoint);
@@ -698,7 +698,7 @@ export function journalReceipt(result, supportingTurn) {
     projectId: envelope.context.currentProjectId, userSource: envelope.user.source };
 }
 
-export function createAwakeSteward(source, { turns = 4, contextChars = 12000, recoveredTurns = [], skills = projectSkills(source),sessionId=null } = {}) {
+export function createAwakeSteward(source, { turns = 4, contextChars = 12000, recoveredTurns = [], skills = projectSkills(source),sessionId=null,now=Date.now } = {}) {
   let pendingPreview;
   let pendingWrite;
   let base;
@@ -709,6 +709,14 @@ export function createAwakeSteward(source, { turns = 4, contextChars = 12000, re
   let refreshNext = false;
   let sizeAtRefresh = 0;
   let sourceRevision;
+  let baseReadAt;
+  let verifiedCheckout;
+  const fresh = (at, maxAge) => maxAge > 0 && at !== undefined && now() >= at && now() - at < maxAge;
+  async function refreshBase() {
+    base=await source.load();
+    baseReadAt=now();
+    sourceRevision=source.revision;
+  }
   const working = new Map();
   const orientations=new Map();
   function decorate(context){
@@ -752,29 +760,37 @@ export function createAwakeSteward(source, { turns = 4, contextChars = 12000, re
 
   return {
     get activeProjectId() { return activeId; },
-    discardWorking(){working.clear();orientations.clear();refreshNext=true;},
+    invalidateReads(){baseReadAt=undefined;verifiedCheckout=undefined;refreshNext=true;},
+    discardWorking(){working.clear();orientations.clear();this.invalidateReads();},
     workingContext(context,{canonical=false}={}){return decorate({...context,global:track('global',canonical?base.global:context.global),...(context.activeProject?{activeProject:{...context.activeProject,continuity:track('project:'+context.currentProjectId,canonical?project.continuity:context.activeProject.continuity)}}:{})});},
     async enterScope(id){
       const current=await source.load();if(id&&!current.projects.some(p=>p.id===id))throw Error('Select a registered project.');
-      activeId=id??null;project=undefined;refreshNext=true;
+      activeId=id??null;project=undefined;this.invalidateReads();
     },
-    async releaseScope(){if(sessionId&&source.checkout&&heldScope!==undefined){try{await source.checkout(heldScope,sessionId,{release:true});}catch(error){if(error.diagnostic!=='mind_checkout_conflict')throw error;}heldScope=undefined;}},
+    async releaseScope(){verifiedCheckout=undefined;if(sessionId&&source.checkout&&heldScope!==undefined){try{await source.checkout(heldScope,sessionId,{release:true});}catch(error){if(error.diagnostic!=='mind_checkout_conflict')throw error;}heldScope=undefined;}},
     async checkoutContext(context,options={}){
       if(sessionId&&source.checkout&&!context.lookupProject&&!options.readOnly){
         if(heldScope!==undefined&&heldScope!==(context.currentProjectId??null))await this.releaseScope();
-        await source.checkout(context.currentProjectId??null,sessionId,options);
-        heldScope=context.currentProjectId??null;
-        base=await source.load();sourceRevision=source.revision;
+        const projectId=context.currentProjectId??null;
+        const reusable=!options.takeover && verifiedCheckout?.projectId===projectId &&
+          verifiedCheckout.revision===source.revision && now()<verifiedCheckout.expiresAt &&
+          fresh(verifiedCheckout.at,options.reuseMs);
+        if(reusable)return decorate(context);
+        verifiedCheckout=undefined;
+        const checkout=await source.checkout(projectId,sessionId,options);
+        heldScope=projectId;
+        await refreshBase();
         if(!options.preserveWorking)working.delete(context.currentProjectId?'project:'+context.currentProjectId:'global');
         context={...context,global:track('global',base.global)};
         if(context.currentProjectId){const saved=await source.project(context.currentProjectId);project=saved;context.activeProject={...context.activeProject,continuity:saved.continuity};}
+        verifiedCheckout={projectId,revision:source.revision,at:now(),expiresAt:Date.parse(checkout?.expiresAt)};
       }
       return decorate(context);
     },
-    async assemble(recent, user, inspectionProjectId) {
-      if (!base || refreshNext || sourceRevision !== source.revision) {
-        base = await source.load();
-        sourceRevision = source.revision;
+    async assemble(recent, user, inspectionProjectId, { reuseMs = 0 } = {}) {
+      const stale = reuseMs ? !fresh(baseReadAt,reuseMs) : refreshNext;
+      if (!base || stale || sourceRevision !== source.revision) {
+        await refreshBase();
         if (activeId && !base.projects.some(entry => entry.id === activeId)) activeId = null;
         project = undefined;
         refreshNext = false;

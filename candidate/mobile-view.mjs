@@ -163,7 +163,7 @@ new MutationObserver(records => {
   if (room.hidden) return;
   if (!following) return;
   const reply = records.flatMap(record => [...record.addedNodes]).reverse()
-    .find(node => node.dataset?.speaker === "aida");
+    .find(node => ["aida", "external"].includes(node.dataset?.speaker));
   if (reply) {
     transcript.scrollTop += reply.getBoundingClientRect().top - transcript.getBoundingClientRect().top;
     placedScrollTop = transcript.scrollTop;

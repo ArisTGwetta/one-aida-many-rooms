@@ -56,6 +56,8 @@ pre { background: #eef4ee; padding: .75rem; border-radius: .5rem; white-space: p
 }
 #send, #chat details { margin-top: .75rem; }
 #transcript { overflow-wrap: anywhere; white-space: pre-wrap; }
+#transcript [data-speaker="external"] { background: #f0e8fa; color: #2d2046; border-inline-start: .25rem solid #7856a3; padding: .65rem .8rem; border-radius: .65rem; }
+#transcript [data-speaker="external"] a { color: #513286; text-decoration: underline; }
 #journal { margin-top: 1rem; }
 #journal-context { white-space: pre-wrap; overflow-wrap: anywhere; }
 #sleep-panel { margin-top: 1rem; }
