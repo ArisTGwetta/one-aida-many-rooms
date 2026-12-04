@@ -281,3 +281,8 @@ the applicable cache. Scope changes use current context. Durable checkout
 reuse also requires a current local revision and an unexpired lease. Conditional
 writes and readback still use Drive. Explicit review, recovery and inspection
 retain their read and integrity checks.
+
+Starting a consultation directly from the composer or brief form now adds the
+user’s request and Aida’s local acknowledgement to the visible transcript as
+soon as the brief is prepared. Opening an existing conversational offer does
+not repeat any messages. Reviewing or revising the draft does not send it.

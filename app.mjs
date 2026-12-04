@@ -146,6 +146,13 @@ async function setupChat(folderId) {
     recent: () => session?.recentForHandoff() ?? [],
     scope: () => steward?.activeProjectId ?? null,
     chatStatus: () => byId("chat-status"),
+    onDirectDraft({ text, composerText }) {
+      appendExchange({
+        user: { text },
+        aida: { text: "I’ve prepared a brief for you to review before we ask Uncle Chatt." }
+      });
+      if (composerText && message.value === composerText) message.value = "";
+    },
     canConsult: () => Boolean(!localDevelopment && session && theaterKey("openai")),
     async consult(brief) {
       const owner = session, projectId = steward.activeProjectId, authorizedToken = token;

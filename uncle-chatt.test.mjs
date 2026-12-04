@@ -81,6 +81,7 @@ test("the dialog sends only after approval and keeps edited text after a failed 
   const registry = createSkillRegistry([uncleChattBinding(() => true)]);
   const attempts = [];
   const published = [];
+  const directDrafts = [];
   let work;
   try {
     let activeScope = "atlas";
@@ -91,6 +92,7 @@ test("the dialog sends only after approval and keeps edited text after a failed 
       recent: () => recent,
       canConsult: () => true,
       chatStatus: () => control("chat-status"),
+      onDirectDraft: entry => directDrafts.push(entry),
       run(label, action, target) {
         work = action().then(text => { target.textContent = text; }, error => { target.textContent = error.message; });
       },
@@ -106,6 +108,19 @@ test("the dialog sends only after approval and keeps edited text after a failed 
     fire("chatt-open", "click");
     assert.equal(control("chatt-question").value, "");
     control("chatt-dialog").close();
+
+    control("message").value = "Let’s ask Uncle Chatt.";
+    fire("chatt-open", "click");
+    await work;
+    assert.match(control("chatt-brief").value, /Let’s ask Uncle Chatt/);
+    assert.deepEqual(directDrafts, [{ text: "Let’s ask Uncle Chatt.", composerText: "Let’s ask Uncle Chatt." }]);
+    control("chatt-question").value = "A revised question.";
+    fire("chatt-form", "submit");
+    await work;
+    assert.equal(directDrafts.length, 1);
+    assert.deepEqual(attempts, []);
+    control("chatt-dialog").close();
+    control("message").value = "";
 
     recent = [
       { role: "user", text: "An older exchange outside the brief." },
@@ -146,6 +161,7 @@ test("the dialog sends only after approval and keeps edited text after a failed 
     await work;
     assert.deepEqual(attempts, [attempts[0], attempts[0]]);
     assert.deepEqual(published, ["A scoped answer."]);
+    assert.equal(directDrafts.length, 1);
     assert.equal(control("chatt-dialog").open, false);
     assert.match(control("chat-status").textContent, /replied in the conversation/);
     assert.equal(control("chatt-send").disabled, true);

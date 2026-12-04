@@ -50,7 +50,7 @@ export async function consultUncleChatt(brief, transport) {
   return { brief, answer: value.answer.trim(), provider: result.provider, model: result.model, usage: result.usage };
 }
 
-export function setupUncleChatt({ registry, contextSource, run, recent, consult, canConsult, scope, chatStatus }) {
+export function setupUncleChatt({ registry, contextSource, run, recent, consult, canConsult, scope, chatStatus, onDirectDraft }) {
   const id = name => document.getElementById(name);
   const dialog = id("chatt-dialog");
   const button = id("chatt-open");
@@ -60,6 +60,8 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   const send = id("chatt-send");
   let offer;
   let fallbackExchange;
+  let directDraft;
+  let draftRun;
   const defaultLabel = "Ask Uncle Chatt";
   function currentOffer() {
     return offer?.scope === scope() ? offer : undefined;
@@ -75,6 +77,8 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   const capability = registry.descriptors().find(skill => skill.id === "ask_uncle_chatt");
   function clear() {
     fallbackExchange = undefined;
+    directDraft = undefined;
+    draftRun = undefined;
     question.value = draft.value = "";
     id("chatt-include-recent").checked = false;
     status.textContent = "";
@@ -84,7 +88,10 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   }
   button.addEventListener("click", () => {
     clear();
-    question.value = take(currentOffer()?.question || id("message").value, 1200);
+    const proposed = currentOffer();
+    const composerText = id("message").value;
+    question.value = take(proposed?.question || composerText, 1200);
+    if (!proposed) directDraft = { composerText };
     dialog.showModal();
     if (question.value) {
       prepare();
@@ -96,6 +103,7 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
       question.value = "Help with the question or next step in this exchange.";
       id("chatt-include-recent").checked = true;
       fallbackExchange = latest;
+      directDraft = undefined;
       prepare();
     } else {
       question.focus();
@@ -104,22 +112,29 @@ export function setupUncleChatt({ registry, contextSource, run, recent, consult,
   function prepare() {
     if (sending) return;
     const input = { question: question.value.trim() };
+    const preparation = {};
     prepared = false;
     refreshSend();
     const context = { recent: id("chatt-include-recent").checked ? fallbackExchange ?? recent() : [] };
     draft.value = "";
     draft.disabled = id("chatt-copy").disabled = true;
     run("Preparing a local draft…", async () => {
+      draftRun = preparation;
       const base = await contextSource.load();
       if (!registry.catalog(base.capabilities).some(skill =>
         skill.id === capability.id && skill.version === capability.version && skill.availability === "available")) {
         throw new Error("Ask Uncle Chatt is unavailable.");
       }
       const result = await registry.dispatch({ id: capability.id, version: capability.version, input }, context, "manual");
-      if (!dialog.open) return "";
+      if (!dialog.open || draftRun !== preparation) return "";
       draft.value = result.brief;
       draft.disabled = id("chatt-copy").disabled = false;
       prepared = true;
+      if (directDraft) {
+        const { composerText } = directDraft;
+        directDraft = undefined;
+        onDirectDraft({ text: composerText.trim() || input.question, composerText });
+      }
       refreshSend();
       return "Review and edit the brief before sending or copying it.";
     }, status);
