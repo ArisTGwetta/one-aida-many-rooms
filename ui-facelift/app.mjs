@@ -706,6 +706,7 @@ async function setupChat(folderId) {
   byId('mind-sleep').addEventListener('click',()=>run('Ending this conversation safely…',async()=>await endConversation()?'Session handoff completed.':'Sleep cancelled; temporary work retained.',byId('sleep-status')));
   const farewell = byId("sleep-farewell");
   const farewellTitle = byId("sleep-farewell-title");
+  const farewellScene = byId("sleep-farewell-scene");
   const farewellStatus = byId("sleep-farewell-status");
   const farewellBack = byId("sleep-farewell-back");
   farewell.addEventListener("cancel", event => { if (running) event.preventDefault(); });
@@ -714,17 +715,27 @@ async function setupChat(folderId) {
     let completed = false;
     farewellTitle.textContent = "Aida is going to sleep";
     farewellBack.hidden = true;
+    farewell.dataset.phase = "departing";
+    farewell.dispatchEvent(new Event("aida-sleep-departure"));
     farewell.showModal();
     farewellTitle.focus();
+    const departure = Promise.allSettled(farewellScene.getAnimations().map(animation => animation.finished))
+      .then(() => {
+        if (farewell.dataset.phase === "departing") farewell.dataset.phase = "working";
+      });
+
     await run("Finishing this session…", async () => {
       const summary = await runQuietCycle();
       if (!summary) return "Sleep cancelled. Your session is still open.";
       byId("sleep-status").textContent = summary;
+      await departure;
       completed = true;
+      farewell.dataset.phase = "ready";
       farewellTitle.textContent = "Aida is asleep";
-      return "You can close the app now.";
+      return "Ready to close the app.";
     }, farewellStatus);
     if (!completed) {
+      farewell.dataset.phase = "interrupted";
       farewellTitle.textContent = "Aida is still here";
       farewellBack.hidden = false;
       farewellBack.focus();

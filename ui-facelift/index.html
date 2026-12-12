@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aida · First Memory</title>
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./mobile-view.css?v=portrait-finish">
+  <link rel="stylesheet" href="./mobile-view.css?v=sleep-departure">
   <link rel="stylesheet" href="./theater/theater.css">
-  <script type="module" src="./app.mjs"></script>
-  <script type="module" src="./mobile-view.mjs?v=portrait-finish"></script>
+  <script type="module" src="./app.mjs?v=sleep-departure"></script>
+  <script type="module" src="./mobile-view.mjs?v=sleep-departure"></script>
 </head>
 <body>
   <main>
@@ -341,11 +341,17 @@
     </section>
   </section>
   <dialog id="sleep-farewell" aria-labelledby="sleep-farewell-title">
-    <h2 id="sleep-farewell-title" tabindex="-1">Aida is going to sleep</h2>
-    <p id="sleep-farewell-status" role="status"></p>
-    <form method="dialog">
-      <button id="sleep-farewell-back" hidden>Back to Aida</button>
-    </form>
+    <div id="sleep-farewell-scene" aria-hidden="true">
+      <div id="sleep-farewell-portrait"></div>
+      <div id="sleep-farewell-pixels" class="aida-pixels"></div>
+    </div>
+    <div class="sleep-farewell-copy">
+      <h2 id="sleep-farewell-title" tabindex="-1">Aida is going to sleep</h2>
+      <p id="sleep-farewell-status" role="status"></p>
+      <form method="dialog">
+        <button id="sleep-farewell-back" hidden>Back to Aida</button>
+      </form>
+    </div>
   </dialog>
   <aside id="mobile-settings" aria-label="Mobile settings" hidden>
     <button id="close-mobile-settings" type="button">Back to chat</button>

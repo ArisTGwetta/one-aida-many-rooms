@@ -1,7 +1,7 @@
 {
   "slot": "UI FACELIFT TEST",
-  "sourceCommit": "d6a988ae617f3a564dbe0ce6dcd3f74eddfbcad9",
-  "pagesParent": "acc6bd4085ffd33b73767757e63cc9af30721a04",
+  "sourceCommit": "25bf942741f159095d3c13f7279c5bb506c51aeb",
+  "pagesParent": "59856d76a86960bf6459253673b650714470d58a",
   "runtimeFiles": 69,
   "status": "Separate test copy. Explicit acceptance required before any promotion."
 }

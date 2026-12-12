@@ -161,6 +161,12 @@ function fillPixelLayers(container) {
 const portraitPixels = byId("portrait-sparks");
 fillPixelLayers(portraitPixels);
 fillPixelLayers(byId("arrival-sparks"));
+fillPixelLayers(byId("sleep-farewell-pixels"));
+byId("sleep-farewell").addEventListener("aida-sleep-departure", () => {
+  const current = surface.querySelector("img");
+  const portrait = current?.naturalWidth ? { type: "image", src: current.src } : portraitFor();
+  renderVisual(byId("sleep-farewell-portrait"), { ...portrait, alt: "" });
+});
 
 function fitPortraitPixels() {
   const image = surface.querySelector("img");

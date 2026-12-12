@@ -186,15 +186,48 @@
 }
 
 #sleep-farewell {
-  color: #effaf1;
-  background: #172923;
-  border: 1px solid #62817a;
-  border-radius: 1rem;
-  text-align: center;
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  box-sizing: border-box;
+  margin: 0;
   padding: 1.5rem;
-  max-width: min(26rem, calc(100vw - 4rem));
+  border: 0;
+  background: #000;
+  color: #effaf1;
+  text-align: center;
 }
-#sleep-farewell::backdrop { background: #0b1512e8; }
+#sleep-farewell[open] { display: grid; place-items: center; }
+#sleep-farewell::backdrop { background: #000; }
+.sleep-farewell-copy form { padding: 0; border: 0; background: transparent; }
+#sleep-farewell-scene, #sleep-farewell-portrait { position: absolute; inset: 0; }
+#sleep-farewell-scene { display: none; overflow: hidden; pointer-events: none; }
+#sleep-farewell-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 43%; }
+#sleep-farewell-pixels { --pixel-size: clamp(2px, .45vmin, 4px); }
+
+@media (prefers-reduced-motion: no-preference) {
+  #sleep-farewell[data-phase="departing"] .sleep-farewell-copy { opacity: 0; }
+  #sleep-farewell[data-phase="departing"] #sleep-farewell-scene {
+    display: block;
+    animation: sleep-scene 3400ms linear both;
+  }
+  #sleep-farewell[data-phase="departing"] #sleep-farewell-portrait {
+    animation: sleep-portrait 3400ms ease-in-out both;
+  }
+}
+@keyframes sleep-scene {
+  0%, 7% { opacity: 0; }
+  8%, 88% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@keyframes sleep-portrait {
+  0%, 7% { opacity: 0; }
+  8%, 28% { opacity: 1; }
+  76%, 100% { opacity: 0; }
+}
 .welcome-print {
   display: inline-block;
   vertical-align: middle;
