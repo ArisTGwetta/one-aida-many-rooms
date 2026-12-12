@@ -137,24 +137,29 @@ byId("mobile-theme").addEventListener("change", event => { document.body.dataset
 byId("mobile-text-size").addEventListener("change", event => { room.dataset.textSize = event.target.value; });
 const surface = byId("aida-portrait");
 renderVisual(surface, portraitFor());
-function scatterSparks(layer, columns, rows) {
-  const particles = document.createDocumentFragment();
-  for (let index = 0; index < columns * rows; index++) {
-    const spark = document.createElement("span");
-    const column = index % columns;
-    const row = Math.floor(index / columns);
-    spark.style.left = ((column + .15 + Math.random() * .7) / columns) * 100 + "%";
-    spark.style.top = ((row + .15 + Math.random() * .7) / rows) * 100 + "%";
-    spark.style.setProperty("--spark-size", 3 + Math.random() * 4 + "px");
-    spark.style.setProperty("--spark-duration", 3 + Math.random() * 5 + "s");
-    spark.style.setProperty("--spark-delay", -Math.random() * 7 + "s");
-    particles.append(spark);
+function fillPixelLayers(container) {
+  for (const [speed, count, shortest, longest] of [
+    ["slow", 120, 45, 110],
+    ["fast", 396, 12, 36]
+  ]) {
+    const layer = document.createElement("div");
+    layer.className = "pixel-layer pixel-layer-" + speed;
+    for (let index = 0; index < count; index++) {
+      const pixel = document.createElement("span");
+      const duration = shortest + Math.random() * (longest - shortest);
+      pixel.style.left = Math.random() * 100 + "%";
+      pixel.style.top = Math.random() * 100 + "%";
+      pixel.style.setProperty("--pixel-duration", duration + "s");
+      pixel.style.setProperty("--pixel-phase", -Math.random() * duration + "s");
+      pixel.style.setProperty("--pixel-enter", Math.random() * 520 + "ms");
+      layer.append(pixel);
+    }
+    container.append(layer);
   }
-  layer.append(particles);
 }
 
-scatterSparks(byId("portrait-sparks"), 4, 5);
-scatterSparks(byId("arrival-sparks"), 8, 9);
+fillPixelLayers(byId("portrait-sparks"));
+fillPixelLayers(byId("arrival-sparks"));
 transcript.addEventListener("aida-affect", event => {
   renderVisual(surface, portraitFor(event.detail) ?? portraitFor());
 });
@@ -200,11 +205,27 @@ const entrance = byId("welcome-entrance");
 const entranceStatus = byId("welcome-status");
 const welcomeTitle = byId("welcome-title");
 const welcomePortrait = byId("welcome-portrait");
-renderVisual(welcomePortrait, portraitFor());
+const openPortrait = portraitFor();
+renderVisual(byId("arrival-open"), openPortrait);
+renderVisual(byId("arrival-closed"), {
+  ...openPortrait,
+  src: new URL("./portraits/neutral-eyes-closed.png", import.meta.url).href,
+  alt: "Aida with her eyes closed"
+});
+
+const dissolve = byId("arrival-dissolve");
+for (let index = 0; index < 288; index++) {
+  const tile = document.createElement("span");
+  tile.style.setProperty("--dissolve-delay", Math.round(Math.random() * 1000) + "ms");
+  dissolve.append(tile);
+}
+
 const arrivalStages = [
   ["black", 200],
-  ["cascade", 750],
-  ["portrait", 1050],
+  ["cascade", 690],
+  ["eyes-closed", 1510],
+  ["blink", 125],
+  ["eyes-open", 660],
   ["flash", 150]
 ];
 let arrival;
@@ -239,7 +260,7 @@ function playArrival(index) {
   }
   const [stage, duration] = arrivalStages[index];
   entrance.dataset.wake = stage;
-  welcomePortrait.hidden = stage !== "portrait";
+  welcomePortrait.hidden = stage !== "eyes-closed" && stage !== "eyes-open";
   arrival = setTimeout(() => playArrival(index + 1), duration);
 }
 
