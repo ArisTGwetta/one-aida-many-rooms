@@ -53,7 +53,8 @@
 #mobile-history p { padding: .65rem .8rem; margin: .45rem 0; width: fit-content; max-width: 88%; line-height: 1.5; border-radius: 1rem; background: var(--aida-bubble); }
 #mobile-history [data-speaker="francisco"] { margin-left: auto; background: var(--francisco-bubble); }
 .mobile-lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .65rem; min-height: 0; }
-#aida-visual { position: relative; display: grid; min-height: 0; overflow: hidden; border-radius: 1rem; background: var(--aida-bubble); }
+#aida-visual { position: relative; display: grid; min-height: 0; overflow: hidden; border-radius: 1rem; background: #000; }
+#mobile-room:has(#welcome-entrance:not([hidden])) #portrait-sparks { display: none; }
 #aida-portrait { display: grid; place-items: center; min-height: 0; }
 .aida-pixels {
   position: absolute;
@@ -161,18 +162,14 @@
 .welcome-card { width: min(100%, 20rem); margin: auto; text-align: center; }
 .welcome-card h2 { font: 600 clamp(1.8rem, 7vw, 2.6rem)/1.15 Georgia, serif; }
 #welcome-entrance[data-wake] > :is(.welcome-card, #welcome-settings) { visibility: hidden; }
-#arrival-sparks { --pixel-size: clamp(2px, .5vmin, 5px); visibility: hidden; }
-#welcome-entrance:is([data-wake="cascade"], [data-wake="eyes-closed"], [data-wake="eyes-open"]) #arrival-sparks {
-  visibility: visible;
-}
+#arrival-sparks { --pixel-size: clamp(2px, .45vmin, 4px); }
 #arrival-sparks span {
   animation: pixel-arrive 560ms ease-out var(--pixel-enter) both,
     pixel-hold var(--pixel-duration) steps(1) var(--pixel-phase) infinite;
 }
-#welcome-entrance:not([data-wake]) #arrival-sparks span { animation: none; }
 @keyframes pixel-arrive {
-  from { transform: translateY(-10vh) scale(0); }
-  to { transform: translateY(0) scale(1); }
+  from { transform: scale(0); }
+  to { transform: scale(1); }
 }
 #welcome-portrait, #welcome-portrait > div { position: absolute; inset: 0; }
 #welcome-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 43%; }
@@ -180,18 +177,12 @@
 [data-wake="eyes-closed"] :is(#arrival-closed, #arrival-dissolve),
 [data-wake="eyes-open"] #arrival-open { visibility: visible; }
 #arrival-dissolve {
-  display: grid;
-  grid-template-columns: repeat(16, minmax(0, 1fr));
-  grid-template-rows: repeat(18, minmax(0, 1fr));
-}
-[data-wake="eyes-closed"] #arrival-dissolve span {
-  background: #000;
-  animation: dissolve-tile 320ms ease-out var(--dissolve-delay) both;
-}
-@keyframes dissolve-tile {
-  0% { opacity: 1; }
-  25% { background: #123d55; opacity: .85; }
-  100% { opacity: 0; }
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
 }
 
 #sleep-farewell {

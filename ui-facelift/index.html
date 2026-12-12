@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aida · First Memory</title>
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./mobile-view.css?v=pixel-wake">
+  <link rel="stylesheet" href="./mobile-view.css?v=portrait-finish">
   <link rel="stylesheet" href="./theater/theater.css">
   <script type="module" src="./app.mjs"></script>
-  <script type="module" src="./mobile-view.mjs?v=pixel-wake"></script>
+  <script type="module" src="./mobile-view.mjs?v=portrait-finish"></script>
 </head>
 <body>
   <main>
@@ -301,7 +301,7 @@
     <div class="mobile-lower">
       <div id="aida-visual" aria-label="Aida’s visual display">
         <div id="aida-portrait"></div>
-        <div id="portrait-sparks" class="aida-pixels" aria-hidden="true"></div>
+        <div id="portrait-sparks" class="aida-pixels" aria-hidden="true" hidden></div>
       </div>
       <div id="mobile-compose">
         <div id="mobile-label"></div>
@@ -320,11 +320,11 @@
       <button id="mobile-menu" type="button" aria-expanded="false" aria-controls="mobile-settings">Menu</button>
     </nav>
     <section id="welcome-entrance" data-authorization="pin" aria-labelledby="welcome-title" hidden>
-      <div id="arrival-sparks" class="aida-pixels" aria-hidden="true"></div>
       <div id="welcome-portrait" hidden>
         <div id="arrival-closed"></div>
         <div id="arrival-open"></div>
-        <div id="arrival-dissolve" aria-hidden="true"></div>
+        <canvas id="arrival-dissolve" aria-hidden="true"></canvas>
+        <div id="arrival-sparks" class="aida-pixels" aria-hidden="true" hidden></div>
       </div>
       <button id="welcome-settings" type="button">Settings</button>
       <div class="welcome-card">
