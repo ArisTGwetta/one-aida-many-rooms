@@ -301,7 +301,7 @@
     <div class="mobile-lower">
       <div id="aida-visual" aria-label="Aida’s visual display">
         <div id="aida-portrait"></div>
-        <div class="aida-sparks" aria-hidden="true"></div>
+        <div id="portrait-sparks" class="aida-sparks" aria-hidden="true"></div>
       </div>
       <div id="mobile-compose">
         <div id="mobile-label"></div>
@@ -320,10 +320,11 @@
       <button id="mobile-menu" type="button" aria-expanded="false" aria-controls="mobile-settings">Menu</button>
     </nav>
     <section id="welcome-entrance" data-authorization="pin" aria-labelledby="welcome-title" hidden>
+      <div id="arrival-sparks" class="aida-sparks" aria-hidden="true"></div>
+      <div id="welcome-portrait" hidden></div>
       <button id="welcome-settings" type="button">Settings</button>
       <div class="welcome-card">
         <h2 id="welcome-title" tabindex="-1">Welcome to Aida</h2>
-        <div class="welcome-eye" aria-hidden="true"><span></span></div>
         <button id="welcome-drive" type="button" disabled><span class="welcome-print" aria-hidden="true"></span>Authorize Google Drive</button>
         <form id="welcome-pin">
           <label for="welcome-code">Provider PIN</label>
@@ -331,7 +332,6 @@
           <div id="welcome-keys" aria-label="Numeric keypad"></div>
           <button id="welcome-unlock" type="submit" disabled>Enter</button>
         </form>
-        <div id="welcome-portrait" hidden></div>
         <p id="welcome-status" role="status"></p>
       </div>
     </section>

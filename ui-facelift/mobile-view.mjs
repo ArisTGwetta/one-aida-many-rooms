@@ -137,20 +137,26 @@ byId("mobile-theme").addEventListener("change", event => { document.body.dataset
 byId("mobile-text-size").addEventListener("change", event => { room.dataset.textSize = event.target.value; });
 const surface = byId("aida-portrait");
 renderVisual(surface, portraitFor());
-const sparks = document.querySelector(".aida-sparks");
-for (let index = 0; index < 24; index++) {
-  const spark = document.createElement("span");
-  const duration = 9 + Math.random() * 18;
-  spark.style.left = 10 + Math.random() * 80 + "%";
-  spark.style.top = 10 + Math.random() * 80 + "%";
-  spark.style.setProperty("--spark-size", 2 + Math.random() * 4 + "px");
-  spark.style.setProperty("--spark-opacity", .4 + Math.random() * .45);
-  spark.style.animationDuration = duration + "s";
-  spark.style.animationDelay = -Math.random() * duration + "s";
-  sparks.append(spark);
+function scatterSparks(layer, columns, rows) {
+  const particles = document.createDocumentFragment();
+  for (let index = 0; index < columns * rows; index++) {
+    const spark = document.createElement("span");
+    const column = index % columns;
+    const row = Math.floor(index / columns);
+    spark.style.left = ((column + .15 + Math.random() * .7) / columns) * 100 + "%";
+    spark.style.top = ((row + .15 + Math.random() * .7) / rows) * 100 + "%";
+    spark.style.setProperty("--spark-size", 3 + Math.random() * 4 + "px");
+    spark.style.setProperty("--spark-duration", 3 + Math.random() * 5 + "s");
+    spark.style.setProperty("--spark-delay", -Math.random() * 7 + "s");
+    particles.append(spark);
+  }
+  layer.append(particles);
 }
+
+scatterSparks(byId("portrait-sparks"), 4, 5);
+scatterSparks(byId("arrival-sparks"), 8, 9);
 transcript.addEventListener("aida-affect", event => {
-  renderVisual(surface, portraitFor(event.detail));
+  renderVisual(surface, portraitFor(event.detail) ?? portraitFor());
 });
 
 transcript.addEventListener("scroll", () => {
@@ -194,6 +200,13 @@ const entrance = byId("welcome-entrance");
 const entranceStatus = byId("welcome-status");
 const welcomeTitle = byId("welcome-title");
 const welcomePortrait = byId("welcome-portrait");
+renderVisual(welcomePortrait, portraitFor());
+const arrivalStages = [
+  ["black", 200],
+  ["cascade", 750],
+  ["portrait", 1050],
+  ["flash", 150]
+];
 let arrival;
 
 function setEntranceVisible(visible) {
@@ -208,31 +221,34 @@ function showEntrance() {
   if (!ready) {
     clearTimeout(arrival);
     arrival = undefined;
-    entrance.classList.remove("scanning", "arriving");
+    delete entrance.dataset.wake;
     welcomePortrait.hidden = true;
-    welcomeTitle.textContent = "Welcome to Aida";
     setEntranceVisible(!room.hidden);
     return;
   }
   if (entrance.hidden || arrival !== undefined || room.hidden) return;
   showPalace(false);
-  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  entrance.classList.add("scanning");
-  entranceStatus.textContent = "Aida is waking up…";
-  arrival = setTimeout(() => {
-    entrance.classList.replace("scanning", "arriving");
-    welcomeTitle.textContent = "Welcome. I'm Aida.";
-    entranceStatus.textContent = "";
-    renderVisual(welcomePortrait, portraitFor());
-    welcomePortrait.hidden = false;
-    arrival = setTimeout(() => {
-      setEntranceVisible(false);
-      arrival = undefined;
-      entrance.classList.remove("arriving");
-      welcomePortrait.hidden = true;
-      if (!room.hidden && settings.hidden) byId("mobile-chat").focus();
-    }, reducedMotion ? 300 : 650);
-  }, reducedMotion ? 0 : 550);
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) finishArrival();
+  else playArrival(0);
+}
+
+function playArrival(index) {
+  if (index === arrivalStages.length) {
+    finishArrival();
+    return;
+  }
+  const [stage, duration] = arrivalStages[index];
+  entrance.dataset.wake = stage;
+  welcomePortrait.hidden = stage !== "portrait";
+  arrival = setTimeout(() => playArrival(index + 1), duration);
+}
+
+function finishArrival() {
+  setEntranceVisible(false);
+  arrival = undefined;
+  delete entrance.dataset.wake;
+  welcomePortrait.hidden = true;
+  if (!room.hidden && settings.hidden) byId("mobile-chat").focus();
 }
 
 const pin = byId("welcome-code");
