@@ -257,7 +257,7 @@ async function setupChat(folderId) {
     dev = await configuration.json();
   } else {
     const [providers, credentials] = await Promise.all([
-      import("./providers.mjs?v=note-questions-1"), import("./browser-credentials.mjs")
+      import("./providers.mjs?v=aida-voice-1"), import("./browser-credentials.mjs")
     ]);
     direct = providers;
     loadOpenAIKey = credentials.loadOpenAIKey;
