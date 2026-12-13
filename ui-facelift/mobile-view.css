@@ -272,3 +272,8 @@
 #cabinet-items article { border-top: 1px solid var(--line); padding: .65rem 0; margin-top: .65rem; }
 #cabinet-items h3 { margin: 0; }
 #cabinet-items p { white-space: pre-wrap; overflow-wrap: anywhere; }
+
+#cabinet-unlock, #cabinet-search-form { margin: .65rem 0; padding: 0; border: 0; background: transparent; }
+#cabinet-unlock input { width: 9rem; }
+#cabinet-search-form input { margin-right: .25rem; max-width: 100%; }
+#cabinet-more { margin-top: .7rem; }

@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aida · First Memory</title>
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./mobile-view.css?v=library-games-1">
+  <link rel="stylesheet" href="./mobile-view.css?v=cabinet-lock-1">
   <link rel="stylesheet" href="./theater/theater.css">
-  <script type="module" src="./app.mjs?v=wake-defaults-2"></script>
+  <script type="module" src="./app.mjs?v=cabinet-lock-1"></script>
   <script type="module" src="./mobile-view.mjs?v=wake-defaults-2"></script>
 </head>
 <body>
@@ -219,13 +219,25 @@
       </div>
       </div>
       <div id="cabinet-panel" hidden>
-        <fieldset id="cabinet-controls" disabled>
+        <form id="cabinet-unlock" hidden>
+          <label for="cabinet-pin">Cabinet PIN</label>
+          <input id="cabinet-pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,8}" maxlength="8" required>
+          <label id="cabinet-pin-repeat-label" hidden>Confirm PIN
+            <input id="cabinet-pin-repeat" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,8}" maxlength="8">
+          </label>
+          <p id="cabinet-pin-help"></p>
+          <button id="cabinet-unlock-button" type="submit">Unlock cabinets</button>
+        </form>
+        <fieldset id="cabinet-controls" disabled hidden>
           <legend>Cabinet items</legend>
-          <label for="cabinet-search">Filter items</label>
-          <input id="cabinet-search" type="search">
+          <form id="cabinet-search-form">
+            <label for="cabinet-search">Search saved items</label>
+            <input id="cabinet-search" type="search" maxlength="180" required>
+            <button type="submit">Search</button>
+          </form>
           <div class="actions">
             <button id="cabinet-add" type="button">Add item</button>
-            <button id="cabinet-reload" type="button">Reload</button>
+            <button id="cabinet-lock" type="button">Lock cabinets</button>
           </div>
           <form id="cabinet-editor" hidden>
             <label for="cabinet-title">Title</label>
@@ -239,6 +251,7 @@
             </div>
           </form>
           <div id="cabinet-items"></div>
+          <button id="cabinet-more" type="button" hidden>Search next batch</button>
         </fieldset>
         <p id="cabinet-status" role="status"></p>
       </div>

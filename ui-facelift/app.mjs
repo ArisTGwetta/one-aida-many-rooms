@@ -1,6 +1,6 @@
-import { createOwnedRecords } from "./owned-records.mjs";
+import { createOwnedRecords } from "./owned-records.mjs?v=cabinet-lock-1";
 import { playSleepScene, readMotion } from "./motion.mjs?v=wake-defaults-2";
-import { setupLibraryCabinets } from "./library-cabinets.mjs?v=1";
+import { setupLibraryCabinets } from "./library-cabinets.mjs?v=cabinet-lock-1";
 import { createSnailDriveReader, snailMiniBinding } from "./snail-mini.mjs";
 import { consultUncleChatt, setupUncleChatt, uncleChattBinding } from "./uncle-chatt.mjs";
 import { setupGlasses } from "./glasses.mjs";

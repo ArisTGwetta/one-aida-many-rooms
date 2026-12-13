@@ -10,29 +10,41 @@ export function createOwnedRecords(folderId, token, namespace, validate, fetchRe
   const name = id => namespace + "-" + id + ".json";
   const same = (left, right) => JSON.stringify(left) === JSON.stringify(right);
 
-  async function files(id) {
-    await drive.verifyFolder();
+  async function filePage(id, cursor, limit) {
     const query = new URLSearchParams({
       q: "'" + folderId + "' in parents and trashed = false and appProperties has { key='aidaCollection' and value='" + namespace + "' }" +
         (id ? " and name = '" + name(id) + "'" : ""),
-      fields: "files(id,name,parents,appProperties),nextPageToken,incompleteSearch", pageSize: "100"
+      fields: "files(id,name,parents,appProperties),nextPageToken,incompleteSearch", pageSize: String(limit)
     });
+    if (cursor) query.set("pageToken", cursor);
+    const page = await drive.list(query);
+    if (page.incompleteSearch || !Array.isArray(page.files) || (cursor && page.nextPageToken === cursor))
+      throw Error("Drive listing was incomplete.");
+    const found = page.files.map(file => {
+      const recordId = file.appProperties?.recordId;
+      if (!isRecordId(recordId) || file.appProperties.aidaCollection !== namespace || file.name !== name(recordId) ||
+          !file.parents?.includes(folderId) || (id && recordId !== id)) throw Error("Unexpected Drive record.");
+      return { ...file, recordId };
+    });
+    unique(found);
+    return { found, next: page.nextPageToken ?? null };
+  }
+  function unique(found) {
+    if (new Set(found.map(file => file.recordId)).size !== found.length) throw Error("Duplicate Drive records. Changes stopped.");
+  }
+  async function files(id) {
+    await drive.verifyFolder();
     const found = [];
     const cursors = new Set();
+    let cursor = null;
     do {
-      const page = await drive.list(query);
-      if (page.incompleteSearch || !Array.isArray(page.files) || cursors.has(page.nextPageToken)) throw Error("Drive listing was incomplete.");
-      for (const file of page.files) {
-        const recordId = file.appProperties?.recordId;
-        if (!isRecordId(recordId) || file.appProperties.aidaCollection !== namespace || file.name !== name(recordId) ||
-            !file.parents?.includes(folderId) || (id && recordId !== id)) throw Error("Unexpected Drive record.");
-        found.push({ ...file, recordId });
-      }
-      if (!page.nextPageToken) break;
-      cursors.add(page.nextPageToken);
-      query.set("pageToken", page.nextPageToken);
-    } while (true);
-    if (new Set(found.map(file => file.recordId)).size !== found.length) throw Error("Duplicate Drive records. Changes stopped.");
+      const page = await filePage(id, cursor, 100);
+      if (cursors.has(page.next)) throw Error("Drive listing was incomplete.");
+      found.push(...page.found);
+      cursor = page.next;
+      if (cursor) cursors.add(cursor);
+    } while (cursor);
+    unique(found);
     return found;
   }
 
@@ -41,6 +53,12 @@ export function createOwnedRecords(folderId, token, namespace, validate, fetchRe
     return record;
   }
   return {
+    async readPage(cursor = null) {
+      await drive.verifyFolder();
+      const { found, next } = await filePage(null, cursor, 20);
+      const records = await Promise.all(found.map(async file => checked(await drive.readJson(file.id), file.recordId)));
+      return { records, next };
+    },
     async list() {
       return Promise.all((await files()).map(async file => checked(await drive.readJson(file.id), file.recordId)));
     },

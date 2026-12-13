@@ -1,4 +1,4 @@
-import { createOwnedRecords, newRecordId } from "./owned-records.mjs";
+import { createOwnedRecords, newRecordId } from "./owned-records.mjs?v=cabinet-lock-1";
 
 const types = { dates: "Important dates", notes: "Post-its & notes" };
 const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) &&
@@ -10,6 +10,44 @@ export function validCabinetRecord(row) {
     (row.kind === "dates" ? validDate(row.date) : row.date === null);
 }
 
+const pinKey = "aida.cabinet-pin.v1";
+const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+const bytes = value => Uint8Array.from(value.match(/../g), pair => parseInt(pair, 16));
+function savedPin(storage) {
+  const text = storage.getItem(pinKey);
+  if (text === null) return null;
+  const record = JSON.parse(text);
+  if (!record || !/^[a-f0-9]{32}$/.test(record.salt) || !/^[a-f0-9]{64}$/.test(record.digest))
+    throw Error("The cabinet PIN stored in this browser is unreadable.");
+  return record;
+}
+
+async function pinDigest(pin, salt) {
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+  const digest = await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: 150000, hash: "SHA-256" }, key, 256);
+  return hex(new Uint8Array(digest));
+}
+
+export async function unlockCabinetPin(storage, pin, confirmation = "") {
+  if (!/^\d{4,8}$/.test(pin)) throw Error("Enter a 4–8 digit cabinet PIN.");
+  const existing = savedPin(storage);
+  if (existing) {
+    if (await pinDigest(pin, bytes(existing.salt)) !== existing.digest) throw Error("That cabinet PIN didn't match.");
+    return;
+  }
+  if (pin !== confirmation) throw Error("The two PIN entries must match.");
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const digest = await pinDigest(pin, salt);
+  if (savedPin(storage)) throw Error("Another tab set the PIN. Enter that PIN to unlock.");
+  storage.setItem(pinKey, JSON.stringify({ salt: hex(salt), digest }));
+}
+
+export function matchCabinetRecord(row, kind, query) {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const content = [row.title, row.date ?? "", row.text].join(" ").toLowerCase();
+  return terms.length > 0 && row.kind === kind && terms.every(term => content.includes(term));
+}
+
 export function setupLibraryCabinets({ folderId, token, run }) {
   const store = createOwnedRecords(folderId, token, "aida-library-cards-v1", validCabinetRecord);
   const el = id => document.getElementById(id);
@@ -17,22 +55,49 @@ export function setupLibraryCabinets({ folderId, token, run }) {
   const panel = el("cabinet-panel");
   const fieldset = el("cabinet-controls");
   const form = el("cabinet-editor");
+  const unlock = el("cabinet-unlock");
+  const pin = el("cabinet-pin");
+  const repeat = el("cabinet-pin-repeat");
   const search = el("cabinet-search");
+  const results = el("cabinet-items");
+  const more = el("cabinet-more");
   const title = el("cabinet-title");
   const date = el("cabinet-date");
   const text = el("cabinet-text");
   const status = el("cabinet-status");
-  let records = [];
+  let matches = [];
+  let searchState;
+  let unlockedToken;
+  let view = 0;
   let editing;
   let draftId;
   let running = false;
   const active = () => Object.hasOwn(types, picker.value);
+  const isUnlocked = () => Boolean(unlockedToken && unlockedToken === token());
+  const canUse = () => !running && active() && isUnlocked();
+
   function clearEditor() {
     editing = draftId = undefined;
     form.reset();
     form.hidden = true;
   }
+  function clearSearch() {
+    searchState = undefined;
+    matches = [];
+    results.replaceChildren();
+    more.hidden = true;
+  }
+  function resetView(lock) {
+    view++;
+    if (lock) unlockedToken = undefined;
+    unlock.reset();
+    clearEditor();
+    clearSearch();
+    search.value = "";
+    status.textContent = "";
+  }
   function showEditor(row) {
+    if (!canUse()) return;
     editing = row;
     draftId = row?.id ?? newRecordId();
     title.value = row?.title ?? "";
@@ -42,13 +107,9 @@ export function setupLibraryCabinets({ folderId, token, run }) {
     title.focus();
   }
   function paint() {
-    const list = el("cabinet-items");
-    list.replaceChildren();
-    const term = search.value.trim().toLowerCase();
-    const rows = records.filter(row => row.kind === picker.value &&
-      [row.title, row.date ?? "", row.text].some(value => value.toLowerCase().includes(term)));
-    rows.sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "") || a.title.localeCompare(b.title));
-    if (!rows.length) list.textContent = "No matching items.";
+    results.replaceChildren();
+    more.hidden = !searchState?.next;
+    const rows = [...matches].sort((a, b) => (a.date ?? "").localeCompare(b.date ?? "") || a.title.localeCompare(b.title));
     for (const row of rows) {
       const card = document.createElement("article");
       const heading = document.createElement("h3");
@@ -67,51 +128,113 @@ export function setupLibraryCabinets({ folderId, token, run }) {
       edit.setAttribute("aria-label", "Edit " + row.title);
       edit.addEventListener("click", () => showEditor(row));
       card.append(body, edit);
-      list.append(card);
+      results.append(card);
     }
   }
   function refresh(isRunning = running) {
     running = isRunning;
-    panel.hidden = !active();
-    el("palace-search").hidden = el("palace-legacy-results").hidden = active();
-    if (active()) el("palace-proposal").hidden = true;
-    el("palace-status").hidden = active();
-    fieldset.disabled = running || !token();
+    if (unlockedToken && !isUnlocked()) resetView(true);
+    const enabled = active();
+    panel.hidden = !enabled;
+    el("palace-search").hidden = el("palace-legacy-results").hidden = enabled;
+    if (enabled) el("palace-proposal").hidden = true;
+    el("palace-status").hidden = enabled;
+    const locked = !isUnlocked();
+    fieldset.hidden = locked;
+    fieldset.disabled = running || locked;
+    unlock.hidden = !locked;
     el("cabinet-date-label").hidden = picker.value !== "dates";
     date.required = picker.value === "dates";
+    if (!enabled || !locked) return;
+    let settingUp = false;
+    let storageAvailable = true;
+    try { settingUp = !savedPin(localStorage); }
+    catch { storageAvailable = false; }
+    el("cabinet-pin-repeat-label").hidden = !settingUp;
+    repeat.required = settingUp;
+    el("cabinet-pin-help").textContent = !storageAvailable ? "Cabinet PIN settings are unavailable in this browser." :
+      settingUp ? "Set a 4–8 digit PIN for this browser." : "Enter your PIN to search dates and notes.";
+    const button = el("cabinet-unlock-button");
+    button.textContent = settingUp ? "Set PIN and unlock" : "Unlock cabinets";
+    button.disabled = running || !token() || !storageAvailable;
   }
-  function load() {
-    if (!active() || running || !token()) return;
-    run("Reading your Library cabinet…", async () => {
-      records = await store.list();
+  unlock.addEventListener("submit", event => {
+    event.preventDefault();
+    if (!active() || running || isUnlocked() || !token()) return;
+    const code = pin.value;
+    const confirmation = repeat.value;
+    const currentView = view;
+    const currentToken = token();
+    unlock.reset();
+    run("Checking cabinet PIN…", async () => {
+      await unlockCabinetPin(localStorage, code, confirmation);
+      if (view === currentView && token() === currentToken) {
+        unlockedToken = currentToken;
+        refresh();
+      }
+      return "Enter a search term to find saved items.";
+    }, status);
+  });
+
+  function searchBatch(state) {
+    if (!canUse() || state.view !== view) return;
+    run("Searching a batch of saved items…", async () => {
+      const { records, next } = await store.readPage(state.next);
+      if (state !== searchState || state.view !== view) return "";
+      if (next && state.visited.has(next)) throw Error("Drive repeated a search page. Start the search again.");
+      if (next) state.visited.add(next);
+      state.next = next;
+      matches = records.filter(row => matchCabinetRecord(row, state.kind, state.query));
       paint();
-      return types[picker.value] + " loaded.";
+      const count = matches.length ? matches.length + " match(es) in this batch." : "No matches in this batch.";
+      return next ? count + " Choose Search next batch to continue." : count + " End of search.";
     }, status);
   }
+
   picker.addEventListener("change", () => {
-    clearEditor();
-    search.value = "";
+    resetView(!active());
     refresh();
-    if (active()) { paint(); load(); }
   });
-  search.addEventListener("input", paint);
+  search.addEventListener("input", () => {
+    clearSearch();
+    status.textContent = "";
+  });
+  el("cabinet-search-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const query = search.value.trim();
+    if (!canUse() || !query) return;
+    clearSearch();
+    searchState = { query, kind: picker.value, next: null, visited: new Set(), view };
+    searchBatch(searchState);
+  });
+  more.addEventListener("click", () => { if (searchState?.next) searchBatch(searchState); });
   el("cabinet-add").addEventListener("click", () => showEditor());
-  el("cabinet-reload").addEventListener("click", load);
   el("cabinet-cancel").addEventListener("click", clearEditor);
+  function lock() { resetView(true); refresh(); }
+  el("cabinet-lock").addEventListener("click", lock);
+  const visibility = new MutationObserver(changes => {
+    const closed = changes.some(change => ["mind-palace", "mobile-room"].includes(change.target.id) && change.oldValue === null);
+    if (closed || !el("mobile-settings").hidden || el("sleep-farewell").open) lock();
+  });
+  for (const id of ["mind-palace", "mobile-room", "mobile-settings"]) visibility.observe(el(id), { attributes: true, attributeFilter: ["hidden"], attributeOldValue: true });
+  visibility.observe(el("sleep-farewell"), { attributes: true, attributeFilter: ["open"] });
   form.addEventListener("submit", event => {
     event.preventDefault();
-    if (running || !token() || !active() || !draftId) return;
+    if (!canUse() || !draftId) return;
     const record = { id: draftId, kind: picker.value, title: title.value.trim(), date: picker.value === "dates" ? date.value : null, text: text.value };
+    const prior = editing;
+    const currentView = view;
     run("Saving and verifying in Drive…", async () => {
-      const saved = await store.save(record, editing);
-      records = [...records.filter(row => row.id !== saved.id), saved];
+      const saved = await store.save(record, prior);
+      if (view !== currentView) return "";
+      if (matches.some(row => row.id === saved.id)) {
+        matches = matches.filter(row => row.id !== saved.id);
+        if (searchState && matchCabinetRecord(saved, searchState.kind, searchState.query)) matches.push(saved);
+      }
       clearEditor();
       paint();
       return "Saved and verified in Drive.";
     }, status);
   });
-  return {
-    refresh,
-    clear() { records = []; clearEditor(); search.value = ""; status.textContent = ""; refresh(); paint(); }
-  };
+  return { refresh, clear: lock };
 }
