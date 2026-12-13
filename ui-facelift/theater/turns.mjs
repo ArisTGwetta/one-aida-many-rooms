@@ -1,6 +1,6 @@
-import { validatePlay, upgradePlay, appendEvent, appendGenerated, portfolioView } from './continuity.mjs';
-import { playerAction, proposeRestore } from './restore.mjs';
-import { automaticCharacterEvidence } from './characters.mjs';
+import { validatePlay, upgradePlay, appendEvent, appendGenerated, portfolioView } from './continuity.mjs?v=games-1';
+import { playerAction, proposeRestore } from './restore.mjs?v=games-1';
+import { automaticCharacterEvidence } from './characters.mjs?v=games-1';
 import { validateTurnPolicy } from './providers.mjs';
 const id = value => typeof value === 'string' && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(value);
 const contexts = ['game_character', 'game_narrator', 'meta_aida'];

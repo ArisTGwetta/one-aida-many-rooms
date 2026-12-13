@@ -1,5 +1,5 @@
-import { validateCharacterEvent, validateVisibility, eventAttribution } from './continuity.mjs';
-import { formatGameReport } from './reports.mjs';
+import { validateCharacterEvent, validateVisibility, eventAttribution } from './continuity.mjs?v=games-1';
+import { formatGameReport } from './reports.mjs?v=games-1';
 const layers = ['long', 'short'];
 const packets = new WeakMap();
 const results = new WeakMap();

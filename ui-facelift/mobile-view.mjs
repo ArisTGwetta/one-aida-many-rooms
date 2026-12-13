@@ -1,3 +1,4 @@
+import { fillPixelLayers, readMotion, setupWakeScene } from "./motion.mjs?v=studio-1";
 import { portraitFor } from "./emotion-portrait.mjs";
 import { renderVisual } from "./visual-display.mjs";
 
@@ -137,30 +138,8 @@ byId("mobile-theme").addEventListener("change", event => { document.body.dataset
 byId("mobile-text-size").addEventListener("change", event => { room.dataset.textSize = event.target.value; });
 const surface = byId("aida-portrait");
 renderVisual(surface, portraitFor());
-function fillPixelLayers(container) {
-  for (const [speed, count, shortest, longest] of [
-    ["slow", 120, 45, 110],
-    ["fast", 396, 12, 36]
-  ]) {
-    const layer = document.createElement("div");
-    layer.className = "pixel-layer pixel-layer-" + speed;
-    for (let index = 0; index < count; index++) {
-      const pixel = document.createElement("span");
-      const duration = shortest + Math.random() * (longest - shortest);
-      pixel.style.left = Math.random() * 100 + "%";
-      pixel.style.top = Math.random() * 100 + "%";
-      pixel.style.setProperty("--pixel-duration", duration + "s");
-      pixel.style.setProperty("--pixel-phase", -Math.random() * duration + "s");
-      pixel.style.setProperty("--pixel-enter", Math.random() * 520 + "ms");
-      layer.append(pixel);
-    }
-    container.append(layer);
-  }
-}
-
 const portraitPixels = byId("portrait-sparks");
 fillPixelLayers(portraitPixels);
-fillPixelLayers(byId("arrival-sparks"));
 fillPixelLayers(byId("sleep-farewell-pixels"));
 byId("sleep-farewell").addEventListener("aida-sleep-departure", () => {
   const current = surface.querySelector("img");
@@ -230,70 +209,7 @@ const entrance = byId("welcome-entrance");
 const entranceStatus = byId("welcome-status");
 const welcomeTitle = byId("welcome-title");
 const welcomePortrait = byId("welcome-portrait");
-const openPortrait = portraitFor();
-renderVisual(byId("arrival-open"), openPortrait);
-renderVisual(byId("arrival-closed"), {
-  ...openPortrait,
-  src: new URL("./portraits/neutral-eyes-closed.png", import.meta.url).href,
-  alt: "Aida with her eyes closed"
-});
-
-const dissolve = byId("arrival-dissolve");
-const arrivalPixels = byId("arrival-sparks");
-
-function updateArrivalPixels() {
-  const stage = entrance.dataset.wake;
-  const frame = stage === "eyes-closed" ? byId("arrival-closed") : byId("arrival-open");
-  const image = frame.querySelector("img");
-  arrivalPixels.hidden = welcomePortrait.hidden || !image?.naturalWidth;
-}
-welcomePortrait.addEventListener("load", updateArrivalPixels, true);
-
-function dissolvePortrait() {
-  const context = dissolve.getContext("2d");
-  if (!context) return;
-
-  const cellSize = Math.max(3, Math.min(innerWidth, innerHeight) / 150);
-  const columns = Math.max(1, Math.ceil(innerWidth / cellSize));
-  const rows = Math.max(1, Math.ceil(innerHeight / cellSize));
-  dissolve.width = columns;
-  dissolve.height = rows;
-
-  const frame = context.createImageData(columns, rows);
-  const thresholds = new Uint8Array(columns * rows);
-  for (let index = 0; index < thresholds.length; index++) {
-    const x = (index % columns) / columns - .5;
-    const y = Math.floor(index / columns) / rows - .42;
-    thresholds[index] = Math.random() * 175 + Math.hypot(x, y) * 55;
-  }
-
-  const start = performance.now();
-  function draw(now) {
-    if (entrance.dataset.wake !== "eyes-closed") return;
-    const progress = Math.min(255, Math.max(0, (now - start) / 1340 * 255));
-    for (let index = 0; index < thresholds.length; index++) {
-      const remaining = thresholds[index] - progress;
-      const offset = index * 4;
-      // The edge lights briefly before each square clears to the portrait.
-      frame.data[offset] = remaining < 0 ? 40 : 0;
-      frame.data[offset + 1] = remaining < 0 ? 163 : 0;
-      frame.data[offset + 2] = remaining < 0 ? 210 : 0;
-      frame.data[offset + 3] = remaining >= 0 ? 255 : Math.max(0, 140 + remaining * 8);
-    }
-    context.putImageData(frame, 0, 0);
-    if (progress < 255) requestAnimationFrame(draw);
-  }
-
-  draw(start);
-}
-
-const arrivalStages = [
-  ["black", 280],
-  ["eyes-closed", 1700],
-  ["blink", 125],
-  ["eyes-open", 660],
-  ["flash", 150]
-];
+const wakeScene = setupWakeScene(entrance, welcomePortrait);
 let arrival;
 
 function setEntranceVisible(visible) {
@@ -306,39 +222,24 @@ function setEntranceVisible(visible) {
 function showEntrance() {
   const ready = entrance.dataset.authorization === "ready";
   if (!ready) {
-    clearTimeout(arrival);
+    wakeScene.reset();
     arrival = undefined;
-    delete entrance.dataset.wake;
-    welcomePortrait.hidden = true;
-    updateArrivalPixels();
     setEntranceVisible(!room.hidden);
     return;
   }
   if (entrance.hidden || arrival !== undefined || room.hidden) return;
   showPalace(false);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) finishArrival();
-  else playArrival(0);
-}
-
-function playArrival(index) {
-  if (index === arrivalStages.length) {
-    finishArrival();
-    return;
+  else {
+    arrival = true;
+    wakeScene.play(readMotion(), finishArrival);
   }
-  const [stage, duration] = arrivalStages[index];
-  entrance.dataset.wake = stage;
-  welcomePortrait.hidden = stage !== "eyes-closed" && stage !== "eyes-open";
-  updateArrivalPixels();
-  if (stage === "eyes-closed") dissolvePortrait();
-  arrival = setTimeout(() => playArrival(index + 1), duration);
 }
 
 function finishArrival() {
   setEntranceVisible(false);
   arrival = undefined;
-  delete entrance.dataset.wake;
-  welcomePortrait.hidden = true;
-  updateArrivalPixels();
+  wakeScene.reset();
   if (!room.hidden && settings.hidden) byId("mobile-chat").focus();
 }
 

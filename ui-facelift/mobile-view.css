@@ -9,6 +9,7 @@
   background: var(--paper);
   color: var(--ink);
   overflow: hidden;
+  min-height: 100dvh;
 }
 @media (prefers-color-scheme: dark) {
   .mobile-presentation:not([data-mobile-theme="light"]) {
@@ -212,21 +213,8 @@
   #sleep-farewell[data-phase="departing"] .sleep-farewell-copy { opacity: 0; }
   #sleep-farewell[data-phase="departing"] #sleep-farewell-scene {
     display: block;
-    animation: sleep-scene 3400ms linear both;
+    opacity: 0;
   }
-  #sleep-farewell[data-phase="departing"] #sleep-farewell-portrait {
-    animation: sleep-portrait 3400ms ease-in-out both;
-  }
-}
-@keyframes sleep-scene {
-  0%, 7% { opacity: 0; }
-  8%, 88% { opacity: 1; }
-  100% { opacity: 0; }
-}
-@keyframes sleep-portrait {
-  0%, 7% { opacity: 0; }
-  8%, 28% { opacity: 1; }
-  76%, 100% { opacity: 0; }
 }
 .welcome-print {
   display: inline-block;
@@ -277,3 +265,10 @@
 #chatt-dialog form { margin: 0; padding: 0; border: 0; background: transparent; }
 #chatt-dialog textarea { font-size: max(1rem, 16px); }
 #chatt-dialog::backdrop { background: #0008; }
+
+#cabinet-controls { margin: .7rem 0 0; min-width: 0; }
+#cabinet-editor { margin: .7rem 0; padding: 0; border: 0; background: transparent; }
+#cabinet-title, #cabinet-text { width: 100%; box-sizing: border-box; }
+#cabinet-items article { border-top: 1px solid var(--line); padding: .65rem 0; margin-top: .65rem; }
+#cabinet-items h3 { margin: 0; }
+#cabinet-items p { white-space: pre-wrap; overflow-wrap: anywhere; }

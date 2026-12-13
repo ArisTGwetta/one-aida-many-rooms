@@ -1,4 +1,4 @@
-import { portfolioView, validateCharacterEvent, validateVisibility, eventAttribution } from './continuity.mjs';
+import { portfolioView, validateCharacterEvent, validateVisibility, eventAttribution } from './continuity.mjs?v=games-1';
 const layers = ['long', 'short', 'recent'];
 const exact = (value, keys) => value && typeof value === 'object' && !Array.isArray(value) &&
   Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));

@@ -1,7 +1,7 @@
 import { createDriveClient } from '../memory.mjs';
-import { validatePlay } from './continuity.mjs';
+import { validatePlay } from './continuity.mjs?v=games-1';
 import { validateLedger } from './ledger.mjs';
-import { validateWork } from './turns.mjs';
+import { validateWork } from './turns.mjs?v=games-1';
 const namespace = 'theater-snapshots-v1';
 const id = x => typeof x === 'string' && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(x);
 export function createTheaterStorage(folderId, token, fetchRequest = fetch) {

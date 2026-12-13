@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aida · First Memory</title>
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./mobile-view.css?v=sleep-departure">
+  <link rel="stylesheet" href="./mobile-view.css?v=library-games-1">
   <link rel="stylesheet" href="./theater/theater.css">
-  <script type="module" src="./app.mjs?v=sleep-departure"></script>
-  <script type="module" src="./mobile-view.mjs?v=sleep-departure"></script>
+  <script type="module" src="./app.mjs?v=library-games-1"></script>
+  <script type="module" src="./mobile-view.mjs?v=library-games-1"></script>
 </head>
 <body>
   <main>
@@ -192,17 +192,16 @@
       <h2 id="mind-palace-title" tabindex="-1">Library</h2>
       <div class="library-desk">
       <div class="library-search">
+        <label for="palace-source">Where should we look?</label>
+        <select id="palace-source">
+          <option value="snail">Snail Mini — private catalog</option>
+          <option value="remember" selected>Remember — saved memory</option>
+          <option value="dates">Important dates</option>
+          <option value="notes">Post-its &amp; notes</option>
+        </select>
         <form id="palace-search">
           <label for="palace-query">What are we looking for?</label>
           <input id="palace-query" type="search" maxlength="180" required>
-          <label for="palace-source">Where should we look?</label>
-          <select id="palace-source">
-          <option value="snail">Snail Mini — private catalog</option>
-          <option value="remember" selected>Remember — saved memory</option>
-          <option disabled>Conversation logs / Crawler (future)</option>
-          <option disabled>Diary / Librarian (future)</option>
-          <option disabled>Web (future)</option>
-          </select>
           <button id="palace-find" type="submit" disabled>Search</button>
           <button id="palace-suggest" type="button" disabled>Ask Aida for search terms</button>
 </form>
@@ -214,10 +213,34 @@
           </div>
         <p id="palace-status" role="status">Authorize Drive to search saved memory.</p>
       </div>
-      <div class="library-results">
+      <div id="palace-legacy-results" class="library-results">
       <div id="palace-results"></div>
       <details><summary>Development Evidence</summary><pre id="palace-evidence"></pre></details>
       </div>
+      </div>
+      <div id="cabinet-panel" hidden>
+        <fieldset id="cabinet-controls" disabled>
+          <legend>Cabinet items</legend>
+          <label for="cabinet-search">Filter items</label>
+          <input id="cabinet-search" type="search">
+          <div class="actions">
+            <button id="cabinet-add" type="button">Add item</button>
+            <button id="cabinet-reload" type="button">Reload</button>
+          </div>
+          <form id="cabinet-editor" hidden>
+            <label for="cabinet-title">Title</label>
+            <input id="cabinet-title" maxlength="120" required>
+            <label id="cabinet-date-label">Date <input id="cabinet-date" type="date"></label>
+            <label for="cabinet-text">Details</label>
+            <textarea id="cabinet-text" maxlength="4000" rows="3"></textarea>
+            <div class="actions">
+              <button type="submit">Save item</button>
+              <button id="cabinet-cancel" type="button">Cancel</button>
+            </div>
+          </form>
+          <div id="cabinet-items"></div>
+        </fieldset>
+        <p id="cabinet-status" role="status"></p>
       </div>
     </section>
     <section id="glasses" hidden aria-labelledby="glasses-title">
@@ -244,12 +267,21 @@
       <div class="theater-toolbar">
         <label for="theater-play">Play</label>
         <select id="theater-play"><option value="">Choose or resume a play</option></select>
+        <button id="theater-new-game" type="button">New Game</button>
+        <button id="theater-archive-game" type="button" hidden>Archive Game</button>
+        <label id="theater-archive-filter" hidden><input id="theater-show-archived" type="checkbox"> Show archived games</label>
         <button id="theater-save" type="button">Save play</button>
         <button id="theater-restore-last" type="button" hidden>Before my last action</button>
         <button id="theater-restore-previous" type="button" hidden>Before my previous action</button>
         <strong id="theater-unsaved" role="status" hidden>Unsaved changes</strong>
         <button id="theater-stop" type="button" hidden>Stop generation</button>
       </div>
+      <form id="theater-game-editor" hidden>
+        <label for="theater-game-title">Game title</label>
+        <input id="theater-game-title" maxlength="100" required>
+        <button type="submit">Create game</button>
+        <button id="theater-game-cancel" type="button">Cancel</button>
+      </form>
       <div id="theater-timeline" role="log" aria-label="Play conversation"></div>
       <div class="theater-composer">
         <div class="theater-recipient"><span id="theater-recipient-portrait" class="theater-portrait"></span><strong id="theater-recipient-label">Recipient: Aida · META / Backstage</strong></div>
@@ -363,6 +395,7 @@
     </select>
     <label for="mobile-text-size">Message text size</label>
     <select id="mobile-text-size"><option value="regular">Regular</option><option value="large">Large</option></select>
+    <p><a href="./motion-studio.html" target="_blank" rel="noopener">Open wake and sleep timing studio</a></p>
     <div id="mobile-settings-content"></div>
   </aside>
   <dialog id="chatt-dialog" aria-labelledby="chatt-title">

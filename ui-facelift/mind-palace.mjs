@@ -90,6 +90,7 @@ export function setupMindPalace({ token, run, contextSource, registry, suggest }
   const proposedQuery = id("palace-proposed-query");
   const suggestButton = id("palace-suggest");
   const sync = () => {
+    if (!["remember", "snail"].includes(sourceSelect.value)) return;
     workbench.state.query = query.value;
     if (workbench.state.source !== sourceSelect.value) {
       workbench.setSource(sourceSelect.value);
@@ -239,7 +240,7 @@ export function setupMindPalace({ token, run, contextSource, registry, suggest }
   });
   return {
     conversationEvidence() {
-      return !id("mobile-room").hidden && !id("mind-palace").hidden && workbench.state.source === "remember" ? workbench.evidence() : undefined;
+      return !id("mobile-room").hidden && !id("mind-palace").hidden && sourceSelect.value === "remember" && workbench.state.source === "remember" ? workbench.evidence() : undefined;
     },
     refresh(running, hasSession) {
       id("palace-find").disabled = running || !token();

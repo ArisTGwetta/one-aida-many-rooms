@@ -1,5 +1,5 @@
-import { portfolioView, appendCharacterReply, characterCanSee } from './continuity.mjs';
-import { formatGameReport } from './reports.mjs';
+import { portfolioView, appendCharacterReply, characterCanSee } from './continuity.mjs?v=games-1';
+import { formatGameReport } from './reports.mjs?v=games-1';
 const exact = (value, keys) => value && typeof value === 'object' && !Array.isArray(value) &&
   Object.keys(value).length === keys.length && keys.every(key => Object.hasOwn(value, key));
 const nonblank = (value, max) => typeof value === 'string' && value.trim().length > 0 && value.length <= max;

@@ -1,10 +1,10 @@
-import { plays } from './contracts.mjs';
+import { validPlayId } from './contracts.mjs?v=games-1';
 const layers = ['long', 'short', 'recent'];
 const exact = (x, keys) => x && typeof x === 'object' && !Array.isArray(x) &&
   Object.keys(x).length === keys.length && keys.every(k => Object.hasOwn(x, k));
 const identifier = x => typeof x === 'string' && /^[a-z0-9][a-z0-9_-]{0,63}$/.test(x);
 export function emptyPlay(playId) {
-  if (!plays.some(p => p.id === playId)) throw Error('Unknown Theater play.');
+  if (!validPlayId(playId)) throw Error('Unknown Theater play.');
   const portfolio = () => ({ long: [], short: [], recent: [] });
   return { schema: 'theater-play@1', playId, events: [], meta: portfolio(), game: portfolio() };
 }
@@ -60,7 +60,7 @@ export function validatePlay(play) {
   const keys = ['schema', 'playId', 'events', 'meta', 'game'];
   if (v2) keys.push('branchId', 'activeGameIds', 'checkpoints');
   if (!exact(play, keys) || !['theater-play@1', 'theater-play@2', 'theater-play@3', 'theater-play@4'].includes(play.schema) ||
-      !plays.some(p => p.id === play.playId) || !Array.isArray(play.events) || play.events.length > 500) throw Error('Invalid play envelope.');
+      !validPlayId(play.playId) || !Array.isArray(play.events) || play.events.length > 500) throw Error('Invalid play envelope.');
   const ids = new Set(), attempts = new Set();
   for (const e of play.events) {
     const fields = ['id', 'playId', 'sequence', 'timestamp', 'scope', 'text'];

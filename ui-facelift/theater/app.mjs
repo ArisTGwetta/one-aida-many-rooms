@@ -1,13 +1,14 @@
-import { createCharacterRehearsal } from './characters.mjs';
-import { createEvidencePacket, validateProposal, useHypotheticalBaseline } from './rehearsal.mjs';
-import { buildMemoryReport } from './reports.mjs';
-import { playerAction, proposeRestore, commitRestore } from './restore.mjs';
-import { plays, finishVisit } from './contracts.mjs';
-import { emptyPlay, appendEvent, setEntry, portfolioView, upgradePlay, eventAttribution } from './continuity.mjs';
-import { beginTurn, createTurnRunner } from './turns.mjs';
+import { newRecordId } from "../owned-records.mjs";
+import { createCharacterRehearsal } from './characters.mjs?v=games-1';
+import { createEvidencePacket, validateProposal, useHypotheticalBaseline } from './rehearsal.mjs?v=games-1';
+import { buildMemoryReport } from './reports.mjs?v=games-1';
+import { playerAction, proposeRestore, commitRestore } from './restore.mjs?v=games-1';
+import { plays, finishVisit } from './contracts.mjs?v=games-1';
+import { emptyPlay, appendEvent, setEntry, portfolioView, upgradePlay, eventAttribution } from './continuity.mjs?v=games-1';
+import { beginTurn, createTurnRunner } from './turns.mjs?v=games-1';
 import { createRoleRouter, defaultTurnPolicy, validateTurnPolicy } from './providers.mjs';
 import { spendingView } from './ledger.mjs';
-export function setupTheater({ registry, storage, provider }) {
+export function setupTheater({ registry, storage, provider, games, canManage = () => false }) {
   const el = id => document.getElementById(id);
   const button = el('theater-open');
   if (button.dataset.ready) return;
@@ -21,6 +22,9 @@ export function setupTheater({ registry, storage, provider }) {
   const drafts = { meta: '', game: '' };
   const status = text => { el('theater-status').textContent = text; };
   el('theater-policy').value = JSON.stringify(policy, null, 2);
+  let gameList = [];
+  let newGameId;
+  const currentGame = () => gameList.find(game => 'game-' + game.id === entry?.playId);
   const hasPendingTurn = () => runner?.current()?.status === 'pending';
   function currentSession() {
     if (sessionDate !== sessionDay()) { sessionDate = sessionDay(); sessionId = crypto.randomUUID(); router?.beginSession(sessionId); }
@@ -341,9 +345,32 @@ export function setupTheater({ registry, storage, provider }) {
   });
   characterSource.addEventListener('change', paintCharacters);
   document.querySelector('#theater-room .theater-backstage').append(characterPanel);
-  for (const item of plays) {
-    const option = document.createElement('option');
-    option.value = item.id; option.textContent = item.title; el('theater-play').append(option);
+  function paintGameList() {
+    const chooser = el('theater-play');
+    const showArchived = el('theater-show-archived').checked;
+    const empty = document.createElement('option');
+    empty.value = ''; empty.textContent = 'Choose or resume a play';
+    chooser.replaceChildren(empty);
+    for (const item of [...plays, ...gameList.filter(game => !game.archived || showArchived).map(game => ({
+      id: 'game-' + game.id, title: game.title + (game.archived ? ' (archived)' : '')
+    }))]) {
+      const option = document.createElement('option');
+      option.value = item.id; option.textContent = item.title; chooser.append(option);
+    }
+    chooser.value = entry?.playId ?? '';
+  }
+  paintGameList();
+  function paintGameControls() {
+    const locked = busy || Boolean(pending) || dirty || hasPendingTurn() || Object.values(drafts).some(value => value.trim()) || Boolean(el('theater-text').value?.trim());
+    const selectedGame = currentGame();
+    el('theater-game-title').disabled = busy;
+    el('theater-new-game').disabled = !games || !canManage() || locked;
+    el('theater-play').disabled = locked;
+    el('theater-show-archived').disabled = locked;
+    el('theater-archive-filter').hidden = !gameList.some(game => game.archived);
+    el('theater-archive-game').hidden = !selectedGame;
+    el('theater-archive-game').textContent = selectedGame?.archived ? 'Restore Game' : 'Archive Game';
+    el('theater-archive-game').disabled = !canManage() || busy || (!selectedGame?.archived && locked);
   }
   function render() {
     paintRehearsal();
@@ -404,7 +431,14 @@ export function setupTheater({ registry, storage, provider }) {
       for (const { button } of characterActions) button.disabled = true;
     }
     el('theater-scope').disabled = busy || hasPendingTurn();
+    paintGameControls();
     paintTurn();
+    if (currentGame()?.archived) {
+      for (const name of ['theater-add', 'theater-save', 'theater-entry-add', 'theater-restore-last', 'theater-restore-previous',
+        'theater-retell', 'theater-resume-turn', 'theater-retry-uncertain', 'theater-partial-turn', 'theater-discard-turn'])
+        el(name).disabled = true;
+      for (const { button } of characterActions) button.disabled = true;
+    }
   }
   async function task(action) {
     if (busy) return;
@@ -412,31 +446,95 @@ export function setupTheater({ registry, storage, provider }) {
     try { await action(); } catch (error) { status(error.message); }
     finally { busy = false; render(); }
   }
+  const requestEntry = playId => registry.dispatch({ id: 'rpg', version: 1, input: {
+    schema: 'theater-entry@1', operation: 'open', playId, resumeRef: null
+  } }, {}, 'manual');
+
   button.addEventListener('click', () => task(async () => {
-    entry = await registry.dispatch({ id: 'rpg', version: 1, input: {
-      schema: 'theater-entry@1', operation: 'open', playId: play?.playId ?? null, resumeRef: null
-    } }, {}, 'manual');
+    entry = await requestEntry(play?.playId ?? null);
     visitId = crypto.randomUUID();
-    status('Choose the demonstration play. META is Aida’s play-scoped working context.');
+    status('Choose a saved play or start a new game.');
     el('theater-room').dispatchEvent(new CustomEvent('theater-enter'));
+    if (games && canManage()) {
+      gameList = await games.list();
+      paintGameList();
+    }
   }));
-  async function recover() {
-    const saved = await storage.loadPlay(entry.playId);
-    if (!saved && revision > 0) throw Error('Expected Theater snapshots are missing; retained state was not reset.');
-    const next = upgradePlay(saved?.snapshot ?? emptyPlay(entry.playId));
-    play = next; revision = saved?.revision ?? 0;
+
+  async function recover(requested = entry) {
+    const switching = requested.playId !== play?.playId;
+    if (!requested.playId) {
+      entry = requested; play = undefined; revision = 0; resumeRef = null;
+      runner = undefined;
+      status('Choose a play.');
+      return;
+    }
+    if (requested.playId.startsWith('game-') && !gameList.some(game => 'game-' + game.id === requested.playId))
+      throw Error('This game is not available in the verified catalog.');
+    const saved = await storage.loadPlay(requested.playId);
+    if (!saved && !switching && revision > 0) throw Error('Expected Theater snapshots are missing; retained state was not reset.');
+    const next = upgradePlay(saved?.snapshot ?? emptyPlay(requested.playId));
+    if (provider && typeof storage.loadWork === 'function') { ensureRunner(); await runner.recover(requested.playId); }
+    entry = requested; play = next; revision = saved?.revision ?? 0;
     resumeRef = saved ? `theater:${entry.playId}:${revision}` : null;
     pending = undefined;
-    if (provider && typeof storage.loadWork === 'function') { ensureRunner(); await runner.recover(entry.playId); }
-    status(saved ? `Recovered verified Theater revision ${revision}.` : 'No saved play found. Empty portfolios are ready; Save creates the first snapshot.');
+    if (switching) {
+      drafts.meta = drafts.game = el('theater-text').value = '';
+      el('theater-entry-text').value = el('theater-sources').value = '';
+      el('theater-spending').textContent = '';
+      rehearsalStates.clear();
+      rehearsalProposal.value = characterExcerpt.value = characterReply.value = '';
+    }
+    status(saved ? `Recovered verified Theater revision ${revision}.` : 'Empty play is ready. Save creates its first snapshot.');
   }
   el('theater-play').addEventListener('change', () => task(async () => {
-    const requested = await registry.dispatch({ id: 'rpg', version: 1, input: {
-      schema: 'theater-entry@1', operation: 'open', playId: el('theater-play').value || null, resumeRef: null
-    } }, {}, 'manual');
-    entry = requested;
-    if (entry.playId) await recover();
-    else { play = undefined; resumeRef = null; status('Choose a play.'); }
+    try { await recover(await requestEntry(el('theater-play').value || null)); }
+    finally { paintGameList(); }
+  }));
+  el('theater-text').addEventListener('input', () => {
+    drafts[draftScope] = el('theater-text').value;
+    paintGameControls();
+  });
+  el('theater-new-game').addEventListener('click', () => {
+    if (el('theater-new-game').disabled) return;
+    newGameId ??= newRecordId();
+    el('theater-game-editor').hidden = false;
+    el('theater-game-title').focus();
+  });
+  function closeGameEditor() {
+    newGameId = undefined;
+    el('theater-game-title').value = '';
+    el('theater-game-editor').hidden = true;
+  }
+  el('theater-game-cancel').addEventListener('click', closeGameEditor);
+  el('theater-game-editor').addEventListener('submit', event => {
+    event.preventDefault();
+    if (!newGameId || el('theater-new-game').disabled) return;
+    task(async () => {
+      const game = await games.save({ id: newGameId, title: el('theater-game-title').value.trim(), archived: false });
+      gameList = [...gameList.filter(item => item.id !== game.id), game];
+      closeGameEditor();
+      try { await recover(await requestEntry('game-' + game.id)); }
+      finally { paintGameList(); }
+      status('New game created and verified in Drive.');
+    });
+  });
+  el('theater-archive-game').addEventListener('click', () => {
+    if (el('theater-archive-game').disabled) return;
+    task(async () => {
+      const game = currentGame();
+      if (!game) return;
+      if (!game.archived && !confirm('Archive "' + game.title + '"? You can restore it from Show archived games.')) return;
+      const saved = await games.save({ ...game, archived: !game.archived }, game);
+      gameList = gameList.map(item => item.id === saved.id ? saved : item);
+      if (saved.archived && !el('theater-show-archived').checked) await recover(await requestEntry(null));
+      paintGameList();
+      status(saved.archived ? 'Game archived. Its history is available from Show archived games.' : 'Game restored.');
+    });
+  });
+  el('theater-show-archived').addEventListener('change', () => task(async () => {
+    if (!el('theater-show-archived').checked && currentGame()?.archived) await recover(await requestEntry(null));
+    paintGameList();
   }));
   el('theater-recover').addEventListener('click', () => task(async () => {
     if (play && !confirm('Recover saved Theater state and discard unsaved local edits?')) return;
@@ -450,7 +548,7 @@ export function setupTheater({ registry, storage, provider }) {
       appendEvent(current, el('theater-scope').value, el('theater-text').value);
     if (beginsTurn) el('theater-player-action').checked = false;
     dirty = true;
-    el('theater-text').value = ''; status('Source event added locally. Save explicitly to retain it.');
+    el('theater-text').value = drafts[draftScope] = ''; status('Source event added locally. Save explicitly to retain it.');
   }));
   el('theater-entry-add').addEventListener('click', () => task(async () => {
     play = setEntry(play, el('theater-portfolio').value, el('theater-layer').value,

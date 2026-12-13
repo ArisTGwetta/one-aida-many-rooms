@@ -1,4 +1,4 @@
-import { validatePlay, upgradePlay, appendEvent, portfolioView } from './continuity.mjs';
+import { validatePlay, upgradePlay, appendEvent, portfolioView } from './continuity.mjs?v=games-1';
 export function playerAction(play, text, actionId = crypto.randomUUID(), checkpointId = crypto.randomUUID()) {
   const base = upgradePlay(play);
   const game = portfolioView(base, 'game');

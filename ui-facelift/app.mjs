@@ -1,7 +1,10 @@
+import { createOwnedRecords } from "./owned-records.mjs";
+import { playSleepScene, readMotion } from "./motion.mjs?v=studio-1";
+import { setupLibraryCabinets } from "./library-cabinets.mjs?v=1";
 import { createSnailDriveReader, snailMiniBinding } from "./snail-mini.mjs";
 import { consultUncleChatt, setupUncleChatt, uncleChattBinding } from "./uncle-chatt.mjs";
 import { setupGlasses } from "./glasses.mjs";
-import { rememberSearchBinding, setupMindPalace } from "./mind-palace.mjs";
+import { rememberSearchBinding, setupMindPalace } from "./mind-palace.mjs?v=cabinets-1";
 import { projectSkills } from "./project-skills.mjs";
 import { authorize, createMemoryStore, validateConfig } from "./memory.mjs";
 import { createConversationSession, ConversationTransportError, ConversationValidationError } from "./conversation.mjs";
@@ -123,7 +126,10 @@ async function setupChat(folderId) {
     if (theaterAuthorization !== token) { theaterKeys.clear(); theaterAuthorization = token; }
     return token ? provider === 'openai' ? browserKey ?? theaterKeys.get(provider) : theaterKeys.get(provider) : undefined;
   }
-  setupTheater({ registry: skills, storage: createTheaterStorage(folderId, () => token), provider: {
+  const games = createOwnedRecords(folderId, () => token, "aida-theater-games-v1", game =>
+    Object.keys(game).sort().join() === "archived,id,title" && typeof game.archived === "boolean" &&
+    typeof game.title === "string" && Boolean(game.title.trim()) && game.title.length <= 100);
+  setupTheater({ registry: skills, games, canManage: () => Boolean(token && driveReady), storage: createTheaterStorage(folderId, () => token), provider: {
     available: route => route.provider === 'ollama' || Boolean(theaterKey(route.provider)),
     async unlock(provider, routeCode) {
       const credentials = await import('./browser-credentials.mjs');
@@ -183,6 +189,7 @@ async function setupChat(folderId) {
       return receipt;
     }
   });
+  const cabinets = setupLibraryCabinets({ folderId, token: () => token, run });
   const palace = setupMindPalace({ token: () => token, run, contextSource, registry: skills, async suggest(workspace) {
     providerCalls = [];
     showBudget();
@@ -260,6 +267,7 @@ async function setupChat(folderId) {
   canSend = () => Boolean(session && !pending);
   refreshJournalControls = () => {
     palace.refresh(running, Boolean(session));
+    cabinets.refresh(running);
     glasses.refresh(running);
     chatt.refresh(running, Boolean(token && session));
     byId("project-confirm").disabled = running || !token || !projectPreview;
@@ -488,7 +496,7 @@ async function setupChat(folderId) {
 
   function resetChat({ id, turns, entries,reason='authorized_drive_recovery' }) {
     clearProjectPreview();
-    palace.clear();
+    palace.clear(); cabinets.clear();
     glasses.reset();
     chatt.reset();
     consultation = undefined;
@@ -706,7 +714,6 @@ async function setupChat(folderId) {
   byId('mind-sleep').addEventListener('click',()=>run('Ending this conversation safely…',async()=>await endConversation()?'Session handoff completed.':'Sleep cancelled; temporary work retained.',byId('sleep-status')));
   const farewell = byId("sleep-farewell");
   const farewellTitle = byId("sleep-farewell-title");
-  const farewellScene = byId("sleep-farewell-scene");
   const farewellStatus = byId("sleep-farewell-status");
   const farewellBack = byId("sleep-farewell-back");
   farewell.addEventListener("cancel", event => { if (running) event.preventDefault(); });
@@ -719,7 +726,7 @@ async function setupChat(folderId) {
     farewell.dispatchEvent(new Event("aida-sleep-departure"));
     farewell.showModal();
     farewellTitle.focus();
-    const departure = Promise.allSettled(farewellScene.getAnimations().map(animation => animation.finished))
+    const departure = playSleepScene(farewell, readMotion())
       .then(() => {
         if (farewell.dataset.phase === "departing") farewell.dataset.phase = "working";
       });
@@ -764,7 +771,7 @@ async function setupChat(folderId) {
     if(session.memoryStatus.review.pendingCommit){if(!confirm('Discard the completed review update that has not been committed? Existing Drive memory remains unchanged.'))return 'Reviewed update retained.';await session.discardReviewedUpdate();mindTrace('discarded_review',session.memoryStatus);return 'Reviewed local update discarded; committed Drive memory unchanged.';}
     const old=pending;if(!old)return 'No pending update.';const turn=old.turn??old.event?.turns.find(t=>t.turnId===(old.checkpoint?.operationId??old.event.eventId));if(turn)session.omitTurn(turn);pending=undefined;mindTrace('discarded_uncommitted',{operationId:old.checkpoint?.operationId??old.event?.eventId,evidenceFileId:old.journalVerified??old.fileId??null,canonicalStateUnchanged:true});return 'Uncommitted local update discarded. Drive evidence and verified current state are unchanged.';
   },byId('mind-status')));
-  byId('mind-scope').addEventListener('change',()=>run('Loading selected room continuity…',async()=>{const target=byId('mind-scope').value||null;if(pending)await savePending();if(session.memoryStatus.temporaryExchanges&&!await endConversation()){byId('mind-scope').value=steward.activeProjectId??'';return 'Room change cancelled.';}if(session.memoryStatus.review.unreviewedSources){providerCalls=[];selection=await prepareSelection();}clearProjectPreview();palace.clear();glasses.reset();transcript.replaceChildren();preceding=undefined;const context=await session.enterScope(target);session.outsideComments().forEach(appendOutsideComment);return mindContext(context);},byId('mind-status')));
+  byId('mind-scope').addEventListener('change',()=>run('Loading selected room continuity…',async()=>{const target=byId('mind-scope').value||null;if(pending)await savePending();if(session.memoryStatus.temporaryExchanges&&!await endConversation()){byId('mind-scope').value=steward.activeProjectId??'';return 'Room change cancelled.';}if(session.memoryStatus.review.unreviewedSources){providerCalls=[];selection=await prepareSelection();}clearProjectPreview();palace.clear(); cabinets.clear();glasses.reset();transcript.replaceChildren();preceding=undefined;const context=await session.enterScope(target);session.outsideComments().forEach(appendOutsideComment);return mindContext(context);},byId('mind-status')));
 
   byId("chat-form").addEventListener("submit", event => {
     event.preventDefault();
@@ -988,7 +995,7 @@ recall.addEventListener("click", () => run("Reading from Google Drive…", async
   show(result);
   return "Memory recalled from Google Drive.";
 }));
-import { rpgBinding } from "./theater/capability.mjs";
-import { setupTheater } from "./theater/app.mjs";
+import { rpgBinding } from "./theater/capability.mjs?v=games-1";
+import { setupTheater } from "./theater/app.mjs?v=games-1";
 
-import { createTheaterStorage } from "./theater/drive-store.mjs";
+import { createTheaterStorage } from "./theater/drive-store.mjs?v=games-1";
