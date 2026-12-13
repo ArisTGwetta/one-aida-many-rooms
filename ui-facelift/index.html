@@ -5,10 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Aida · First Memory</title>
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./mobile-view.css?v=cabinet-lock-1">
+  <link rel="stylesheet" href="./mobile-view.css?v=note-questions-1">
   <link rel="stylesheet" href="./theater/theater.css">
-  <script type="module" src="./app.mjs?v=cabinet-lock-1"></script>
-  <script type="module" src="./mobile-view.mjs?v=wake-defaults-2"></script>
+  <script type="module" src="./app.mjs?v=note-questions-1"></script>
+  <script type="module" src="./mobile-view.mjs?v=note-questions-1"></script>
 </head>
 <body>
   <main>
@@ -80,6 +80,7 @@
         </fieldset>
         <label id="support-label" hidden><input type="checkbox" id="journal-support"> Include the preceding eligible exchange as supporting context</label>
         <button id="send" disabled>Send</button>
+        <button id="note-ask" type="button" disabled>Ask my post-its</button>
         <p id="chat-status" role="status"></p>
         <button id="chatt-open" type="button" disabled>Ask Uncle Chatt</button>
       </form>
@@ -197,7 +198,8 @@
           <option value="snail">Snail Mini — private catalog</option>
           <option value="remember" selected>Remember — saved memory</option>
           <option value="dates">Important dates</option>
-          <option value="notes">Post-its &amp; notes</option>
+          <option value="notes">Locked post-its &amp; notes</option>
+          <option value="open-notes">Open post-its &amp; notes</option>
         </select>
         <form id="palace-search">
           <label for="palace-query">What are we looking for?</label>
@@ -385,6 +387,36 @@
       </div>
     </section>
   </section>
+  <dialog id="note-question" aria-labelledby="note-question-title">
+    <h2 id="note-question-title">Ask my post-its</h2>
+    <form id="note-search-form">
+      <label for="note-question-text">What would you like to ask Aida?</label>
+      <textarea id="note-question-text" maxlength="4000" rows="2" required></textarea>
+      <label for="note-question-source">Cabinet</label>
+      <select id="note-question-source">
+        <option value="open-notes">Open post-its</option>
+        <option value="notes">Locked post-its</option>
+      </select>
+      <div id="note-question-lock" hidden>
+        <label for="note-question-pin">Cabinet PIN</label>
+        <input id="note-question-pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{4,8}">
+        <p id="note-question-pin-help"></p>
+      </div>
+      <label for="note-question-terms">Search terms (optional)</label>
+      <input id="note-question-terms" type="search" maxlength="180" placeholder="e.g. pork loin">
+      <button id="note-search" type="submit">Find matching notes</button>
+      <button id="note-search-more" type="button" hidden>Search next batch</button>
+    </form>
+    <p id="note-question-status" role="status"></p>
+    <div id="note-question-results"></div>
+    <section id="note-share" hidden aria-labelledby="note-share-title">
+      <h3 id="note-share-title"></h3>
+      <p>Review the excerpt before sharing it with the selected model for this answer.</p>
+      <pre id="note-share-text"></pre>
+      <button id="note-send" type="button">Share excerpt and ask Aida</button>
+    </section>
+    <form method="dialog"><button id="note-question-close">Close</button></form>
+  </dialog>
   <dialog id="sleep-farewell" aria-labelledby="sleep-farewell-title">
     <div id="sleep-farewell-scene" aria-hidden="true">
       <div id="sleep-farewell-portrait"></div>

@@ -1,6 +1,6 @@
 import { createOwnedRecords, newRecordId } from "./owned-records.mjs?v=cabinet-lock-1";
 
-const types = { dates: "Important dates", notes: "Post-its & notes" };
+const types = { dates: "Important dates", notes: "Locked post-its & notes", "open-notes": "Open post-its & notes" };
 const validDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) &&
   Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0, 10) === value;
 export function validCabinetRecord(row) {
@@ -13,7 +13,7 @@ export function validCabinetRecord(row) {
 const pinKey = "aida.cabinet-pin.v1";
 const hex = bytes => Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
 const bytes = value => Uint8Array.from(value.match(/../g), pair => parseInt(pair, 16));
-function savedPin(storage) {
+export function savedCabinetPin(storage) {
   const text = storage.getItem(pinKey);
   if (text === null) return null;
   const record = JSON.parse(text);
@@ -30,7 +30,7 @@ async function pinDigest(pin, salt) {
 
 export async function unlockCabinetPin(storage, pin, confirmation = "") {
   if (!/^\d{4,8}$/.test(pin)) throw Error("Enter a 4–8 digit cabinet PIN.");
-  const existing = savedPin(storage);
+  const existing = savedCabinetPin(storage);
   if (existing) {
     if (await pinDigest(pin, bytes(existing.salt)) !== existing.digest) throw Error("That cabinet PIN didn't match.");
     return;
@@ -38,7 +38,7 @@ export async function unlockCabinetPin(storage, pin, confirmation = "") {
   if (pin !== confirmation) throw Error("The two PIN entries must match.");
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const digest = await pinDigest(pin, salt);
-  if (savedPin(storage)) throw Error("Another tab set the PIN. Enter that PIN to unlock.");
+  if (savedCabinetPin(storage)) throw Error("Another tab set the PIN. Enter that PIN to unlock.");
   storage.setItem(pinKey, JSON.stringify({ salt: hex(salt), digest }));
 }
 
@@ -48,8 +48,14 @@ export function matchCabinetRecord(row, kind, query) {
   return terms.length > 0 && row.kind === kind && terms.every(term => content.includes(term));
 }
 
+export function createCabinetStores(folderId, token) {
+  const locked = createOwnedRecords(folderId, token, "aida-library-cards-v1", row => validCabinetRecord(row) && row.kind !== "open-notes");
+  const open = createOwnedRecords(folderId, token, "aida-open-notes-v1", row => validCabinetRecord(row) && row.kind === "open-notes");
+  return kind => kind === "open-notes" ? open : locked;
+}
+
 export function setupLibraryCabinets({ folderId, token, run }) {
-  const store = createOwnedRecords(folderId, token, "aida-library-cards-v1", validCabinetRecord);
+  const storeFor = createCabinetStores(folderId, token);
   const el = id => document.getElementById(id);
   const picker = el("palace-source");
   const panel = el("cabinet-panel");
@@ -74,7 +80,8 @@ export function setupLibraryCabinets({ folderId, token, run }) {
   let running = false;
   const active = () => Object.hasOwn(types, picker.value);
   const isUnlocked = () => Boolean(unlockedToken && unlockedToken === token());
-  const canUse = () => !running && active() && isUnlocked();
+  const needsPin = () => picker.value !== "open-notes";
+  const canUse = () => !running && active() && Boolean(token()) && (!needsPin() || isUnlocked());
 
   function clearEditor() {
     editing = draftId = undefined;
@@ -139,16 +146,17 @@ export function setupLibraryCabinets({ folderId, token, run }) {
     el("palace-search").hidden = el("palace-legacy-results").hidden = enabled;
     if (enabled) el("palace-proposal").hidden = true;
     el("palace-status").hidden = enabled;
-    const locked = !isUnlocked();
+    const locked = needsPin() && !isUnlocked();
     fieldset.hidden = locked;
-    fieldset.disabled = running || locked;
+    fieldset.disabled = running || locked || !token();
+    el("cabinet-lock").hidden = !needsPin();
     unlock.hidden = !locked;
     el("cabinet-date-label").hidden = picker.value !== "dates";
     date.required = picker.value === "dates";
     if (!enabled || !locked) return;
     let settingUp = false;
     let storageAvailable = true;
-    try { settingUp = !savedPin(localStorage); }
+    try { settingUp = !savedCabinetPin(localStorage); }
     catch { storageAvailable = false; }
     el("cabinet-pin-repeat-label").hidden = !settingUp;
     repeat.required = settingUp;
@@ -160,7 +168,7 @@ export function setupLibraryCabinets({ folderId, token, run }) {
   }
   unlock.addEventListener("submit", event => {
     event.preventDefault();
-    if (!active() || running || isUnlocked() || !token()) return;
+    if (!active() || !needsPin() || running || isUnlocked() || !token()) return;
     const code = pin.value;
     const confirmation = repeat.value;
     const currentView = view;
@@ -179,7 +187,7 @@ export function setupLibraryCabinets({ folderId, token, run }) {
   function searchBatch(state) {
     if (!canUse() || state.view !== view) return;
     run("Searching a batch of saved items…", async () => {
-      const { records, next } = await store.readPage(state.next);
+      const { records, next } = await storeFor(state.kind).readPage(state.next);
       if (state !== searchState || state.view !== view) return "";
       if (next && state.visited.has(next)) throw Error("Drive repeated a search page. Start the search again.");
       if (next) state.visited.add(next);
@@ -192,7 +200,7 @@ export function setupLibraryCabinets({ folderId, token, run }) {
   }
 
   picker.addEventListener("change", () => {
-    resetView(!active());
+    resetView(!active() || !needsPin());
     refresh();
   });
   search.addEventListener("input", () => {
@@ -225,7 +233,7 @@ export function setupLibraryCabinets({ folderId, token, run }) {
     const prior = editing;
     const currentView = view;
     run("Saving and verifying in Drive…", async () => {
-      const saved = await store.save(record, prior);
+      const saved = await storeFor(record.kind).save(record, prior);
       if (view !== currentView) return "";
       if (matches.some(row => row.id === saved.id)) {
         matches = matches.filter(row => row.id !== saved.id);

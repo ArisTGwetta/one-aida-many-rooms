@@ -277,3 +277,9 @@
 #cabinet-unlock input { width: 9rem; }
 #cabinet-search-form input { margin-right: .25rem; max-width: 100%; }
 #cabinet-more { margin-top: .7rem; }
+
+#note-question { width: min(38rem, calc(100% - 2rem)); max-height: 88dvh; box-sizing: border-box; }
+#note-question form, #note-share { margin: .6rem 0; padding: .5rem 0; border: 0; background: transparent; }
+#note-question label { margin: .55rem 0 .25rem; }
+#note-question button { margin-top: .35rem; }
+#note-share-text { overflow-wrap: anywhere; max-height: 25dvh; overflow: auto; }

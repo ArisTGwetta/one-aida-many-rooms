@@ -17,7 +17,7 @@ const destinations = [
   [byId("mobile-entry"), [message, byId("send")]],
   [byId("mobile-compose-options"), [
     byId("memory-modes"), byId("support-label"),
-    byId("chat-status"), byId("chatt-open")]]
+    byId("chat-status"), byId("note-ask"), byId("chatt-open")]]
 ];
 const positions = new Map();
 let following = true;

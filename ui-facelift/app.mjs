@@ -1,6 +1,7 @@
+import { explicitNoteRequest, setupCabinetQuestions } from "./cabinet-questions.mjs?v=1";
 import { createOwnedRecords } from "./owned-records.mjs?v=cabinet-lock-1";
 import { playSleepScene, readMotion } from "./motion.mjs?v=wake-defaults-2";
-import { setupLibraryCabinets } from "./library-cabinets.mjs?v=cabinet-lock-1";
+import { setupLibraryCabinets } from "./library-cabinets.mjs?v=note-questions-1";
 import { createSnailDriveReader, snailMiniBinding } from "./snail-mini.mjs";
 import { consultUncleChatt, setupUncleChatt, uncleChattBinding } from "./uncle-chatt.mjs";
 import { setupGlasses } from "./glasses.mjs";
@@ -190,6 +191,24 @@ async function setupChat(folderId) {
     }
   });
   const cabinets = setupLibraryCabinets({ folderId, token: () => token, run });
+  const noteQuestions = setupCabinetQuestions({ folderId, token: () => token, run, composer: byId("message"),
+    async answer(cabinetAnswer) {
+      const owner = session;
+      const authorizedToken = token;
+      const room = steward?.activeProjectId;
+      const receipt = await invokeProvider({ ...await prepareSelection(), cabinetAnswer });
+      sessionUsd += receipt.usage?.estimatedUsd ?? 0;
+      providerCalls = [{ purpose: "cabinet_answer", provider: receipt.provider, model: receipt.model, usage: receipt.usage }];
+      showBudget();
+      if (session !== owner || token !== authorizedToken || steward?.activeProjectId !== room)
+        throw Error("The originating conversation changed while Aida was answering.");
+      appendExchange({
+        user: { text: cabinetAnswer.question },
+        aida: { text: receipt.answer + "\n\nFrom your post-it: " + cabinetAnswer.title }
+      });
+      if (byId("message").value.trim() === cabinetAnswer.question) byId("message").value = "";
+    }
+  });
   const palace = setupMindPalace({ token: () => token, run, contextSource, registry: skills, async suggest(workspace) {
     providerCalls = [];
     showBudget();
@@ -238,7 +257,7 @@ async function setupChat(folderId) {
     dev = await configuration.json();
   } else {
     const [providers, credentials] = await Promise.all([
-      import("./providers.mjs"), import("./browser-credentials.mjs")
+      import("./providers.mjs?v=note-questions-1"), import("./browser-credentials.mjs")
     ]);
     direct = providers;
     loadOpenAIKey = credentials.loadOpenAIKey;
@@ -268,6 +287,7 @@ async function setupChat(folderId) {
   refreshJournalControls = () => {
     palace.refresh(running, Boolean(session));
     cabinets.refresh(running);
+    noteQuestions.refresh(running, Boolean(session));
     glasses.refresh(running);
     chatt.refresh(running, Boolean(token && session));
     byId("project-confirm").disabled = running || !token || !projectPreview;
@@ -777,6 +797,11 @@ async function setupChat(folderId) {
     event.preventDefault();
     if (send.disabled) return;
     const submitted = message.value;
+    const cabinet = explicitNoteRequest(submitted);
+    if (cabinet) {
+      noteQuestions.open(cabinet, true);
+      return;
+    }
     const libraryEvidence = palace.conversationEvidence();
     const visual = glasses.snapshot();
     if (visual?.evidence.status === "failed" || visual?.evidence.status === "loading") {
