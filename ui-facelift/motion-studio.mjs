@@ -1,5 +1,5 @@
 import { defaultMotion, fillPixelLayers, motionStages, playSleepScene, readMotion, reduceMotion,
-  saveMotion, setupWakeScene, validateMotion } from "./motion.mjs?v=studio-1";
+  saveMotion, setupWakeScene, validateMotion } from "./motion.mjs?v=wake-defaults-2";
 import { portraitFor } from "./emotion-portrait.mjs";
 import { renderVisual } from "./visual-display.mjs";
 

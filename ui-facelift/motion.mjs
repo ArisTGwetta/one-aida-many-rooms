@@ -15,7 +15,7 @@ export const motionStages = {
   sleepFadeSparks: "Sleep · fade sparks"
 };
 export const defaultMotion = Object.freeze({
-  wakeBlack: 280, wakeDissolve: 1340, wakeClosedHold: 360, wakeBlink: 125, wakeOpen: 660, wakeLastBlack: 150,
+  wakeBlack: 1500, wakeDissolve: 2000, wakeClosedHold: 2500, wakeBlink: 25, wakeOpen: 2000, wakeLastBlack: 100,
   sleepBlack: 240, sleepPortrait: 710, sleepFade: 1630, sleepSparks: 410, sleepFadeSparks: 410
 });
 const motionKey = "aida.motion.v1";

@@ -1,4 +1,4 @@
-import { fillPixelLayers, readMotion, setupWakeScene } from "./motion.mjs?v=studio-1";
+import { fillPixelLayers, readMotion, setupWakeScene } from "./motion.mjs?v=wake-defaults-2";
 import { portraitFor } from "./emotion-portrait.mjs";
 import { renderVisual } from "./visual-display.mjs";
 
