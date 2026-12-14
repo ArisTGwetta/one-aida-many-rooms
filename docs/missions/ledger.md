@@ -286,3 +286,8 @@ Starting a consultation directly from the composer or brief form now adds the
 user’s request and Aida’s local acknowledgement to the visible transcript as
 soon as the brief is prepared. Opening an existing conversational offer does
 not repeat any messages. Reviewing or revising the draft does not send it.
+
+
+## 2026-12-14 · White Aida favicon
+
+Source `936a6a91afae52db92f44c6d8885019f4172f598` and Pages `c47c966572f2822569aa588e37271d71b58064ab` add the supplied icon to the root, Current and Candidate pages. Each retains its existing app version.
