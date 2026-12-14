@@ -12,6 +12,7 @@ const origin = `http://${authority}`;
 const routes = new Map([
   ["/", ["index.html", "text/html"]],
   ...portraits.map(([, , , file]) => [`/portraits/${file}`, [`portraits/${file}`, "image/png"]]),
+  ["/aida_white_icon.ico", ["aida_white_icon.ico", "image/x-icon"]],
   ["/style.css", ["style.css", "text/css"]],
   ["/mobile-view.css", ["mobile-view.css", "text/css"]],
   ["/theater/theater.css", ["theater/theater.css", "text/css"]],
@@ -32,7 +33,7 @@ let busy = false;
 
 function send(response, status, body, type = "application/json") {
   response.writeHead(status, {
-    "Content-Type": type === "image/png" ? type : `${type}; charset=utf-8`, "Cache-Control": "no-store",
+    "Content-Type": type.startsWith("image/") ? type : `${type}; charset=utf-8`, "Cache-Control": "no-store",
     "X-Content-Type-Options": "nosniff", "Referrer-Policy": "no-referrer"
   });
   response.end(type === "application/json" ? JSON.stringify(body) : body);
@@ -56,7 +57,7 @@ export async function handleRequest(request, response) {
     const asset = routes.get(path);
     if (asset) {
       try {
-        return send(response, 200, await readFile(new URL(asset[0], import.meta.url), asset[1] === "image/png" ? undefined : "utf8"), asset[1]);
+        return send(response, 200, await readFile(new URL(asset[0], import.meta.url), asset[1].startsWith("image/") ? undefined : "utf8"), asset[1]);
       } catch {
         return send(response, 500, { error: "Could not load the application asset." });
       }
