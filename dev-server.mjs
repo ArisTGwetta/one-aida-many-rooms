@@ -12,6 +12,7 @@ const origin = `http://${authority}`;
 const routes = new Map([
   ["/", ["index.html", "text/html"]],
   ...portraits.map(([, , , file]) => [`/portraits/${file}`, [`portraits/${file}`, "image/png"]]),
+  ["/apple-touch-icon.png", ["apple-touch-icon.png", "image/png"]],
   ["/aida_white_icon.ico", ["aida_white_icon.ico", "image/x-icon"]],
   ["/style.css", ["style.css", "text/css"]],
   ["/mobile-view.css", ["mobile-view.css", "text/css"]],
