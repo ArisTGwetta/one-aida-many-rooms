@@ -291,3 +291,7 @@ not repeat any messages. Reviewing or revising the draft does not send it.
 ## 2026-12-14 · White Aida favicon
 
 Source `936a6a91afae52db92f44c6d8885019f4172f598` and Pages `c47c966572f2822569aa588e37271d71b58064ab` add the supplied icon to the root, Current and Candidate pages. Each retains its existing app version.
+
+## 2026-12-15 · iPhone Home Screen icon
+
+Source f53f8ece810d15b277348d655d7d5ab39513d7ff and Pages 5019cb59f206cd75670d5beb940977c8de5f4821 add a 180px PNG to the homepage, Current and Candidate. Existing ICO links and app versions are unchanged.
