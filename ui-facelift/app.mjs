@@ -1039,6 +1039,6 @@ recall.addEventListener("click", () => run("Reading from Google Drive…", async
   return "Memory recalled from Google Drive.";
 }));
 import { rpgBinding } from "./theater/capability.mjs?v=games-1";
-import { setupAdventureRooms as setupTheater } from "./theater/privacy.mjs?v=privacy-1";
+import { setupAdventureRooms as setupTheater } from "./theater/privacy.mjs?v=workspace-1";
 
 import { createTheaterStorage } from "./theater/drive-store.mjs?v=games-1";

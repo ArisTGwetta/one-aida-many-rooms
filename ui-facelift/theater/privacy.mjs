@@ -13,16 +13,16 @@ export function adventureCatalog(games, privacy, locked) {
     },
     async save(row, previous) {
       const flag = (await flags()).get(row.id);
-      if (previous && (flag?.locked ?? false) !== locked) throw Error('Privacy changed. Reopen Theater.');
+      if (previous && (flag?.locked ?? false) !== locked) throw Error('The game list changed. Reopen Theater.');
       if (!previous && locked && !flag) {
         // Reserve privacy first. An interrupted creation must never expose a new title.
         await privacy.save({ id: row.id, locked: true });
-      } else if (!previous && flag && flag.locked !== locked) throw Error('Privacy changed. Reopen Theater.');
+      } else if (!previous && flag && flag.locked !== locked) throw Error('The game list changed. Reopen Theater.');
       return games.save(row, previous);
     },
     async move(id) {
       const flag = (await flags()).get(id);
-      if ((flag?.locked ?? false) !== locked) throw Error('Privacy changed. Reopen Theater.');
+      if ((flag?.locked ?? false) !== locked) throw Error('The game list changed. Reopen Theater.');
       await privacy.save({ id, locked: !locked }, flag ?? null);
     }
   };
@@ -42,17 +42,17 @@ export function setupAdventureRooms({ games, privacy, ...options }) {
   if (updates) updates.onmessage = () => lock();
   let active, intent, epoch = 0, working = false;
   function controls() {
-    toggle.textContent = active?.privateRoom ? 'Lock & return to public games' : 'Private Adventures';
+    toggle.textContent = active?.privateRoom ? 'Close Workspace' : 'Workspace';
     toggle.disabled = working || !!intent || !options.canManage() || (!active?.privateRoom && !!active?.busy);
     move.hidden = !active?.game || !!intent || working;
     move.disabled = !!active?.blocked || !options.canManage();
     move.title = active?.blocked ? 'Save changes and finish drafts or pending turns before moving.' : '';
-    move.textContent = active?.privateRoom ? 'Make public' : 'Make private';
+    move.textContent = active?.privateRoom ? 'Move to Theater' : 'Move to Workspace';
     gate.hidden = !intent;
     el('adventure-cancel').disabled = working;
     gate.querySelector('button[type=submit]').disabled = working;
     if (active) active.stage.inert = !!intent || working;
-    gate.querySelector('button[type=submit]').textContent = intent === 'move' ? 'Confirm move' : 'Unlock';
+    gate.querySelector('button[type=submit]').textContent = intent === 'move' ? 'Confirm move' : 'Continue';
   }
   function detach() {
     ++epoch;
@@ -107,7 +107,7 @@ export function setupAdventureRooms({ games, privacy, ...options }) {
       const ids = new Set(rows.map(row => row.id));
       if (room.ids?.some(id => !ids.has(id)) || (room.game && !ids.has(room.game.id))) {
         if (room.blocked) {
-          notice.textContent = 'The game list changed elsewhere. Your draft is hidden. Restore the previous privacy setting there to resume.';
+          notice.textContent = 'The game list changed elsewhere. Your draft is hidden. Move the game back there to resume.';
           return;
         }
         rooms.delete(privateRoom);
@@ -118,7 +118,7 @@ export function setupAdventureRooms({ games, privacy, ...options }) {
       if (ticket !== epoch || !options.canManage()) return;
       active = room;
       panel.append(room.stage);
-      title.textContent = privateRoom ? 'Private Adventures' : 'RPG Theater';
+      title.textContent = privateRoom ? 'Workspace' : 'RPG Theater';
       notice.textContent = message;
       title.focus();
     } catch {
@@ -136,7 +136,7 @@ export function setupAdventureRooms({ games, privacy, ...options }) {
       }
     } catch { notice.textContent = 'Cannot read the Cabinet PIN on this browser.'; return; }
     intent = action;
-    notice.textContent = action === 'open' ? 'Unlock Private Adventures' : 'Confirm your PIN to move this game into Private Adventures.';
+    notice.textContent = action === 'open' ? 'Open Workspace' : 'Confirm your PIN to move this game to Workspace. Drive files and older versions remain readable.';
     controls();
     pin.focus();
   }
@@ -156,7 +156,7 @@ export function setupAdventureRooms({ games, privacy, ...options }) {
       await room.catalog.move(room.game.id);
       updates?.postMessage('refresh');
       rooms.delete(room.privateRoom);
-      if (ticket === epoch) await show(false, room.privateRoom ? 'Game moved to public games.' : 'Game moved to Private Adventures.');
+      if (ticket === epoch) await show(false, room.privateRoom ? 'Game moved to Theater.' : 'Game moved to Workspace.');
     } catch {
       if (ticket === epoch) {
         rooms.delete(room.privateRoom);

@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./mobile-view.css?v=wake-pin-3">
   <link rel="stylesheet" href="./theater/theater.css?v=privacy-1">
-  <script type="module" src="./app.mjs?v=privacy-1"></script>
+  <script type="module" src="./app.mjs?v=workspace-1"></script>
   <script type="module" src="./mobile-view.mjs?v=wake-pin-3"></script>
 </head>
 <body>
@@ -291,8 +291,8 @@
       <header class="theater-heading"><h2 id="theater-title" tabindex="-1">RPG Theater</h2>
         <button id="theater-return" type="button">Return to Aida</button></header>
       <div class="theater-toolbar">
-        <button id="adventure-switch" type="button" disabled>Private Adventures</button>
-        <button id="adventure-move" type="button" hidden>Make private</button>
+        <button id="adventure-switch" type="button" disabled>Workspace</button>
+        <button id="adventure-move" type="button" hidden>Move to Workspace</button>
       </div>
       <p id="adventure-status" role="status"></p>
       <form id="adventure-gate" hidden autocomplete="off">
@@ -300,7 +300,7 @@
         <input id="adventure-pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,8}" maxlength="8" required>
         <button type="submit">Unlock</button>
         <button id="adventure-cancel" type="button">Cancel</button>
-        <p>Use the Library PIN for this browser. This hides games in UI Facelift. Drive files and older versions remain readable.</p>
+        <p>Use the Library PIN for this browser.</p>
       </form>
       <div id="adventure-stage">
       <div class="theater-toolbar">
