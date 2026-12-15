@@ -42,12 +42,12 @@ export function setupAdventureRooms({ games, privacy, ...options }) {
   if (updates) updates.onmessage = () => lock();
   let active, intent, epoch = 0, working = false;
   function controls() {
-    toggle.textContent = active?.privateRoom ? 'Close Workspace' : 'Workspace';
+    toggle.textContent = active?.privateRoom ? 'Close Config' : 'Config';
     toggle.disabled = working || !!intent || !options.canManage() || (!active?.privateRoom && !!active?.busy);
     move.hidden = !active?.game || !!intent || working;
     move.disabled = !!active?.blocked || !options.canManage();
     move.title = active?.blocked ? 'Save changes and finish drafts or pending turns before moving.' : '';
-    move.textContent = active?.privateRoom ? 'Move to Theater' : 'Move to Workspace';
+    move.textContent = active?.privateRoom ? 'Move to Theater' : 'Move to Config';
     gate.hidden = !intent;
     el('adventure-cancel').disabled = working;
     gate.querySelector('button[type=submit]').disabled = working;
@@ -118,7 +118,7 @@ export function setupAdventureRooms({ games, privacy, ...options }) {
       if (ticket !== epoch || !options.canManage()) return;
       active = room;
       panel.append(room.stage);
-      title.textContent = privateRoom ? 'Workspace' : 'RPG Theater';
+      title.textContent = privateRoom ? 'Config' : 'RPG Theater';
       notice.textContent = message;
       title.focus();
     } catch {
@@ -136,7 +136,7 @@ export function setupAdventureRooms({ games, privacy, ...options }) {
       }
     } catch { notice.textContent = 'Cannot read the Cabinet PIN on this browser.'; return; }
     intent = action;
-    notice.textContent = action === 'open' ? 'Open Workspace' : 'Confirm your PIN to move this game to Workspace. Drive files and older versions remain readable.';
+    notice.textContent = action === 'open' ? 'Open Config' : 'Confirm your PIN to move this game to Config. Drive files and older versions remain readable.';
     controls();
     pin.focus();
   }
@@ -156,7 +156,7 @@ export function setupAdventureRooms({ games, privacy, ...options }) {
       await room.catalog.move(room.game.id);
       updates?.postMessage('refresh');
       rooms.delete(room.privateRoom);
-      if (ticket === epoch) await show(false, room.privateRoom ? 'Game moved to Theater.' : 'Game moved to Workspace.');
+      if (ticket === epoch) await show(false, room.privateRoom ? 'Game moved to Theater.' : 'Game moved to Config.');
     } catch {
       if (ticket === epoch) {
         rooms.delete(room.privateRoom);
