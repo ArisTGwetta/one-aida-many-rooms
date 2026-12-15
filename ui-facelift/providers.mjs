@@ -1,6 +1,6 @@
 import { parseConversationResponse, parseConversationalReply, parseLibrarySuggestion } from "./conversation.mjs";
 import { awakeInstructions, awakeSchema, semanticAwakeSchema, snapshotAwakeInstructions, snapshotAwakeSchema } from "./awake-context.mjs";
-import { maxSleepBytes, parseSleepResponse, sleepInstructions, sleepSchema } from "./sleep-contract.mjs";
+import { maxSleepBytes, parseSleepResponse, sleepInstructions, sleepSchema } from "./sleep-contract.mjs?v=sleep-review-1";
 import { promptBudget } from './prompt-budget.mjs';
 import { consolidationSchemaFor, consolidationInstructions } from './recent-plus.mjs';
 

@@ -1,5 +1,5 @@
 import { createDriveClient } from "./memory.mjs";
-import { categories, maxSleepBytes, parseSleepResponse, sleepLimit, sourceEvidence } from "./sleep-contract.mjs";
+import { categories, maxSleepBytes, parseSleepResponse, sleepLimit, sourceEvidence } from "./sleep-contract.mjs?v=sleep-review-1";
 
 const marker = "sleep-v1";
 const idPattern = /^[a-f0-9]{64}$/;
@@ -175,7 +175,7 @@ export function createSleepStore(folderId, token, fetchRequest = fetch) {
       return { runs, next: result.nextPageToken };
     },
     reviewPage,
-    async review({ proposalId, status, correction = "", previous = null }) {
+    async review({ proposalId, status, confirmedText, correction = "", previous = null }) {
       correction = correction.trim();
       if (!reviewStatuses.includes(status) ||
           (status === "corrected" ? !correction || correction.length > 4000 : Boolean(correction))) {
@@ -192,8 +192,14 @@ export function createSleepStore(folderId, token, fetchRequest = fetch) {
       const version = status === "corrected"
         ? { text: correction, correctionReviewId: id }
         : await effectiveVersion(proposal, latest);
-      const canonicalFact = status === "accepted" && proposal.category === "FACT" &&
-        proposal.destination === factDestination && proposal.synthetic === false
+      const candidate = proposal.category === "FACT_CANDIDATE" && proposal.destination === "aida/fact-candidate";
+      if (candidate && status === "accepted" && !proposal.synthetic &&
+          (confirmedText !== version.text || !proposal.sources.length ||
+           !proposal.sources.every(ref => proposal.evidence.some(e => e.source === ref && e.role === "user")))) {
+        throw new Error("Check the cited words and confirm the exact fact.");
+      }
+      const canonicalFact = status === "accepted" && proposal.synthetic === false &&
+        (candidate || (proposal.category === "FACT" && proposal.destination === factDestination))
         ? { destination: factDestination, text: version.text, authority: "human-accepted",
           attribution: "user-reported", sources: proposal.sources }
         : null;
@@ -234,6 +240,7 @@ export function createSleepCycle({ journal, store, provider }) {
     const proposals = new Map();
     const existingIds = new Set();
     let omitted = 0;
+    proposed.sort((a, b) => Number(a.category === "FACT_CANDIDATE") - Number(b.category === "FACT_CANDIDATE"));
     for (const item of proposed) {
       const proposalId = await digest({ category: item.category, destination: item.destination, text: item.text, sources: item.sources });
       if (proposals.has(proposalId) || existingIds.has(proposalId)) continue;

@@ -10,8 +10,8 @@ import { projectSkills } from "./project-skills.mjs";
 import { authorize, createMemoryStore, validateConfig } from "./memory.mjs";
 import { createConversationSession, ConversationTransportError, ConversationValidationError } from "./conversation.mjs";
 import { availableSupport, createJournal, dispositionFor, makeJournalEvent, visualReceipt } from "./recent-journal.mjs";
-import { setupSleepPanel } from "./sleep-panel.mjs";
-import { createSleepStore } from "./sleep.mjs";
+import { setupSleepPanel } from "./sleep-panel.mjs?v=sleep-review-1";
+import { createSleepStore } from "./sleep.mjs?v=sleep-review-1";
 import { createAwakeSteward, createContextSource, journalReceipt } from "./awake-context.mjs";
 import { checkpointEligible } from './memory-bridge.mjs';
 
@@ -143,11 +143,11 @@ async function setupChat(folderId) {
       theaterKeys.set(provider, key);
     },
     async inventory(route) {
-      const providers = await import('./providers.mjs');
+      const providers = await import('./providers.mjs?v=sleep-review-1');
       return route.provider === 'ollama' ? providers.listLocalModels(route.endpoint) : providers.listHostedModels(route.provider, theaterKey(route.provider));
     },
     async call(request) {
-      const providers = await import('./providers.mjs');
+      const providers = await import('./providers.mjs?v=sleep-review-1');
       return providers.createStructuredTransport({ keyFor: theaterKey })(request);
     }
   } });
@@ -166,7 +166,7 @@ async function setupChat(folderId) {
     canConsult: () => Boolean(!localDevelopment && session && theaterKey("openai")),
     async consult(brief) {
       const owner = session, projectId = steward.activeProjectId, authorizedToken = token;
-      const { createStructuredTransport } = await import("./providers.mjs");
+      const { createStructuredTransport } = await import("./providers.mjs?v=sleep-review-1");
       const key = theaterKey("openai");
       let receipt;
       try {
@@ -259,7 +259,7 @@ async function setupChat(folderId) {
     dev = await configuration.json();
   } else {
     const [providers, credentials] = await Promise.all([
-      import("./providers.mjs?v=faces-1"), import("./browser-credentials.mjs")
+      import("./providers.mjs?v=sleep-review-1"), import("./browser-credentials.mjs")
     ]);
     direct = providers;
     loadOpenAIKey = credentials.loadOpenAIKey;

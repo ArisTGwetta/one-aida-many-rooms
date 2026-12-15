@@ -1,4 +1,4 @@
-import { createSleepCycle } from "./sleep.mjs";
+import { createSleepCycle } from "./sleep.mjs?v=sleep-review-1";
 
 const byId = id => document.getElementById(id);
 
@@ -53,17 +53,23 @@ export function setupSleepPanel({ store, journal, run, provider, beforeRun=async
       actions.append(control);
       return control;
     };
+    const candidate = proposal.category === "FACT_CANDIDATE";
+    const confirmFact = candidate && !proposal.synthetic;
     let decision = latest;
     async function show() {
       const effective = await store.effectiveVersion(proposal, decision);
       const committed = Boolean(decision?.canonicalFact);
       const needsCommit = proposal.destination === "aida/fact" && !proposal.synthetic && decision?.status === "accepted" && !committed;
       const commitLabel = committed ? " · committed to Drive" : needsCommit ? " · awaiting FACT commit" : "";
-      title.textContent = `${proposal.category} · ${decision?.status ?? "pending"}${commitLabel}${proposal.synthetic ? " · synthetic" : ""}`;
+      title.textContent = `${candidate ? "Fact candidate" : proposal.category} · ${decision?.status ?? "pending"}${commitLabel}${proposal.synthetic ? " · synthetic" : ""}`;
       text.textContent = effective.text;
       reason.textContent = proposal.reason ? "Why: " + proposal.reason : "";
       sources.textContent = "Sources: " + (proposal.sources?.join(", ") || "Unavailable");
-      const bucket = decision ? reviewed : pending;
+      if (candidate) {
+        sources.style.whiteSpace = "pre-wrap";
+        sources.textContent = "Your original words\n" + proposal.evidence.map(e => "“" + e.text + "”").join("\n\n");
+      }
+      const bucket = decision && !(candidate && decision.status === "corrected") ? reviewed : pending;
       if (card.parentNode !== bucket) bucket.append(card);
       body.textContent = JSON.stringify({
         ...proposal, status: decision?.status ?? "pending", effectiveText: effective.text,
@@ -71,11 +77,13 @@ export function setupSleepPanel({ store, journal, run, provider, beforeRun=async
       }, null, 2);
     }
     await show();
-    for (const [text, choice] of [["Accept", "accepted"], ["Correct", "corrected"], ["Reject", "rejected"], ["Defer", "deferred"]]) {
-      button(text, () => run("Saving review…", async () => {
+    for (const [actionLabel, choice] of [[confirmFact ? "Confirm as fact" : "Accept", "accepted"], ["Correct", "corrected"], ["Reject", "rejected"], ["Defer", "deferred"]]) {
+      button(actionLabel, () => run("Saving review…", async () => {
+        const confirming = confirmFact && choice === "accepted";
+        if (confirming && correction.value.trim()) throw new Error("Save your correction with Correct before confirming.");
         try {
           decision = await store.review({
-            proposalId: proposal.id, status: choice,
+            proposalId: proposal.id, status: choice, confirmedText: confirming ? text.textContent : undefined,
             correction: choice === "corrected" ? correction.value : "",
             previous: decision?.id ?? null
           });
@@ -107,7 +115,7 @@ export function setupSleepPanel({ store, journal, run, provider, beforeRun=async
     moreHistory.hidden = true;
     technical.append(summary, body, history);
     card.append(title, text, reason, sources, label, actions, technical);
-    return !decision;
+    return card.parentNode === pending;
   }
 
   async function loadQueue(cursor) {
