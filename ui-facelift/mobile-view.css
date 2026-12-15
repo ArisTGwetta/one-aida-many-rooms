@@ -54,7 +54,14 @@
 #mobile-history p { padding: .65rem .8rem; margin: .45rem 0; width: fit-content; max-width: 88%; line-height: 1.5; border-radius: 1rem; background: var(--aida-bubble); }
 #mobile-history [data-speaker="francisco"] { margin-left: auto; background: var(--francisco-bubble); }
 .mobile-lower { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: .65rem; min-height: 0; }
-#aida-visual { position: relative; display: grid; min-height: 0; overflow: hidden; border-radius: 1rem; background: #000; }
+.portrait-frame { position: relative; display: grid; min-height: 0; min-width: 0; overflow: hidden; }
+#affect-readout {
+  display: flex; flex-wrap: wrap; justify-content: center; column-gap: .7em;
+  padding: 1px 0 4px; color: #aec8c8; font: 10px/1.2 ui-monospace, monospace;
+  font-variant-numeric: tabular-nums; pointer-events: auto;
+}
+#affect-readout span { white-space: nowrap; }
+#aida-visual { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; overflow: hidden; border-radius: 1rem; background: #000; }
 #mobile-room:has(#welcome-entrance:not([hidden])) #portrait-sparks { display: none; }
 #aida-portrait { display: grid; place-items: center; min-height: 0; }
 .aida-pixels {

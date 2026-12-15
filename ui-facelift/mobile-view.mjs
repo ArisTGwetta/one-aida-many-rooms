@@ -164,9 +164,15 @@ function fitPortraitPixels() {
 new ResizeObserver(fitPortraitPixels).observe(surface);
 new MutationObserver(fitPortraitPixels).observe(surface, { childList: true });
 surface.addEventListener("load", fitPortraitPixels, true);
-transcript.addEventListener("aida-affect", event => {
-  renderVisual(surface, portraitFor(event.detail) ?? portraitFor());
-});
+function showAffect(affect) {
+  const item = portraitFor(affect);
+  renderVisual(surface, item ?? portraitFor());
+  // Display the original model scales, before portrait selection rescales arousal.
+  const valid = item && affect;
+  byId("affect-valence").textContent = valid ? "V " + affect.valence.toFixed(2) : "V —";
+  byId("affect-arousal").textContent = valid ? "A " + affect.arousal.toFixed(2) : "A —";
+}
+transcript.addEventListener("aida-affect", event => showAffect(event.detail));
 
 transcript.addEventListener("scroll", () => {
   if (transcript.scrollTop === placedScrollTop) return;
@@ -177,7 +183,7 @@ new MutationObserver(records => {
   if (!transcript.childElementCount) {
     following = true;
     placedScrollTop = undefined;
-    renderVisual(surface, portraitFor());
+    showAffect();
     return;
   }
   if (room.hidden) return;
