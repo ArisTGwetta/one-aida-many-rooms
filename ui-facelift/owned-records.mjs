@@ -59,6 +59,13 @@ export function createOwnedRecords(folderId, token, namespace, validate, fetchRe
       const records = await Promise.all(found.map(async file => checked(await drive.readJson(file.id), file.recordId)));
       return { records, next };
     },
+    // A caller can select record IDs before any content is downloaded.
+    async listSelected(selectIds) {
+      const entries = await files();
+      const selected = await selectIds(entries.map(file => file.recordId));
+      return Promise.all(entries.filter(file => selected.has(file.recordId))
+        .map(async file => checked(await drive.readJson(file.id), file.recordId)));
+    },
     async list() {
       return Promise.all((await files()).map(async file => checked(await drive.readJson(file.id), file.recordId)));
     },

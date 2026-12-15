@@ -17,8 +17,8 @@
   <title>Aida · First Memory</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./mobile-view.css?v=wake-pin-3">
-  <link rel="stylesheet" href="./theater/theater.css">
-  <script type="module" src="./app.mjs?v=wake-pin-3"></script>
+  <link rel="stylesheet" href="./theater/theater.css?v=privacy-1">
+  <script type="module" src="./app.mjs?v=privacy-1"></script>
   <script type="module" src="./mobile-view.mjs?v=wake-pin-3"></script>
 </head>
 <body>
@@ -291,6 +291,19 @@
       <header class="theater-heading"><h2 id="theater-title" tabindex="-1">RPG Theater</h2>
         <button id="theater-return" type="button">Return to Aida</button></header>
       <div class="theater-toolbar">
+        <button id="adventure-switch" type="button" disabled>Private Adventures</button>
+        <button id="adventure-move" type="button" hidden>Make private</button>
+      </div>
+      <p id="adventure-status" role="status"></p>
+      <form id="adventure-gate" hidden autocomplete="off">
+        <label for="adventure-pin">Cabinet PIN</label>
+        <input id="adventure-pin" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]{4,8}" maxlength="8" required>
+        <button type="submit">Unlock</button>
+        <button id="adventure-cancel" type="button">Cancel</button>
+        <p>Use the Library PIN for this browser. This hides games in UI Facelift. Drive files and older versions remain readable.</p>
+      </form>
+      <div id="adventure-stage">
+      <div class="theater-toolbar">
         <label for="theater-play">Play</label>
         <select id="theater-play"><option value="">Choose or resume a play</option></select>
         <button id="theater-new-game" type="button">New Game</button>
@@ -355,6 +368,7 @@
         <pre id="theater-data"></pre>
         <details><summary>Last exit receipt</summary><pre id="theater-receipt"></pre></details>
       </details>
+      </div>
     </section>
     <div class="mobile-lower">
       <div id="aida-visual" aria-label="Aida’s visual display">

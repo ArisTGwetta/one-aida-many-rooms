@@ -1,5 +1,5 @@
 import { explicitNoteRequest, setupCabinetQuestions } from "./cabinet-questions.mjs?v=1";
-import { createOwnedRecords } from "./owned-records.mjs?v=cabinet-lock-1";
+import { createOwnedRecords } from "./owned-records.mjs?v=privacy-1";
 import { playSleepScene, readMotion } from "./motion.mjs?v=wake-login-2";
 import { setupLibraryCabinets } from "./library-cabinets.mjs?v=note-questions-1";
 import { createSnailDriveReader, snailMiniBinding } from "./snail-mini.mjs";
@@ -130,7 +130,9 @@ async function setupChat(folderId) {
   const games = createOwnedRecords(folderId, () => token, "aida-theater-games-v1", game =>
     Object.keys(game).sort().join() === "archived,id,title" && typeof game.archived === "boolean" &&
     typeof game.title === "string" && Boolean(game.title.trim()) && game.title.length <= 100);
-  setupTheater({ registry: skills, games, canManage: () => Boolean(token && driveReady), storage: createTheaterStorage(folderId, () => token), provider: {
+  const privacy = createOwnedRecords(folderId, () => token, "aida-theater-privacy-v1", row =>
+    Object.keys(row).sort().join() === "id,locked" && typeof row.locked === "boolean");
+  const theaterRooms = setupTheater({ registry: skills, games, privacy, canManage: () => Boolean(token && driveReady), storage: createTheaterStorage(folderId, () => token), provider: {
     available: route => route.provider === 'ollama' || Boolean(theaterKey(route.provider)),
     async unlock(provider, routeCode) {
       const credentials = await import('./browser-credentials.mjs');
@@ -398,6 +400,7 @@ async function setupChat(folderId) {
 
   let unlocking = false;
   refreshWelcome = () => {
+    if (!driveReady || !token) theaterRooms?.lock();
     const needsPin = !localDevelopment && select.value === "openai" && !browserKey;
     const entrance = byId("welcome-entrance");
     const authorized = driveReady && token;
@@ -1036,6 +1039,6 @@ recall.addEventListener("click", () => run("Reading from Google Drive…", async
   return "Memory recalled from Google Drive.";
 }));
 import { rpgBinding } from "./theater/capability.mjs?v=games-1";
-import { setupTheater } from "./theater/app.mjs?v=games-1";
+import { setupAdventureRooms as setupTheater } from "./theater/privacy.mjs?v=privacy-1";
 
 import { createTheaterStorage } from "./theater/drive-store.mjs?v=games-1";

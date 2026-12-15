@@ -8,12 +8,15 @@ import { emptyPlay, appendEvent, setEntry, portfolioView, upgradePlay, eventAttr
 import { beginTurn, createTurnRunner } from './turns.mjs?v=games-1';
 import { createRoleRouter, defaultTurnPolicy, validateTurnPolicy } from './providers.mjs';
 import { spendingView } from './ledger.mjs';
-export function setupTheater({ registry, storage, provider, games, canManage = () => false }) {
-  const el = id => document.getElementById(id);
-  const button = el('theater-open');
-  if (button.dataset.ready) return;
-  button.dataset.ready = 'true';
-  button.disabled = false;
+export function setupTheater({ registry, storage, provider, games, canManage = () => false, stage, privateRoom = false, onControls }) {
+  const el = id => stage ? stage.querySelector('#' + id) : document.getElementById(id);
+  const backstage = () => stage ? stage.querySelector('.theater-backstage') : document.querySelector('#theater-room .theater-backstage');
+  const button = !stage && el('theater-open');
+  if (button) {
+    if (button.dataset.ready) return;
+    button.dataset.ready = 'true';
+    button.disabled = false;
+  }
   let entry, play, revision = 0, visitId, resumeRef = null, pending, busy = false, dirty = false;
   let automatic = false, policy = defaultTurnPolicy(), sessionId = crypto.randomUUID();
   const sessionDay = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
@@ -46,7 +49,7 @@ export function setupTheater({ registry, storage, provider, games, canManage = (
       turnId: work.turnId, completed: work.completed, attempts: work.attempts.length,
       contributions: work.staged.events.filter(event => event.turnId === work.turnId).map(event => ({ speaker: eventAttribution(event).speaker, text: event.text }))
     }, null, 2) : '';
-    if (work?.status === 'pending') document.querySelector('#theater-room .theater-backstage').open = true;
+    if (work?.status === 'pending') backstage().open = true;
     for (const name of ['theater-resume-turn', 'theater-retry-uncertain', 'theater-partial-turn', 'theater-discard-turn'])
       el(name).disabled = busy || !hasPendingTurn();
     el('theater-retell').disabled = busy || !automatic || dirty || hasPendingTurn() || !play?.checkpoints?.length || el('theater-scope').value !== 'game';
@@ -140,7 +143,7 @@ export function setupTheater({ registry, storage, provider, games, canManage = (
       }
       status(audience.toUpperCase() + ' report copied from the current working projection.');
     }));
-    document.querySelector('#theater-room .theater-backstage').append(button);
+    backstage().append(button);
     return button;
   });
   const rehearsalStates = new Map();
@@ -239,7 +242,7 @@ export function setupTheater({ registry, storage, provider, games, canManage = (
     status('Next baseline is hypothetical and session-local. Actual Theater memory remains unchanged.');
   });
   rehearsalAudience.addEventListener('change', () => { rehearsalProposal.value = ''; paintRehearsal(); });
-  document.querySelector('#theater-room .theater-backstage').append(rehearsalPanel);
+  backstage().append(rehearsalPanel);
   const characterSession = createCharacterRehearsal();
   let characterSelections = [], characterSources = [];
   const characterPanel = document.createElement('details');
@@ -344,14 +347,14 @@ export function setupTheater({ registry, storage, provider, games, canManage = (
     status('Rias attempt and proposal discarded. Play memory unchanged.');
   });
   characterSource.addEventListener('change', paintCharacters);
-  document.querySelector('#theater-room .theater-backstage').append(characterPanel);
+  backstage().append(characterPanel);
   function paintGameList() {
     const chooser = el('theater-play');
     const showArchived = el('theater-show-archived').checked;
     const empty = document.createElement('option');
     empty.value = ''; empty.textContent = 'Choose or resume a play';
     chooser.replaceChildren(empty);
-    for (const item of [...plays, ...gameList.filter(game => !game.archived || showArchived).map(game => ({
+    for (const item of [...(privateRoom ? [] : plays), ...gameList.filter(game => !game.archived || showArchived).map(game => ({
       id: 'game-' + game.id, title: game.title + (game.archived ? ' (archived)' : '')
     }))]) {
       const option = document.createElement('option');
@@ -363,6 +366,9 @@ export function setupTheater({ registry, storage, provider, games, canManage = (
   function paintGameControls() {
     const locked = busy || Boolean(pending) || dirty || hasPendingTurn() || Object.values(drafts).some(value => value.trim()) || Boolean(el('theater-text').value?.trim());
     const selectedGame = currentGame();
+    const hasDraft = [el('theater-entry-text'), el('theater-sources'), rehearsalProposal, characterExcerpt, characterReply]
+      .some(field => field.value?.trim());
+    onControls?.(selectedGame, locked || hasDraft || Boolean(newGameId), busy);
     el('theater-game-title').disabled = busy;
     el('theater-new-game').disabled = !games || !canManage() || locked;
     el('theater-play').disabled = locked;
@@ -450,16 +456,17 @@ export function setupTheater({ registry, storage, provider, games, canManage = (
     schema: 'theater-entry@1', operation: 'open', playId, resumeRef: null
   } }, {}, 'manual');
 
-  button.addEventListener('click', () => task(async () => {
+  const open = catalog => task(async () => {
     entry = await requestEntry(play?.playId ?? null);
     visitId = crypto.randomUUID();
     status('Choose a saved play or start a new game.');
-    el('theater-room').dispatchEvent(new CustomEvent('theater-enter'));
-    if (games && canManage()) {
-      gameList = await games.list();
+    if (!stage) el('theater-room').dispatchEvent(new CustomEvent('theater-enter'));
+    if (catalog || (games && canManage())) {
+      gameList = catalog ?? await games.list();
       paintGameList();
     }
-  }));
+  });
+  if (button) button.addEventListener('click', () => open());
 
   async function recover(requested = entry) {
     const switching = requested.playId !== play?.playId;
@@ -498,11 +505,13 @@ export function setupTheater({ registry, storage, provider, games, canManage = (
   el('theater-new-game').addEventListener('click', () => {
     if (el('theater-new-game').disabled) return;
     newGameId ??= newRecordId();
+    paintGameControls();
     el('theater-game-editor').hidden = false;
     el('theater-game-title').focus();
   });
   function closeGameEditor() {
     newGameId = undefined;
+    paintGameControls();
     el('theater-game-title').value = '';
     el('theater-game-editor').hidden = true;
   }
@@ -588,6 +597,11 @@ export function setupTheater({ registry, storage, provider, games, canManage = (
     if (busy) return;
     const receipt = entry?.playId ? finishVisit(entry, visitId, resumeRef) : null;
     el('theater-receipt').textContent = receipt ? JSON.stringify(receipt, null, 2) : 'No play selected.';
+  }
+  if (stage) {
+    render();
+    stage.addEventListener('input', paintGameControls);
+    return { open, receipt, refresh: paintGameControls };
   }
   el('theater-room').addEventListener('theater-leave', receipt);
   el('theater-return').addEventListener('click', () => {
