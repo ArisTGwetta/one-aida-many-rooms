@@ -164,9 +164,22 @@ function fitPortraitPixels() {
 new ResizeObserver(fitPortraitPixels).observe(surface);
 new MutationObserver(fitPortraitPixels).observe(surface, { childList: true });
 surface.addEventListener("load", fitPortraitPixels, true);
+// A missing expression module must never block startup, authentication or other rooms.
+let expressionDisplay;
+import("./expression-display.mjs?v=faces-1").then(({ createDisplay }) => {
+  expressionDisplay = createDisplay(surface);
+}).catch(() => console.warn("Using the basic portrait selector."));
 function showAffect(affect) {
   const item = portraitFor(affect);
-  renderVisual(surface, item ?? portraitFor());
+  const fallback = () => renderVisual(surface, item ?? portraitFor());
+  if (expressionDisplay && item && affect) {
+    try { expressionDisplay.update(affect, fallback); }
+    catch { fallback(); }
+  } else {
+    expressionDisplay?.reset();
+    byId("affect-readout").title = "Valence · Arousal";
+    fallback();
+  }
   // Display the original model scales, before portrait selection rescales arousal.
   const valid = item && affect;
   byId("affect-valence").textContent = valid ? "V " + affect.valence.toFixed(2) : "V —";

@@ -16,10 +16,10 @@
   <link rel="icon" href="./aida_white_icon.ico" type="image/x-icon">
   <title>Aida · First Memory</title>
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./mobile-view.css?v=affect-1">
+  <link rel="stylesheet" href="./mobile-view.css?v=faces-1">
   <link rel="stylesheet" href="./theater/theater.css?v=privacy-1">
-  <script type="module" src="./app.mjs?v=config-1"></script>
-  <script type="module" src="./mobile-view.mjs?v=affect-1"></script>
+  <script type="module" src="./app.mjs?v=faces-1"></script>
+  <script type="module" src="./mobile-view.mjs?v=faces-1"></script>
 </head>
 <body>
   <main>
@@ -199,6 +199,10 @@
     <div class="mobile-header"><h2>Aida</h2><button id="close-mobile" type="button">Classic view</button></div>
     <div id="mobile-workspace">
       <div id="mobile-history"></div>
+      <aside id="portrait-wish" hidden aria-label="Portrait request">
+        <span id="portrait-note" role="status"></span>
+        <button id="portrait-dismiss" type="button" aria-label="Dismiss portrait request">×</button>
+      </aside>
     </div>
     <section id="mind-palace" hidden aria-labelledby="mind-palace-title">
       <h2 id="mind-palace-title" tabindex="-1">Library</h2>
@@ -455,6 +459,7 @@
     <div class="sleep-farewell-copy">
       <h2 id="sleep-farewell-title" tabindex="-1">Aida is going to sleep</h2>
       <p id="sleep-farewell-status" role="status"></p>
+      <p id="sleep-portrait-wish"></p>
       <form method="dialog">
         <button id="sleep-farewell-back" hidden>Back to Aida</button>
       </form>
@@ -471,6 +476,12 @@
     <label for="mobile-text-size">Message text size</label>
     <select id="mobile-text-size"><option value="regular">Regular</option><option value="large">Large</option></select>
     <p><a href="./motion-studio.html" target="_blank" rel="noopener">Open wake and sleep timing studio</a></p>
+    <details id="portrait-preferences">
+      <summary>Portrait requests</summary>
+      <p id="portrait-latest"></p>
+      <p>Repeated feelings without a matching portrait can prompt a request. The display writes these suggestions from emotion counts. Everyday counts stay in this browser. Just chatting counts last only for this session.</p>
+      <button id="portrait-clear" type="button">Clear portrait counts and requests</button>
+    </details>
     <div id="mobile-settings-content"></div>
   </aside>
   <dialog id="chatt-dialog" aria-labelledby="chatt-title">

@@ -259,7 +259,7 @@ async function setupChat(folderId) {
     dev = await configuration.json();
   } else {
     const [providers, credentials] = await Promise.all([
-      import("./providers.mjs?v=aida-voice-1"), import("./browser-credentials.mjs")
+      import("./providers.mjs?v=faces-1"), import("./browser-credentials.mjs")
     ]);
     direct = providers;
     loadOpenAIKey = credentials.loadOpenAIKey;
@@ -773,6 +773,7 @@ async function setupChat(folderId) {
       completed = true;
       farewell.dataset.phase = "ready";
       farewellTitle.textContent = "Aida is asleep";
+      farewell.dispatchEvent(new Event("portrait-review"));
       return "Ready to close the app.";
     }, farewellStatus);
     if (!completed) {
@@ -864,7 +865,11 @@ async function setupChat(folderId) {
         if (question) chatt.offer(question);
       }
       transcript.dispatchEvent(new CustomEvent("aida-affect", { detail: {
-        valence: result.response.affect.valence, arousal: result.response.affect.arousal
+        valence: result.response.affect.valence, arousal: result.response.affect.arousal,
+        label: result.response.affect.label, expression: result.response.affect.expression,
+        portraitScope: chosenDisposition === "excluded" || result.envelope.context.currentProjectId ||
+          libraryEvidence || visual || result.envelope.consultationEvidence ? null :
+          conversationMode === "durable" ? "saved" : "session"
       } }));
       const needsCheckpoint = conversationMode==='durable'&&checkpointEligible(result,chosenDisposition);
       byId('mind-scope').value=result.envelope.context.currentProjectId??'';

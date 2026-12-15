@@ -122,7 +122,18 @@
 #mobile-history .mobile-speaker { display: block; }
 #mobile-settings > button { position: sticky; top: 0; z-index: 1; }
 
-#mobile-workspace { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr); }
+#mobile-workspace { min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+#portrait-wish:not([hidden]) {
+  display: flex; align-items: center; gap: .5rem; padding: .5rem .65rem;
+  margin-top: .25rem; font: italic .92rem/1.35 Georgia, serif;
+  border-inline-start: 2px solid var(--portrait); background: var(--aida-bubble);
+  border-radius: .2rem .8rem .8rem .2rem; max-height: 24vh; overflow: auto;
+}
+#portrait-wish #portrait-dismiss { flex: none; margin-left: auto; padding: .3rem .6rem; font-size: 1.2rem; }
+#mobile-room.workspace-room #portrait-wish, #sleep-portrait-wish:empty { display: none; }
+#portrait-preferences { margin-block: .7rem; padding: .65rem; border: 1px solid var(--line); border-radius: .65rem; }
+#portrait-preferences summary { cursor: pointer; }
+#portrait-latest, #sleep-portrait-wish { font-style: italic; }
 #mind-palace { min-height: 0; overflow: auto; margin: 0; padding: .55rem; color: var(--ink); background: var(--paper); border-color: var(--line); }
 #mind-palace form { margin: 0; padding: 0; border: 0; }
 #mind-palace label { margin-top: .55rem; }
