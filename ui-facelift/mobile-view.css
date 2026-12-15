@@ -163,6 +163,20 @@
 .welcome-card { width: min(100%, 20rem); margin: auto; text-align: center; }
 .welcome-card h2 { font: 600 clamp(1.8rem, 7vw, 2.6rem)/1.15 Georgia, serif; }
 #welcome-entrance[data-wake] > :is(.welcome-card, #welcome-settings) { visibility: hidden; }
+#welcome-entrance[data-wake] { overflow: hidden; }
+#welcome-entrance[data-wake] #welcome-status:not(:empty) {
+  visibility: visible;
+  position: fixed;
+  z-index: 3;
+  inset: auto 0 max(2rem, env(safe-area-inset-bottom)) 0;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: 90%;
+  padding: .45rem 1rem;
+  border-radius: 2rem;
+  background: rgb(0 0 0 / 68%);
+  color: #e0f5f6;
+}
 #arrival-sparks { --pixel-size: clamp(2px, .45vmin, 4px); }
 #arrival-sparks span {
   animation: pixel-arrive 560ms ease-out var(--pixel-enter) both,

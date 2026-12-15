@@ -1,6 +1,6 @@
 import { explicitNoteRequest, setupCabinetQuestions } from "./cabinet-questions.mjs?v=1";
 import { createOwnedRecords } from "./owned-records.mjs?v=cabinet-lock-1";
-import { playSleepScene, readMotion } from "./motion.mjs?v=wake-defaults-2";
+import { playSleepScene, readMotion } from "./motion.mjs?v=wake-login-1";
 import { setupLibraryCabinets } from "./library-cabinets.mjs?v=note-questions-1";
 import { createSnailDriveReader, snailMiniBinding } from "./snail-mini.mjs";
 import { consultUncleChatt, setupUncleChatt, uncleChattBinding } from "./uncle-chatt.mjs";
@@ -396,11 +396,12 @@ async function setupChat(folderId) {
     showSelection();
   }
 
+  let unlocking = false;
   refreshWelcome = () => {
     const needsPin = !localDevelopment && select.value === "openai" && !browserKey;
     const entrance = byId("welcome-entrance");
     const authorized = driveReady && token;
-    entrance.dataset.authorization = needsPin ? "pin" : authorized ? "ready" : "drive";
+    entrance.dataset.authorization = unlocking ? "pending" : needsPin ? "pin" : authorized ? "ready" : "drive";
     byId("welcome-drive").disabled = running || connect.disabled;
     byId("welcome-drive").hidden = entrance.dataset.authorization !== "drive";
     byId("welcome-pin").hidden = entrance.dataset.authorization !== "pin";
@@ -416,11 +417,16 @@ async function setupChat(folderId) {
     if (!/^\d{3}$/.test(code)) return;
     input.value = "";
     const welcomeStatus = byId("welcome-status");
-    run(driveReady && token ? "Checking your PIN…" : "PIN entered. Waiting for Google…", async () => {
-      if (!driveReady || !token) await connectDrive();
-      welcomeStatus.textContent = "Opening Aida…";
-      await unlockProvider(code);
-      return "";
+    unlocking = true;
+    run(driveReady && token ? "Checking your PIN…" : "Waiting for Google…", async () => {
+      try {
+        if (!driveReady || !token) await connectDrive();
+        welcomeStatus.textContent = "Checking your PIN…";
+        await unlockProvider(code);
+        return "";
+      } finally {
+        unlocking = false;
+      }
     }, welcomeStatus);
   });
   refreshWelcome();

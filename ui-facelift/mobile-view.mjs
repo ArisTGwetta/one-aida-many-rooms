@@ -1,4 +1,4 @@
-import { fillPixelLayers, readMotion, setupWakeScene } from "./motion.mjs?v=wake-defaults-2";
+import { fillPixelLayers, readMotion, setupWakeScene } from "./motion.mjs?v=wake-login-1";
 import { portraitFor } from "./emotion-portrait.mjs";
 import { renderVisual } from "./visual-display.mjs";
 
@@ -221,15 +221,23 @@ function setEntranceVisible(visible) {
 
 function showEntrance() {
   const ready = entrance.dataset.authorization === "ready";
-  if (!ready) {
+  const pending = entrance.dataset.authorization === "pending";
+  if (!ready && !pending) {
     wakeScene.reset();
     arrival = undefined;
     setEntranceVisible(!room.hidden);
     return;
   }
-  if (entrance.hidden || arrival !== undefined || room.hidden) return;
+  if (entrance.hidden || room.hidden) return;
+  if (arrival !== undefined) {
+    if (ready) wakeScene.release();
+    return;
+  }
   showPalace(false);
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) finishArrival();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (ready) finishArrival();
+    else entrance.dataset.wake = "black";
+  }
   else {
     arrival = true;
     wakeScene.play(readMotion(), finishArrival);
@@ -260,7 +268,8 @@ byId("welcome-drive").addEventListener("click", () => byId("connect").click());
 entranceStatus.textContent = byId("status").textContent;
 new MutationObserver(showEntrance).observe(entrance, { attributes: true, attributeFilter: ["data-authorization"] });
 new MutationObserver(() => {
-  if (entrance.dataset.authorization !== "ready") entranceStatus.textContent = byId("status").textContent;
+  if (!["ready", "pending"].includes(entrance.dataset.authorization)) entranceStatus.textContent = byId("status").textContent;
 }).observe(byId("status"), { childList: true, subtree: true });
 
 switchView(true);
+document.documentElement.classList.remove("starting");

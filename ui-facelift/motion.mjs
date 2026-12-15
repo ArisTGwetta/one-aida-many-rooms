@@ -117,9 +117,16 @@ export function setupWakeScene(entrance, welcomePortrait) {
   }
 
   let timer;
+  let resume;
+  function release() {
+    const next = resume;
+    resume = undefined;
+    next?.();
+  }
   let turn = 0;
   function reset() {
     ++turn;
+    resume = undefined;
     clearTimeout(timer);
     delete entrance.dataset.wake;
     welcomePortrait.hidden = true;
@@ -137,11 +144,18 @@ export function setupWakeScene(entrance, welcomePortrait) {
     ].filter(([, duration]) => duration > 0);
     let index = 0;
     function advance() {
+      // Stop before the blink, even if custom timings omit some phases.
+      if (entrance.dataset.authorization === "pending" &&
+          !["black", "eyes-closed"].includes(stages[index]?.[0])) {
+        entrance.dataset.wake ||= "black";
+        resume = advance;
+        return;
+      }
       const step = stages[index++];
       if (!step) { reset(); finish(); return; }
       const [stage, duration] = step;
       entrance.dataset.wake = stage;
-      welcomePortrait.hidden = stage !== "eyes-closed" && stage !== "eyes-open";
+      welcomePortrait.hidden = !["black", "eyes-closed", "eyes-open"].includes(stage);
       updateArrivalPixels();
       if (stage === "eyes-closed" && timing.wakeDissolve) dissolvePortrait(timing.wakeDissolve);
       else if (stage === "eyes-closed") dissolve.getContext("2d")?.clearRect(0, 0, dissolve.width, dissolve.height);
@@ -149,7 +163,7 @@ export function setupWakeScene(entrance, welcomePortrait) {
     }
     advance();
   }
-  return { play, reset };
+  return { play, reset, release };
 }
 
 export async function playSleepScene(dialog, timing) {
