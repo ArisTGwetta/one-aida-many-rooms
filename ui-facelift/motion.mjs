@@ -73,7 +73,7 @@ export function setupWakeScene(entrance, welcomePortrait) {
     const stage = entrance.dataset.wake;
     const frame = stage === "eyes-closed" ? byId("arrival-closed") : byId("arrival-open");
     const image = frame.querySelector("img");
-    arrivalPixels.hidden = welcomePortrait.hidden || !image?.naturalWidth;
+    arrivalPixels.hidden = welcomePortrait.hidden || (stage !== "black" && !image?.naturalWidth);
   }
   welcomePortrait.addEventListener("load", updateArrivalPixels, true);
 
@@ -118,6 +118,9 @@ export function setupWakeScene(entrance, welcomePortrait) {
 
   let timer;
   let resume;
+  function onVisibility() {
+    if (!document.hidden) release();
+  }
   function release() {
     const next = resume;
     resume = undefined;
@@ -125,6 +128,7 @@ export function setupWakeScene(entrance, welcomePortrait) {
   }
   let turn = 0;
   function reset() {
+    document.removeEventListener("visibilitychange", onVisibility);
     ++turn;
     resume = undefined;
     clearTimeout(timer);
@@ -135,14 +139,27 @@ export function setupWakeScene(entrance, welcomePortrait) {
 
   function play(timing, finish) {
     reset();
+    const startedWithGoogle = entrance.dataset.authorization === "google";
+    const signingIn = startedWithGoogle || entrance.dataset.authorization === "pending";
+    const closedTime = signingIn ? Math.max(1, timing.wakeDissolve) : timing.wakeDissolve + timing.wakeClosedHold;
     const stages = [
       ["black", timing.wakeBlack],
-      ["eyes-closed", timing.wakeDissolve + timing.wakeClosedHold],
+      ["eyes-closed", closedTime],
       ["blink", timing.wakeBlink],
       ["eyes-open", timing.wakeOpen],
       ["flash", timing.wakeLastBlack]
-    ].filter(([, duration]) => duration > 0);
+    ].filter(([stage, duration]) => duration > 0 || (stage === "black" && startedWithGoogle));
     let index = 0;
+    // OAuth may cover or suspend the page. Start the visible spark beat on return.
+    function afterGoogle() {
+      if (entrance.dataset.authorization === "google" || document.hidden) {
+        resume = afterGoogle;
+        document.addEventListener("visibilitychange", onVisibility);
+        return;
+      }
+      document.removeEventListener("visibilitychange", onVisibility);
+      timer = setTimeout(advance, Math.min(700, timing.wakeBlack));
+    }
     function advance() {
       // Stop before the blink, even if custom timings omit some phases.
       if (entrance.dataset.authorization === "pending" &&
@@ -159,7 +176,8 @@ export function setupWakeScene(entrance, welcomePortrait) {
       updateArrivalPixels();
       if (stage === "eyes-closed" && timing.wakeDissolve) dissolvePortrait(timing.wakeDissolve);
       else if (stage === "eyes-closed") dissolve.getContext("2d")?.clearRect(0, 0, dissolve.width, dissolve.height);
-      timer = setTimeout(advance, duration);
+      if (stage === "black" && startedWithGoogle) afterGoogle();
+      else timer = setTimeout(advance, duration);
     }
     advance();
   }

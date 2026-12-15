@@ -1,6 +1,6 @@
 import { explicitNoteRequest, setupCabinetQuestions } from "./cabinet-questions.mjs?v=1";
 import { createOwnedRecords } from "./owned-records.mjs?v=cabinet-lock-1";
-import { playSleepScene, readMotion } from "./motion.mjs?v=wake-login-1";
+import { playSleepScene, readMotion } from "./motion.mjs?v=wake-login-2";
 import { setupLibraryCabinets } from "./library-cabinets.mjs?v=note-questions-1";
 import { createSnailDriveReader, snailMiniBinding } from "./snail-mini.mjs";
 import { consultUncleChatt, setupUncleChatt, uncleChattBinding } from "./uncle-chatt.mjs";
@@ -401,7 +401,8 @@ async function setupChat(folderId) {
     const needsPin = !localDevelopment && select.value === "openai" && !browserKey;
     const entrance = byId("welcome-entrance");
     const authorized = driveReady && token;
-    entrance.dataset.authorization = unlocking ? "pending" : needsPin ? "pin" : authorized ? "ready" : "drive";
+    const phase = token ? "pending" : "google";
+    entrance.dataset.authorization = unlocking ? phase : needsPin ? "pin" : authorized ? "ready" : "drive";
     byId("welcome-drive").disabled = running || connect.disabled;
     byId("welcome-drive").hidden = entrance.dataset.authorization !== "drive";
     byId("welcome-pin").hidden = entrance.dataset.authorization !== "pin";
@@ -991,6 +992,10 @@ try {
     driveReady = false;
     browserKey = undefined;
     token = await authorize(oauth, config.google);
+    if (byId("welcome-entrance").dataset.authorization === "google") {
+      byId("welcome-status").textContent = "Opening Aida…";
+      refreshWelcome();
+    }
     try {
       await store.verifyFolder();
     } catch (error) {
