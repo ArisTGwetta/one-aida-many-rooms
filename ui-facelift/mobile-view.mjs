@@ -259,7 +259,7 @@ for (const value of ["1", "2", "3", "4", "5", "6", "7", "8", "9", "Clear", "0", 
   key.addEventListener("click", () => {
     if (value === "Clear") pin.value = "";
     else if (value === "Delete") pin.value = pin.value.slice(0, -1);
-    else if (pin.value.length < pin.maxLength) pin.value += value;
+    else pin.value += value;
   });
   byId("welcome-keys").append(key);
 }

@@ -414,10 +414,14 @@ async function setupChat(folderId) {
     event.preventDefault();
     if (running || byId("welcome-unlock").disabled || byId("welcome-pin").hidden) return;
     const input = byId("welcome-code");
-    const code = input.value;
-    if (!/^\d{3}$/.test(code)) return;
-    input.value = "";
     const welcomeStatus = byId("welcome-status");
+    // Only the welcome keypad accepts padding. Never forward the padded entry.
+    const code = input.value.replaceAll("0", "").slice(0, 3);
+    if (!/^[0-9]+$/.test(input.value) || code.length !== 3) {
+      welcomeStatus.textContent = "Please complete your PIN.";
+      return;
+    }
+    input.value = "";
     unlocking = true;
     run(driveReady && token ? "Checking your PIN…" : "Waiting for Google…", async () => {
       try {
@@ -993,7 +997,7 @@ try {
     browserKey = undefined;
     token = await authorize(oauth, config.google);
     if (byId("welcome-entrance").dataset.authorization === "google") {
-      byId("welcome-status").textContent = "Opening Aida…";
+      byId("welcome-status").textContent = "Waking Aida…";
       refreshWelcome();
     }
     try {

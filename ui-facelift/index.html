@@ -16,10 +16,10 @@
   <link rel="icon" href="./aida_white_icon.ico" type="image/x-icon">
   <title>Aida · First Memory</title>
   <link rel="stylesheet" href="./style.css">
-  <link rel="stylesheet" href="./mobile-view.css?v=wake-login-2">
+  <link rel="stylesheet" href="./mobile-view.css?v=wake-pin-3">
   <link rel="stylesheet" href="./theater/theater.css">
-  <script type="module" src="./app.mjs?v=wake-login-2"></script>
-  <script type="module" src="./mobile-view.mjs?v=wake-login-2"></script>
+  <script type="module" src="./app.mjs?v=wake-pin-3"></script>
+  <script type="module" src="./mobile-view.mjs?v=wake-pin-3"></script>
 </head>
 <body>
   <main>
@@ -390,7 +390,7 @@
         <button id="welcome-drive" type="button" disabled><span class="welcome-print" aria-hidden="true"></span>Authorize Google Drive</button>
         <form id="welcome-pin">
           <label for="welcome-code">Provider PIN</label>
-          <input id="welcome-code" type="password" inputmode="numeric" autocomplete="off" maxlength="3" pattern="[0-9]{3}" required>
+          <input id="welcome-code" type="password" inputmode="numeric" autocomplete="off" pattern="[0-9]+" required>
           <div id="welcome-keys" aria-label="Numeric keypad"></div>
           <button id="welcome-unlock" type="submit" disabled>Enter</button>
         </form>
