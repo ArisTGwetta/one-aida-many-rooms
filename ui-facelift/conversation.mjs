@@ -1,4 +1,4 @@
-import { validateAwake } from "./awake-context.mjs";
+import { validateAwake } from "./awake-context.mjs?v=maintenance-2567c68";
 import { incidentalConsultation } from './memory-bridge.mjs';
 import {aidaIdentity,restingAffect,scopeId,nextMind,emptyMind,currentPackage} from './living-mind.mjs';
 import { projectPrompt } from './prompt-budget.mjs';

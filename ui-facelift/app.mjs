@@ -8,11 +8,11 @@ import { setupGlasses } from "./glasses.mjs";
 import { rememberSearchBinding, setupMindPalace } from "./mind-palace.mjs?v=cabinets-1";
 import { projectSkills } from "./project-skills.mjs";
 import { authorize, createMemoryStore, validateConfig } from "./memory.mjs";
-import { createConversationSession, ConversationTransportError, ConversationValidationError } from "./conversation.mjs";
+import { createConversationSession, ConversationTransportError, ConversationValidationError } from "./conversation.mjs?v=maintenance-2567c68";
 import { availableSupport, createJournal, dispositionFor, makeJournalEvent, visualReceipt } from "./recent-journal.mjs";
-import { setupSleepPanel } from "./sleep-panel.mjs?v=sleep-review-1";
-import { createSleepStore } from "./sleep.mjs?v=sleep-review-1";
-import { createAwakeSteward, createContextSource, journalReceipt } from "./awake-context.mjs";
+import { setupSleepPanel } from "./sleep-panel.mjs?v=maintenance-2567c68";
+import { createSleepStore } from "./sleep.mjs?v=maintenance-2567c68";
+import { createAwakeSteward, createContextSource, journalReceipt } from "./awake-context.mjs?v=maintenance-2567c68";
 import { checkpointEligible } from './memory-bridge.mjs';
 
 const byId = id => document.getElementById(id);
@@ -91,7 +91,7 @@ async function setupChat(folderId) {
   const sleepStore = createSleepStore(folderId, () => token);
   const contextSource = createContextSource(folderId, () => token);
   const livingSessionId=crypto.randomUUID();
-  let conversationMode='temporary';
+  let conversationMode='durable';
   let conversationEpoch=0;
   const archivePending=new Map();
   let mindEvidence={};
@@ -143,11 +143,11 @@ async function setupChat(folderId) {
       theaterKeys.set(provider, key);
     },
     async inventory(route) {
-      const providers = await import('./providers.mjs?v=sleep-review-1');
+      const providers = await import('./providers.mjs?v=maintenance-2567c68');
       return route.provider === 'ollama' ? providers.listLocalModels(route.endpoint) : providers.listHostedModels(route.provider, theaterKey(route.provider));
     },
     async call(request) {
-      const providers = await import('./providers.mjs?v=sleep-review-1');
+      const providers = await import('./providers.mjs?v=maintenance-2567c68');
       return providers.createStructuredTransport({ keyFor: theaterKey })(request);
     }
   } });
@@ -166,7 +166,7 @@ async function setupChat(folderId) {
     canConsult: () => Boolean(!localDevelopment && session && theaterKey("openai")),
     async consult(brief) {
       const owner = session, projectId = steward.activeProjectId, authorizedToken = token;
-      const { createStructuredTransport } = await import("./providers.mjs?v=sleep-review-1");
+      const { createStructuredTransport } = await import("./providers.mjs?v=maintenance-2567c68");
       const key = theaterKey("openai");
       let receipt;
       try {
@@ -259,7 +259,7 @@ async function setupChat(folderId) {
     dev = await configuration.json();
   } else {
     const [providers, credentials] = await Promise.all([
-      import("./providers.mjs?v=sleep-review-1"), import("./browser-credentials.mjs")
+      import("./providers.mjs?v=maintenance-2567c68"), import("./browser-credentials.mjs")
     ]);
     direct = providers;
     loadOpenAIKey = credentials.loadOpenAIKey;
@@ -674,8 +674,9 @@ async function setupChat(folderId) {
   older.addEventListener("click", () => run("Reading older exchanges…", () => inspect(nextPage), journalStatus));
   retry.addEventListener("click", () => run("Retrying journal save…", savePending, journalStatus));
   function showMode(){
+    byId('active-mode').textContent=conversationMode==='temporary'?'Temporary':'Permanent';
     for(const mode of ['temporary','durable'])byId('mode-'+mode).setAttribute('aria-pressed',String(conversationMode===mode));
-    byId('memory-mode-status').textContent=conversationMode==='temporary'?'Just chatting: evolving understanding is session-local, unsaved and not archived.':'Remember with me: meaningful changes and eligible exchanges are saved with readback verification.';
+    byId('memory-mode-status').textContent=conversationMode==='temporary'?'Temporary mode: evolving understanding is session-local, unsaved and not archived.':'Permanent mode: meaningful changes and eligible exchanges are saved with readback verification.';
   }
   function describeSleepComparison(state){
     const textOf=items=>(items??[]).map(item=>typeof item==='string'?item:item.text).join('\n')||'None';
@@ -724,7 +725,7 @@ async function setupChat(folderId) {
     let result=await session.setMode(next);
     if(result.needsChoice){const choice=await preservationChoice();if(choice==='cancel')return 'Mode unchanged; temporary work retained.';result=await session.setMode(next,choice);}
     conversationMode=next;preceding=undefined;support.checked=false;showMode();mindTrace('mode_changed',result);
-    return next==='temporary'?'Just chatting. Future changes remain session-local. Previously committed memory is unchanged.':'Remember with me. Temporary preservation choices completed; see verified receipts.';
+    return next==='temporary'?'Temporary mode. Future changes remain session-local. Previously committed memory is unchanged.':'Permanent mode. Temporary preservation choices completed; see verified receipts.';
     }catch(error){throw Object.assign(error,{providerCalls});}finally{conversationMode=session.memoryStatus.mode;showMode();}
   }
   async function endConversation(){
@@ -923,7 +924,7 @@ async function setupChat(folderId) {
       } else {
         journalStatus.textContent = result.memoryWarning??(disposition === "excluded"
           ? "Exchange excluded from future context and Drive."
-          : conversationMode==='temporary'?"Just chatting: working understanding evolved locally; no Drive memory or archive write.":"No meaningful memory change; no archive write.");
+          : conversationMode==='temporary'?"Temporary mode: working understanding evolved locally; no Drive memory or archive write.":"No meaningful memory change; no archive write.");
       }
       const outcome = result.receipt.outcome.status;
       if(result.memoryWarning)return result.memoryWarning;

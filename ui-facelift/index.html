@@ -12,13 +12,13 @@
       if (event.target?.type === "module" || event.error) document.documentElement.classList.remove("starting");
     }, true);
   </script>
-  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png?v=blue1">
   <link rel="icon" href="./aida_white_icon.ico" type="image/x-icon">
   <title>Aida · First Memory</title>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./mobile-view.css?v=faces-1">
   <link rel="stylesheet" href="./theater/theater.css?v=privacy-1">
-  <script type="module" src="./app.mjs?v=sleep-review-1"></script>
+  <script type="module" src="./app.mjs?v=maintenance-2567c68"></script>
   <script type="module" src="./mobile-view.mjs?v=faces-1"></script>
 </head>
 <body>
@@ -71,15 +71,15 @@
         <p id="provider-status"></p>
         </details>
         <div id="transcript" role="log" aria-label="Conversation"></div>
-        <label for="message">Message</label>
+        <label for="message">Message · <span id="active-mode">Permanent</span></label>
         <textarea id="message" rows="3" maxlength="4000" required></textarea>
         <fieldset id="memory-modes" aria-label="Conversation privacy mode">
           <legend>How shall we talk?</legend>
           <div class="actions">
-            <button id="mode-temporary" type="button" aria-pressed="true" disabled>Just chatting · temporary</button>
-            <button id="mode-durable" type="button" aria-pressed="false" disabled>Remember with me · durable</button>
+            <button id="mode-temporary" type="button" aria-pressed="false" disabled>Temporary</button>
+            <button id="mode-durable" type="button" aria-pressed="true" disabled>Permanent</button>
           </div>
-          <p id="memory-mode-status" role="status">Just chatting: working understanding stays in this session.</p>
+          <p id="memory-mode-status" role="status">Permanent mode: meaningful changes and eligible exchanges are saved with readback verification.</p>
           <details id="mind-inspector">
             <summary>Living Mind — working state</summary>
             <p id="mind-inspector-status" role="status">No conversation evaluation yet.</p>
@@ -122,7 +122,7 @@
             <button id="mind-discard" type="button" disabled>Discard uncommitted local update; keep evidence</button>
             <button id="mind-sleep" type="button" disabled>Sleep / end this session</button>
           </div>
-          <p>Inspect and Resume read the latest committed package. Take over explicitly acquires the durable checkout and invalidates the previous writer; it cannot recover unsaved work from another tab. Just chatting needs no checkout.</p>
+          <p>Inspect and Resume read the latest committed package. Take over explicitly acquires the durable checkout and invalidates the previous writer; it cannot recover unsaved work from another tab. Temporary mode needs no checkout.</p>
           <label><input id="mind-state-only" type="checkbox"> On New conversation, exclude recovered conversation text; use current understanding only</label>
           <p id="mind-status" role="status">Authorize Drive to check current understanding.</p>
           <details><summary>State evolution — private development evidence</summary><pre id="mind-trace"></pre></details>

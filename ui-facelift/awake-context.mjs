@@ -569,10 +569,19 @@ export function validateAwake(awake, envelope) {
       if (previous.length === 1 && previous[0].text.trim() === text &&
           (previous[0].meaning?.length !== 1 || previous[0].meaning[0].kind === view.kind)) continue;
       const priorSources = new Set(previous.flatMap(entry=>entry.meaning?.flatMap(unit=>unit.sources)??[entry.source]));
+      const scope = envelope.context.currentProjectId ? 'project' : 'global';
       if (!view.sources.some(ref=>protocol.sources.includes(ref)&&!priorSources.has(ref))) {
+        // At handoff only, keep a sourced reinterpretation for review. The
+        // normal scope, evidence and capacity checks still apply below.
+        if (protocol.reviewOnly && protocol.triggers.includes('sleep') && Array.isArray(proposal.contradictions)) {
+          proposal.contradictions = [...proposal.contradictions, {
+            scope, text, sources:view.sources,
+            rationale:`Tentative ${layer.toUpperCase()} alternative using existing citations. Await new evidence.`
+          }];
+          continue;
+        }
         reject('memory_view_evidence', 'A changed view needs conversation evidence beyond its existing citations.', {layer});
       }
-      const scope = envelope.context.currentProjectId ? 'project' : 'global';
       changes.push({scope,layer,text,sources:view.sources,rationale:'Complete current view',operation:'EXPAND',
         meaning:[{id:'current-view',kind:view.kind,text,sources:view.sources,replaces:null}]});
     }
