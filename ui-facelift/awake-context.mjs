@@ -1,6 +1,6 @@
 import { projectSkills } from "./project-skills.mjs";
-import { createDriveClient } from "./memory.mjs";
-import { createJournal } from './recent-journal.mjs';
+import { createDriveClient } from "./memory.mjs?v=recovery-1";
+import { createJournal } from './recent-journal.mjs?v=recovery-1';
 import { currentPackage,initialMind,validateMind,nextMind,mindContents,evolveOrientation } from './living-mind.mjs';
 import { changeFields, validateOperation, evolve, validateSnapshot, validateReview, scopeAllowed, fingerprint, validateCheckpoint,validStateReceipt } from './memory-bridge.mjs';
 

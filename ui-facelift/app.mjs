@@ -7,12 +7,12 @@ import { consultUncleChatt, setupUncleChatt, uncleChattBinding } from "./uncle-c
 import { setupGlasses } from "./glasses.mjs";
 import { rememberSearchBinding, setupMindPalace } from "./mind-palace.mjs?v=cabinets-1";
 import { projectSkills } from "./project-skills.mjs";
-import { authorize, createMemoryStore, validateConfig } from "./memory.mjs";
-import { createConversationSession, ConversationTransportError, ConversationValidationError } from "./conversation.mjs?v=maintenance-2567c68";
-import { availableSupport, createJournal, dispositionFor, makeJournalEvent, visualReceipt } from "./recent-journal.mjs";
-import { setupSleepPanel } from "./sleep-panel.mjs?v=maintenance-2567c68";
-import { createSleepStore } from "./sleep.mjs?v=maintenance-2567c68";
-import { createAwakeSteward, createContextSource, journalReceipt } from "./awake-context.mjs?v=maintenance-2567c68";
+import { authorize, createMemoryStore, validateConfig } from "./memory.mjs?v=recovery-1";
+import { createConversationSession, ConversationTransportError, ConversationValidationError } from "./conversation.mjs?v=recovery-1";
+import { availableSupport, createJournal, dispositionFor, makeJournalEvent, visualReceipt } from "./recent-journal.mjs?v=recovery-1";
+import { setupSleepPanel } from "./sleep-panel.mjs?v=recovery-1";
+import { createSleepStore } from "./sleep.mjs?v=recovery-1";
+import { createAwakeSteward, createContextSource, journalReceipt } from "./awake-context.mjs?v=recovery-1";
 import { checkpointEligible } from './memory-bridge.mjs';
 
 const byId = id => document.getElementById(id);
@@ -143,11 +143,11 @@ async function setupChat(folderId) {
       theaterKeys.set(provider, key);
     },
     async inventory(route) {
-      const providers = await import('./providers.mjs?v=maintenance-2567c68');
+      const providers = await import('./providers.mjs?v=recovery-1');
       return route.provider === 'ollama' ? providers.listLocalModels(route.endpoint) : providers.listHostedModels(route.provider, theaterKey(route.provider));
     },
     async call(request) {
-      const providers = await import('./providers.mjs?v=maintenance-2567c68');
+      const providers = await import('./providers.mjs?v=recovery-1');
       return providers.createStructuredTransport({ keyFor: theaterKey })(request);
     }
   } });
@@ -166,7 +166,7 @@ async function setupChat(folderId) {
     canConsult: () => Boolean(!localDevelopment && session && theaterKey("openai")),
     async consult(brief) {
       const owner = session, projectId = steward.activeProjectId, authorizedToken = token;
-      const { createStructuredTransport } = await import("./providers.mjs?v=maintenance-2567c68");
+      const { createStructuredTransport } = await import("./providers.mjs?v=recovery-1");
       const key = theaterKey("openai");
       let receipt;
       try {
@@ -259,7 +259,7 @@ async function setupChat(folderId) {
     dev = await configuration.json();
   } else {
     const [providers, credentials] = await Promise.all([
-      import("./providers.mjs?v=maintenance-2567c68"), import("./browser-credentials.mjs")
+      import("./providers.mjs?v=recovery-1"), import("./browser-credentials.mjs")
     ]);
     direct = providers;
     loadOpenAIKey = credentials.loadOpenAIKey;
@@ -731,7 +731,7 @@ async function setupChat(folderId) {
   async function endConversation(){
     try{
     if(pending)await savePending();
-    if(session.memoryStatus.review.unreviewedSources||session.recentTurnCount){providerCalls=[];selection=await prepareSelection();}
+    if(!session.idlePermanent&&(session.memoryStatus.review.unreviewedSources||session.recentTurnCount)){providerCalls=[];selection=await prepareSelection();}
     let result=await session.endSession();
     if(result.needsDecision){
       const choice=await preservationChoice(true,result);
@@ -743,7 +743,10 @@ async function setupChat(folderId) {
       ?result.verified?'Durable handoff completed. Reviewed understanding was saved and read back.':'Durable handoff completed. Previously verified understanding was retained.'
       :result.verified?'Understanding saved and read back; raw temporary conversation was not archived.':'Session ended. Uncommitted temporary understanding was discarded; durable memory is unchanged.';
     return true;
-    }catch(error){throw Object.assign(error,{providerCalls});}
+    }catch(error){
+      if(error.diagnostic==='drive_transport')error.message='Session handoff could not be confirmed. '+error.message;
+      throw Object.assign(error,{providerCalls});
+    }
   }
   for(const mode of ['temporary','durable'])byId('mode-'+mode).addEventListener('click',()=>run('Changing conversation privacy mode…',()=>changeMode(mode),byId('mind-status')));
   byId('mind-sleep').addEventListener('click',()=>run('Ending this conversation safely…',async()=>await endConversation()?'Session handoff completed.':'Sleep cancelled; temporary work retained.',byId('sleep-status')));
@@ -799,8 +802,9 @@ async function setupChat(folderId) {
   byId('mind-check').addEventListener('click',()=>run('Inspecting authoritative current state without writing…',async()=>mindContext(await session.inspect()),byId('mind-status')));
   byId('mind-takeover').addEventListener('click',()=>run('Taking over this scope; other client writes will be rejected…',async()=>{
     if(!confirm('Take over the durable checkout? The latest committed state is retained, but unsaved work in another browser cannot be recovered.'))return 'Takeover cancelled.';
-    await steward.checkoutContext(await steward.assemble([],{source:'session:takeover',role:'user',text:'Explicit durable checkout takeover.'}),{takeover:true,preserveWorking:true});
-    return mindContext(await session.checkout());
+    if(session.memoryStatus.mode!=='durable')return 'Temporary mode does not take ownership.';
+    mindContext(await session.checkout({takeover:true,preserveWorking:true}));
+    return 'Takeover verified. This session now owns the selected room.';
   },byId('mind-status')));
   byId('mind-handoff').addEventListener('click',()=>run('Verifying pending work and releasing current scope…',async()=>{if(pending)await savePending();if(session.memoryStatus.review.unreviewedSources){providerCalls=[];selection=await prepareSelection();}const result=await session.handoff();mindTrace('handoff',result);return 'Verified current state retained. Checkout released for another device.';},byId('mind-status')));
   byId('mind-discard').addEventListener('click',()=>run('Discarding the uncommitted local update only…',async()=>{

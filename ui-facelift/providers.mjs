@@ -1,5 +1,5 @@
-import { parseConversationResponse, parseConversationalReply, parseLibrarySuggestion } from "./conversation.mjs?v=maintenance-2567c68";
-import { awakeInstructions, awakeSchema, semanticAwakeSchema, snapshotAwakeInstructions, snapshotAwakeSchema } from "./awake-context.mjs?v=maintenance-2567c68";
+import { parseConversationResponse, parseConversationalReply, parseLibrarySuggestion } from "./conversation.mjs?v=recovery-1";
+import { awakeInstructions, awakeSchema, semanticAwakeSchema, snapshotAwakeInstructions, snapshotAwakeSchema } from "./awake-context.mjs?v=recovery-1";
 import { maxSleepBytes, parseSleepResponse, sleepInstructions, sleepSchema } from "./sleep-contract.mjs?v=maintenance-2567c68";
 import { promptBudget } from './prompt-budget.mjs';
 import { consolidationSchemaFor, consolidationInstructions } from './recent-plus.mjs';

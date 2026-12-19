@@ -1,4 +1,4 @@
-import { createSleepCycle } from "./sleep.mjs?v=sleep-review-1";
+import { createSleepCycle } from "./sleep.mjs?v=recovery-1";
 
 const byId = id => document.getElementById(id);
 
@@ -144,7 +144,15 @@ export function setupSleepPanel({ store, journal, run, provider, beforeRun=async
 
   async function runCycle(cursor, showCards = true) {
     if (!await beforeRun()) return;
-    const result = await cycle(cursor);
+    let result;
+    try {
+      result = await cycle(cursor);
+    } catch (error) {
+      if (error.diagnostic === 'drive_transport') {
+        error.message = 'Session handoff completed. Sleep reflection is unfinished. ' + error.message;
+      }
+      throw error;
+    }
     evidenceCursor = result.next;
     olderEvidence.hidden = !evidenceCursor;
     const { proposals: saved } = result.run;

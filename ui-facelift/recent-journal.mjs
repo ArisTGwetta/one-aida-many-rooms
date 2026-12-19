@@ -1,4 +1,4 @@
-import { createDriveClient } from "./memory.mjs";
+import { createDriveClient } from "./memory.mjs?v=recovery-1";
 import { validateCheckpoint } from './memory-bridge.mjs';
 
 export const recentTurns = 3;

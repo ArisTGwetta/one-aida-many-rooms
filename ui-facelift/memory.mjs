@@ -81,15 +81,24 @@ export class DriveError extends Error {
 export function createDriveClient(folderId, token, fetchRequest = fetch) {
   if (!isId(folderId)) throw new Error("The development folder ID is invalid.");
 
-  async function request(url, options = {}) {
+  async function request(url, options = {}, retryRead = true) {
     let response;
     try {
       response = await fetchRequest(url, {
         ...options, cache: "no-store", signal: AbortSignal.timeout(15000),
         headers: { ...options.headers, Authorization: `Bearer ${token()}` }
       });
-    } catch {
-      throw new Error("Could not reach Google Drive. Try again.");
+    } catch (error) {
+      const read = (options.method ?? "GET") === "GET";
+      const timeout = error?.name === "TimeoutError";
+      if (read && retryRead && (timeout || error?.name === "TypeError")) {
+        return request(url, options, false);
+      }
+      const operation = read ? "read" : "write";
+      throw Object.assign(new Error(
+        `Could not reach Google Drive. The ${operation} ${timeout ? "timed out" : "failed"}. ` +
+        (read ? "Check your connection and retry." : "The write is unconfirmed. Keep this tab open and verify before retrying.")
+      ), {diagnostic: "drive_transport"});
     }
     if (!response.ok) throw new DriveError(response.status);
     try {

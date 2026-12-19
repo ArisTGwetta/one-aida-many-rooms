@@ -1,4 +1,4 @@
-import { createDriveClient } from "./memory.mjs";
+import { createDriveClient } from "./memory.mjs?v=recovery-1";
 import { categories, maxSleepBytes, parseSleepResponse, sleepLimit, sourceEvidence } from "./sleep-contract.mjs?v=sleep-review-1";
 
 const marker = "sleep-v1";

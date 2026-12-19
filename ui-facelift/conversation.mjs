@@ -1,9 +1,9 @@
-import { validateAwake } from "./awake-context.mjs?v=maintenance-2567c68";
+import { validateAwake } from "./awake-context.mjs?v=recovery-1";
 import { incidentalConsultation } from './memory-bridge.mjs';
 import {aidaIdentity,restingAffect,scopeId,nextMind,emptyMind,currentPackage} from './living-mind.mjs';
 import { projectPrompt } from './prompt-budget.mjs';
 import { validateConsolidation } from './recent-plus.mjs';
-import { maxOutsideCommentsPerTurn, validOutsideComment } from './recent-journal.mjs';
+import { maxOutsideCommentsPerTurn, validOutsideComment } from './recent-journal.mjs?v=recovery-1';
 
 export const conversationVersion = "0.2";
 export class ConversationTransportError extends Error {}
@@ -357,6 +357,12 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
       const acquired=await steward.checkoutContext(await steward.assemble([],{source:'session:durable-mode',role:'user',text:'Explicitly begin durable conversation.'}),{preserveWorking:true});
       const verified=preservation.receipt;clearTemporary('temporary_to_durable');memoryMode='durable';selectContext(steward.workingContext(acquired,{canonical:true}));return{...status(),verified};
     },
+    // Recovered history alone gives this tab no new evidence to commit.
+    get idlePermanent(){
+      return completeViews && memoryMode==='durable' && !sessionResults.length &&
+        !pendingReviewCommit && !pendingAttempt && !pendingWork.length && !pendingEvidence.length &&
+        ![...pendingByScope.values()].some(items=>items.length);
+    },
     async endSession(choice,decisionId){
       if(inFlight)throw Error('Wait for the active turn.');
       if(choice!==undefined&&!['understanding','discard'].includes(choice))throw Error('Choose a valid Sleep disposition.');
@@ -402,7 +408,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
           if(sleepDecision?.saveStarted)throw Error('Finish verifying the authorized Sleep save before discarding.');
           pendingEvidence=[];pendingByScope.clear();pendingWork.length=0;pendingAttempt=undefined;
         }
-      }else{
+      }else if(!this.idlePermanent){
         await this.review('sleep');
         verified=await this.commitReview();
       }
