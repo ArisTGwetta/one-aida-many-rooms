@@ -245,7 +245,7 @@ export function createContextSource(folderId, token, fetchRequest = fetch) {
   const source = {
     get revision() { return revision; },
     load,
-    async checkout(projectId,sessionId,{takeover=false,release=false}={}) {
+    async checkout(projectId,sessionId,{takeover=false,release=false,confirmTakeover}={}) {
       if(projectId!==null&&!stableId(projectId))throw Error('Invalid Living Mind scope.');
       if(typeof sessionId!=='string'||!sessionId||sessionId.length>64)throw Error('Invalid checkout session.');
       const base=await load();
@@ -256,7 +256,17 @@ export function createContextSource(folderId, token, fetchRequest = fetch) {
       const original=loaded.get(name),current=await drive.readVersioned(original.id);
       continuity(current.record);
       const mind=structuredClone(current.record.livingMind??initialMind(continuity(current.record),projectId));
-      if(mind.checkout&&mind.checkout.sessionId!==sessionId&&!takeover)throw Object.assign(Error('Another active or interrupted session owns this scope. Inspect or explicitly take over before continuing.'),{diagnostic:'mind_checkout_conflict',scopeId:mind.scopeId});
+      if(mind.checkout && mind.checkout.sessionId!==sessionId && !takeover){
+        if(release || typeof confirmTakeover!=='function'){
+          throw Object.assign(Error('Another active or interrupted session owns this scope. Inspect or explicitly take over before continuing.'),{diagnostic:'mind_checkout_conflict',scopeId:mind.scopeId});
+        }
+        // Consent applies only to the version read above. The existing If-Match
+        // rejects a renewal or change of owner while the prompt is on screen.
+        const expired=Date.parse(mind.checkout.expiresAt)<=Date.now();
+        if(confirmTakeover({scopeId:mind.scopeId,expired})!==true){
+          throw Object.assign(Error('Message not sent. Draft kept. Finish the other session or try Send again.'),{diagnostic:'takeover_cancelled'});
+        }
+      }
       if(release&&!mind.checkout)return {status:'released',scopeId:mind.scopeId};
       if(release&&mind.checkout?.sessionId!==sessionId)throw Error('Only this session can release its checkout.');
       const expiresAt=new Date(Date.now()+20*60*1000).toISOString();

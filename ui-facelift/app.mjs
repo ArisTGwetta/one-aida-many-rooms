@@ -8,11 +8,11 @@ import { setupGlasses } from "./glasses.mjs";
 import { rememberSearchBinding, setupMindPalace } from "./mind-palace.mjs?v=cabinets-1";
 import { projectSkills } from "./project-skills.mjs";
 import { authorize, createMemoryStore, validateConfig } from "./memory.mjs?v=recovery-1";
-import { createConversationSession, ConversationTransportError, ConversationValidationError } from "./conversation.mjs?v=recovery-1";
+import { createConversationSession, ConversationTransportError, ConversationValidationError } from "./conversation.mjs?v=send-recovery-1";
 import { availableSupport, createJournal, dispositionFor, makeJournalEvent, visualReceipt } from "./recent-journal.mjs?v=recovery-1";
 import { setupSleepPanel } from "./sleep-panel.mjs?v=recovery-1";
 import { createSleepStore } from "./sleep.mjs?v=recovery-1";
-import { createAwakeSteward, createContextSource, journalReceipt } from "./awake-context.mjs?v=recovery-1";
+import { createAwakeSteward, createContextSource, journalReceipt } from "./awake-context.mjs?v=send-recovery-1";
 import { checkpointEligible } from './memory-bridge.mjs';
 
 const byId = id => document.getElementById(id);
@@ -143,11 +143,11 @@ async function setupChat(folderId) {
       theaterKeys.set(provider, key);
     },
     async inventory(route) {
-      const providers = await import('./providers.mjs?v=recovery-1');
+      const providers = await import('./providers.mjs?v=send-recovery-1');
       return route.provider === 'ollama' ? providers.listLocalModels(route.endpoint) : providers.listHostedModels(route.provider, theaterKey(route.provider));
     },
     async call(request) {
-      const providers = await import('./providers.mjs?v=recovery-1');
+      const providers = await import('./providers.mjs?v=send-recovery-1');
       return providers.createStructuredTransport({ keyFor: theaterKey })(request);
     }
   } });
@@ -166,7 +166,7 @@ async function setupChat(folderId) {
     canConsult: () => Boolean(!localDevelopment && session && theaterKey("openai")),
     async consult(brief) {
       const owner = session, projectId = steward.activeProjectId, authorizedToken = token;
-      const { createStructuredTransport } = await import("./providers.mjs?v=recovery-1");
+      const { createStructuredTransport } = await import("./providers.mjs?v=send-recovery-1");
       const key = theaterKey("openai");
       let receipt;
       try {
@@ -259,7 +259,7 @@ async function setupChat(folderId) {
     dev = await configuration.json();
   } else {
     const [providers, credentials] = await Promise.all([
-      import("./providers.mjs?v=recovery-1"), import("./browser-credentials.mjs")
+      import("./providers.mjs?v=send-recovery-1"), import("./browser-credentials.mjs")
     ]);
     direct = providers;
     loadOpenAIKey = credentials.loadOpenAIKey;
@@ -847,7 +847,12 @@ async function setupChat(folderId) {
       try {
         const handoff = consultation?.owner === session ? consultation : undefined;
         result = await session.send(submitted, { keepInContext: chosenDisposition !== "excluded", libraryEvidence, visual,
-          memoryDisposition: chosenDisposition, consultation: handoff });
+          memoryDisposition: chosenDisposition, consultation: handoff,
+          confirmTakeover:({scopeId,expired})=>{
+            const room=scopeId==='everyday'?'Everyday Aida':scopeId;
+            const state=expired?'The previous session’s lock expired.':'Another session may still be active.';
+            return confirm(`${room}: ${state} Take over and send this message? The other session will lose write access. Its unsaved changes cannot be recovered here. Cancel to keep your draft.`);
+          } });
         if (result.envelope.consultationEvidence && chosenDisposition !== "excluded") consultation = undefined;
       } catch (error) {
         if (visual?.image) error.message = "Aida could not inspect the current image. " + error.message;

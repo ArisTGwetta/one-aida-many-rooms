@@ -1,4 +1,4 @@
-import { validateAwake } from "./awake-context.mjs?v=recovery-1";
+import { validateAwake } from "./awake-context.mjs?v=send-recovery-1";
 import { incidentalConsultation } from './memory-bridge.mjs';
 import {aidaIdentity,restingAffect,scopeId,nextMind,emptyMind,currentPackage} from './living-mind.mjs';
 import { projectPrompt } from './prompt-budget.mjs';
@@ -447,7 +447,7 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
         inFlight = false;
       }
     },
-    async send(message, { keepInContext = true, libraryEvidence, visual, memoryDisposition = 'auto', consultation } = {}) {
+    async send(message, { keepInContext = true, libraryEvidence, visual, memoryDisposition = 'auto', consultation, confirmTakeover } = {}) {
       if (!text(message, 4000)) throw new Error("Enter a message between 1 and 4,000 characters.");
       if (inFlight) throw new Error("A conversation turn is already in progress.");
       if(sleepDecision?.saveStarted)throw Error('Finish verifying the authorized Sleep save before continuing.');
@@ -471,7 +471,13 @@ export function createConversationSession({ memoryStore, provider, recoveredTurn
         const memory = memoryRead.value;
         const [saved, canonical] = memory.values;
         let context = contextRead.value;
-        if(context&&steward.checkoutContext){context=await steward.checkoutContext(context,{readOnly:memoryMode==='temporary',reuseMs});selectContext(context);}
+        if(context&&steward.checkoutContext){
+          context=await steward.checkoutContext(context,{
+            readOnly:memoryMode==='temporary',reuseMs,
+            confirmTakeover:this.idlePermanent ? confirmTakeover : undefined
+          });
+          selectContext(context);
+        }
         if(context)context.memoryMode=memoryMode;
         const consultationEvidence = context && keepInContext && !visual && !context.lookupProject && !context.projectEvidenceRead &&
           consultation && consultation.projectId === context.currentProjectId
