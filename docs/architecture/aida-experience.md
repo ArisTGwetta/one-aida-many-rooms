@@ -5,6 +5,15 @@ Francisco opens Aida on his phone, resumes a creative project, uses a skill, vis
 
 ![Overview of the day](aida-experience.svg)
 
+## Presentation across Awake · steps 01–06
+
+The Home interface can host project work without transferring it into Everyday memory. Keep four responsibilities separate.
+
+- Scoped affect belongs to the active mind. Expression selects an appropriate cue. A face or voice renders that cue. The present pilot illustrates phase only.
+- The shared worktable displays approved previews. A skill can return a useful result, a distinct display projection and a scoped receipt. Display alone neither exports nor persists the preview.
+- Frequent tools are shortcuts to the same permission checks. A shortcut never confers authority.
+- The host clears work on scope changes, permission revocation, discard and Sleep. Reject late responses even after a return to the same room. Saving, editing or transferring an artifact is a separate authorized action.
+
 ## 1 · Wake and arrive Home
 
 ~~~mermaid

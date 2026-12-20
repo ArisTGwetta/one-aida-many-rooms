@@ -331,3 +331,7 @@ From 40fddb9, 238/238 offline baseline. See [module register](../../companion/MO
 ### Target revision 4 · Initiative and continuity
 
 Recorded Francisco’s long-term aspiration in the living target and a first M10/M8/M9 expression proposal demonstration. Future independent consultation remains a design question. No change to authority or runtime.
+
+### December 20 · M9 shared worktable experiment
+
+Presentation spans Awake steps 01–06. Isolated text-only preview with simulated Snail output, no application wiring. Three focused checks passed, including stale callbacks after scope change. Full offline suite 242 passed, 2 TODO (M4 and M8). Host integration, actual permission events, live browser and phone still open. See companion/MODULES.md.

@@ -45,3 +45,7 @@ Use docs/architecture/aida-experience.md as the integrated scenario. M1/M6/M7 ow
 ## Extension changes
 
 Use docs/architecture/extension-design.md for the proposed registration contract and step-to-module map. Log flow steps, module owners, affected consumers, inputs, outputs, authority, tests and rollback for each addition. The earlier registry discovery probe is separate from the pilot. Run node --test companion/discovery.test.mjs with AIDA_STRICT_TARGETS=1 to expose the missing-binding gap. When adopting an adapter, exercise its actual callable menu instead of weakening the assertion.
+
+## M9 · Presentation across steps 01–06
+
+See docs/architecture/aida-experience.md. M1 owns session and audience, M8 the authorized result, M9 the preview. Host must clear on revocation, exit or Sleep. companion/worktable.mjs is a detached text-only experiment with a per-session callback. It trusts the host to bind the right authorized task. No live wiring. Affect, expression selection, voice, shortcuts and editing are separate open contracts.
