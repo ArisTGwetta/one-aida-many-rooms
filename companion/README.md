@@ -38,3 +38,8 @@ The first local JSON-only design repeated an earlier answer and produced Null. I
 ## Foundation 001 · isolated community rehearsal
 
 From the repository root run node companion/build-community.mjs PATH_TO_NEW_HTML then open that file offline. With AIDA_PLAYWRIGHT configured as above, run node companion/verify-community.cjs PATH_TO_NEW_HTML. This uses fictional rooms and lookups. No production server routes, model or Drive. Room activity resets on refresh. It is a routing exercise, never an access control boundary.
+
+## Foundation 002 · mobile Room keys
+Run node companion/build-mobile.mjs NEW_HTML_PATH from the root. With AIDA_PLAYWRIGHT set as above, run node companion/verify-mobile.cjs NEW_HTML_PATH. Use only fictional numeric beacons. The offline HTML includes selected owned browser functions, no real catalog, Drive identifiers, API credentials or live transports. Requires browser support for script modules, IndexedDB, crypto and gzip decompression. Local file handling varies on phones. Test under an approved HTTPS origin before mobile acceptance.
+
+The browser uses new mobile-test-aida and mobile-test-felicity namespaces. The switch is a demonstration, not a login. A tab reload restores local records. Sleep here only closes the pilot session. The independent Node test in mobile-scope.test.mjs exercises the earlier Sleep proposal engine with synthetic journal, provider and partitioned in-memory queues.

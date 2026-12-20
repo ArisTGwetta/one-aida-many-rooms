@@ -55,3 +55,17 @@ See docs/architecture/aida-experience.md. M1 owns session and audience, M8 the a
 One Aida across her rooms, within a community of distinct identities. Each person owns her support context, including future separate Librarian and Socrates histories and permissions. Sharing implementation never implies sharing records. Separate advisors remain unimplemented.
 
 Steps 02–05, M1/M8/M9. community.mjs and community.template.html isolate settings and counts by person and room object in one page. Only registered, permitted bindings appear. discovery.test.mjs now exercises the pilot hub, superseding the historical M8 TODO above. Earlier app registry remains unchanged. No general authorization boundary or durable identity keys yet. Before real use test authenticated identity, scoped persistence, actual presentation adapters and host permission revocation.
+
+## Mobile-first acceptance · Foundation 002
+
+Mark a skill phone-ready only after actual device verification. For steps 01–07 test phone access with Sparks unavailable, including authorization, expiry, failure and recovery. Keep private outputs out of model inputs unless separately authorized. Do not advertise local paths as remotely openable documents.
+
+| Capability | Browser work | Dependency for real use |
+|---|---|---|
+| Snail Mini | Decode gzip and search title, alias or path | Authorized current catalog accessible from phone. A recorded location does not prove file access. |
+| Uncle Chatt | Prepare editable question without history by default | Sending needs an approved transport and explicit consent. |
+| Glasses | Local image preparation | PDF assets, phone memory limits and authorized model analysis require separate checks. |
+| Sleep | Handoff while Awake | Later work needs separately scoped evidence and destination storage on Sparks. Never mix legacy aida/diary labels in a shared queue. |
+| Home continuity | Private rehearsal stores per identity | Authenticated identity binding and shared storage still open. |
+
+Verify exchanged secrets in both directions. Inspect actual supplied evidence, SHORT, LONG, stored runs, proposals, room changes, temporary discard, caches, and recovered context. Keep real secrets out of tests. Physical device, shared authority, scheduled runs, proposal adoption and advisor isolation remain open.

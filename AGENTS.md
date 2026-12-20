@@ -51,3 +51,6 @@ Update the ledger, commit useful work and push when authorized. Report canonical
 
 ## Companion changes
 Before companion work read docs/architecture/aida-target.md and companion/MODULES.md. Identify affected boundaries and consumers. Keep accepted regression cases, run the module checks including strict targets, and record open gaps separately from passing tests. Update the register and ledger when a contract or its evidence changes.
+
+## Mobile-first companion
+For every skill record where it runs, how a phone reaches it, and behavior when Sparks is offline. Test touch interaction first. A desktop path, loopback service or narrow desktop window alone never establishes phone access. Before accepting shared continuity, exercise independent people with identical room names, including Sleep queue, retrieval, disposal and fresh Wake. No new deployment authority implied.

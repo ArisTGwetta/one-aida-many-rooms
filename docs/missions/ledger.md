@@ -339,3 +339,7 @@ Presentation spans Awake steps 01–06. Isolated text-only preview with simulate
 ### Foundation 001 · community rehearsal
 
 From 4133117. Detached offline HTML, versioned skill lookup, room-scoped settings, face selector and worktable. Full Node suite 245 passed, M4 TODO remains. Chrome 390px verified switching during lookup, scoped disable, face change and distinct activity counts. M8 binding check passes on new hub only. No real tools, model, persistence or advisors. Next enforce SHORT before LONG and test durable scoped recovery. Rollback by closing the standalone rehearsal. Existing app unchanged.
+
+### Foundation 002 · mobile-first and two-person Sleep isolation
+
+From fdcc6f8. Chrome 360px touch emulation passed local Sleep, switch, reload, both beacons, Snail Mini compressed sample catalogs, Glasses PNG preparation and Uncle Chatt draft without history. Ten existing skill checks passed with fixtures including mock transport. Real pilot Mind, separate test IndexedDB namespaces. Earlier createSleepCycle tested separately with synthetic provider, journal and owner/room partitioned in-memory proposal store. Checked cross-owner and cross-room lookup rejection and replay. No actual phone, hosted send, Drive, scheduled worker or live acceptance. Full offline suite 246 passed, M4 TODO. See companion/MODULES.md for mobile dependencies. Existing launcher change excluded.

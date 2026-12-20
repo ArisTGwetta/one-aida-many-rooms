@@ -9,7 +9,7 @@ export function authorizeWrite(current,next,prior){
   return true;
 }
 export function localStore(namespace){
-  check(["rehearsal","personal"].includes(namespace));
+  check(["rehearsal","personal","mobile-test-aida","mobile-test-felicity"].includes(namespace));
   const db=new Promise((resolve,reject)=>{
     const req=indexedDB.open("aida-companion-"+namespace+"-1",1);
     req.onupgradeneeded=()=>req.result.createObjectStore("rooms");
