@@ -319,3 +319,7 @@ Added the San Gabriel example, proposed bounded context and skill discovery test
 ### December 20 · Module register and executable gaps
 
 From 40fddb9, 238/238 offline baseline. See [module register](../../companion/MODULES.md). Added M3 synthetic sword storage/reopen and M4 unsupported LONG reproduction. Full offline run 239 pass, one TODO. Strict module run one pass and one failure as expected. The number can bypass SHORT. Keep this gap open until independently enforced and retain the old retrieval test. Next separate M3/M4 proposals and check M2, M5, M6 and M7 compatibility. No runtime changes, provider calls or live acceptance.
+
+### Target revision 3 · A day with Aida
+
+[Experience flow](../architecture/aida-experience.md) records the proposed Wake, work, handoff and asynchronous reflection journey. Activity-only Temporary receipt remains an opt-in proposal. Default discard stays traceless. Five integrated acceptance steps are specified, not executed. Documentation only.

@@ -37,3 +37,7 @@ try { node --test companion/modules.test.mjs } finally { Remove-Item Env:AIDA_ST
 ~~~
 
 The ordinary suite flags the M4 gap as TODO. Strict mode must fail until the unsupported claim is blocked. Once fixed, remove the TODO and keep the assertion permanently. Verify with a deliberately broken provider as well as valid SHORT-only and SHORT-to-LONG updates. No test here proves a model understands the story.
+
+## Cross-module acceptance · Wake to next Wake
+
+Use docs/architecture/aida-experience.md as the integrated scenario. M1/M6/M7 own authorized startup, M2–M5 own the active review, M8 supplies scoped results, M1/M5/M6 govern handoff, M9 shows verified status and M10 revisits only eligible evidence. Test both project switching and Temporary disposal through the entire path. Open, no integrated pass claimed.
