@@ -295,3 +295,15 @@ Source `936a6a91afae52db92f44c6d8885019f4172f598` and Pages `c47c966572f2822569a
 ## 2026-12-15 · iPhone Home Screen icon
 
 Source f53f8ece810d15b277348d655d7d5ab39513d7ff and Pages 5019cb59f206cd75670d5beb940977c8de5f4821 add a 180px PNG to the homepage, Current and Candidate. Existing ICO links and app versions are unchanged.
+
+## 2026-12-19 · Aida companion on Sparks, local pilot
+
+Resume with companion/README.md and companion/CONTRACT.md. From aida-v1 use git log -1 -- companion to locate the source milestone based on f42d15f. This is a replacement core under evaluation. It has an isolated local namespace and no connection to production memory. The published v1 contract and slots are unchanged. No source push, Pages deployment, paid inference, real Drive access or scheduled job for this pilot.
+
+Francisco wants a friend and muse who can reason with him, disagree and bring in help on purpose. The pilot preserves eligible completed Permanent exchanges independently of what SHORT or LONG learned. A failed review keeps the evidence pending. The current prompt includes the latest four exchanges and up to three earlier matches as bounded excerpts. Each exchange triggers an attempted SHORT and LONG review together. This cadence is a pilot decision. Projects inherit authorized Everyday views. Guest suppresses owner and project context. Temporary can inherit views. Exit offers explicit transfers or discard. Guest is not an access lock. Ask for help is manual.
+
+Verification on Sparks using invented data only
+
+- 238/238 node tests passed, including 17 companion checks. Simulated cases include the unlearned number and correction, missing LONG and later recovery, full long evidence on retry, Temporary transfer choices and discard, Guest isolation, project continuity, stale writers, readback loss and a fake Drive service.
+- Chrome rehearsal at 390 and 1280 pixels. Real local Qwen 2.5 3B in Chrome recovered the library beacon after four unrelated turns and reload. Checked original evidence, Sleep and Wake, then a different Temporary marker and its absence from the recovered conversation and journal after discard. Qwen sometimes answered 7 + 5 with 22. One run mixed a Permanent detail into Temporary. Treat its answers as fallible and test future providers independently.
+- Next, prove recovery from a fresh development chat, then test longer conversations and corrections across full browser restarts, interruption during generation, and shared-device protections. Phone access, shared persistence, overnight work, tools and human acceptance remain open. The desktop service stays on loopback.

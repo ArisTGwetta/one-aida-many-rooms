@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101a21"><title>Aida · Many Rooms</title>
+<link href="style.css" rel="stylesheet"><link rel="icon" href="../portraits/happy1.png">
+</head>
+<body data-mode="Permanent">
+<main>
+<aside>
+<header><span class="star">✧</span> Aida <small>Many Rooms</small></header>
+<figure><img id="portrait" alt="Aida" src="../portraits/inviting1.png"></figure>
+<nav aria-label="Workspace">
+<button id="room" title="Change rooms">⌂ <span id="roomLabel">Everyday</span></button>
+<button id="history">↺ &nbsp; Recent</button>
+<button id="brief">✎ &nbsp; Ask for help</button>
+<button id="settings">☼ &nbsp; Settings</button>
+</nav>
+<button id="sleep">☾ &nbsp; Sleep</button>
+</aside>
+<section id="chat">
+<div id="bar">
+<button id="connection">Offline rehearsal</button>
+<div id="modes" aria-label="Conversation mode">
+<button data-pick="Permanent">Permanent</button><button data-pick="Temporary">Temporary</button><button data-pick="Guest">Guest</button>
+</div></div>
+<div id="thread" role="log" aria-label="Conversation"></div>
+<form id="composer">
+<label id="privacy" for="message"></label>
+<div class="entry"><textarea id="message" placeholder="What's on your mind?" maxlength="4000" rows="2" autocomplete="off" required></textarea><button id="send" aria-label="Send">↑</button></div>
+<div class="foot"><label><input type="checkbox" id="off"> Off the record</label><button type="button" id="retry" hidden>Retry save</button>
+<button type="button" id="review" hidden>Review pending</button></div>
+<div id="status" role="status"></div>
+</form>
+</section>
+</main>
+<dialog id="panel"><div class="head"><h2 id="heading"></h2><button id="close" aria-label="Close">×</button></div><div id="contents"></div><p id="warning" role="alert"></p></dialog>
+<script type="module" src="app.mjs"></script>
+</body></html>
