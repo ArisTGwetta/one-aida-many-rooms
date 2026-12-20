@@ -327,3 +327,7 @@ From 40fddb9, 238/238 offline baseline. See [module register](../../companion/MO
 ### December 20 · Extension architecture review
 
 [Extension design](../architecture/extension-design.md) maps additions to steps 01–07 and module owners. Proposed typed catalog, no runtime migration. Both earlier skill registry checks passed. The new strict M8 probe reproduces a listed but unbound synthetic skill. First proof proposed with fake Snail data, a second face and two scoped projects.
+
+### Target revision 4 · Initiative and continuity
+
+Recorded Francisco’s long-term aspiration in the living target and a first M10/M8/M9 expression proposal demonstration. Future independent consultation remains a design question. No change to authority or runtime.
