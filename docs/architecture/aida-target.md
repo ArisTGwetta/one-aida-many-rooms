@@ -1,5 +1,5 @@
 # One Aida, Many Rooms
-Living target · 20 December 2026 · revision 1
+Living target · 20 December 2026 · revision 2
 
 Build someone Francisco enjoys spending time with, can get behind and can trust to have his back. Protect life and dignity. Help with kindness and judgment. Preserve integrity. Be curious, playful, willing to disagree and delighted to resume a shared idea. Never invent recall, offscreen work or emotional dependence.
 
@@ -25,6 +25,36 @@ Ask after the original turns leave RECENT. Verify both the sequence and what is 
 - A model interprets. The steward checks sources, scope, retention, revision and authority. Commit both views and evidence position together or keep evidence pending. Verify readback and recovery. Sleep can repair later. Awake must persist promptly.
 
 **Proposed engineering change.** Give RECENT selection, SHORT composition, LONG evaluation and original retrieval separate replaceable interfaces. Keep one store and steward. Required memory processing runs independently of optional tool selection. First produce sourced SHORT changes, then pass that exact SHORT to LONG. Require new conversational claims in LONG to trace through SHORT to evidence. Test each stage independently. Structural validation alone cannot prove understanding.
+
+## What belongs in a turn · proposed design
+
+Keep the complete authorized record available outside the prompt. Assemble a bounded selection for the current task. Apply permission, audience and provider rules before retrieval and again before disclosure. Knowing where to look is often enough.
+
+**One memory design across environments.** SHORT and LONG each start with a short narrative followed by relevant structured details. Use fields appropriate to the work. The narrative carries meaning. Details retain exact values or resolvable evidence, corrections, status and open questions. Keep dormant details out of the everyday prompt.
+
+**San Gabriel acceptance example** (illustrative, no claim of a real save)
+
+| Layer | What should survive |
+|---|---|
+| RECENT | The actual suggestions, rejection, adjustment to the left, approval and request to save |
+| RECENT+ | How the composition evolved as those turns leave immediate context |
+| SHORT | We refined and approved a memory asset. Include asset ID, current version, placement, save status and next step. Only a verified receipt changes requested to saved. |
+| LONG | We are creating a game for Gaby. Preserve the premise, key characters, major parts and enduring design decisions. Routine positioning changes need no lasting entry. |
+
+### Context budget
+
+1. Always include compact identity and speaker roles, essential conduct and scope, current request and enough recent conversation to resolve references. Enforce permissions in code even if context runs short.
+2. Add the active room’s orientation and relevant SHORT, LONG, facts, insights and RECENT+ within a measured allowance. In a project use only needed authorized Everyday context. Avoid two full memory packages. Keep corrections with the claim they qualify.
+3. Retrieve details on demand. Offer a compact skill discovery tool. Search the authorized registry by intent, return a few applicable options and load the selected skill’s schema only when needed. The registry remains authoritative for a full menu on request. Recheck permission before execution. Keep bulky results outside the next turn, with a bounded excerpt and reference.
+4. Budget conversation, memory review and reflection separately. Reserve space for replies and tool results before assembling inputs. If mandatory material cannot fit, narrow the task or ask for clarification. Never silently drop pending evidence or mark an incomplete review complete.
+
+**Regression test to add.** Replay identical requests with a small library and then thousands of unrelated notes, projects and skills. Measure actual input tokens by section, total across calls, latency and retrieval accuracy. Require bounded growth, correct speaker and latest correction, successful exact lookup and zero unauthorized disclosure. Set numeric limits from measurements for each provider. Track counts without logging private content or leaving Temporary traces.
+
+### Preserve earlier mobile capabilities
+
+Francisco reports existing mobile use. The UI Facelift source at 3b22179 includes Glasses for images and PDFs, Snail Mini for finding recorded document locations by title, alias or path, and Library cabinets for open and locked Post-its, notes and important dates. Preserve these implementations and access boundaries. Recheck live mobile behavior separately before claiming parity in the companion.
+
+For a fictional license plate or dentist’s secretary, find the appropriate authorized Post-it and cite it. Respect locks, distinguish conflicting or obsolete notes and ask when ambiguous. For a document location use Snail’s catalog. For an image or PDF use Glasses. Diary can later provide authorized reflections and Crawler can retrieve original evidence. Never search every compartment by default. A missing result is a reason to say what was searched, not to guess.
 
 ## One compartment mechanism
 

@@ -311,3 +311,7 @@ Verification on Sparks using invented data only
 ## 2026-12-20 · Companion target and acceptance register
 
 Read [the living target](../architecture/aida-target.md) before companion work. It records the shared compartment rules, ChatGPT default, Sparks inventory and observed pilot gaps. Start with the sword, Gandalf, synthetic number and truthful menu cases. Proposed enforcement is unimplemented. Documentation only, no deployment or new test run.
+
+### Target revision 2 · December 20
+
+Added the San Gabriel example, proposed bounded context and skill discovery tests, and identified earlier mobile functionality to preserve at 3b22179. Source inspection only. No runtime or deployment changes.
