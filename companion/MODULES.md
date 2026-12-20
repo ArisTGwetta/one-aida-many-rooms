@@ -1,0 +1,39 @@
+# Aida module register
+20 December 2026 · first baseline · companion pilot
+
+Read with docs/architecture/aida-target.md. These are responsibility boundaries. Several still share files. A planned boundary gives no assurance of runtime isolation. Never infer mobile parity from pilot tests.
+
+## How to change a module
+
+1. Identify affected IDs, inputs, outputs, consumers and permissions before editing. If a shared type, prompt, storage format or scope rule changes, identify every affected caller and add compatibility, migration and rollback checks first.
+2. Record the decision and a failing example. Preserve accepted cases. When replacing a test, record which successor still proves the old guarantee. A known gap stays visible until fixed.
+3. Run the focused checks, adjacent consumers and full suite. Reopen from storage when behavior depends on persistence. Report simulations, provider observations, device runs and Francisco’s acceptance separately.
+4. Update this register, the target when intent changes, and the ledger with evidence and open gaps. Checkpoint the scoped diff. Never promote on counts alone.
+
+## Ownership and proof
+
+| ID and owner | Contract and consumers | Current location and evidence |
+|---|---|---|
+| M1 Identity and compartments | Role, room and mode determine eligible input, lifetime and exports for every caller. No implicit sharing. | mind.mjs and app.mjs. Guest, Privacy and Rias fixtures. Speaker confusion and live shared-device protection open. |
+| M2 Evidence and retrieval | Eligible originals → scoped RECENT, matches and pending evidence for chat and review. Preserve source order. | mind.mjs context/find. Number fixture proves lookup despite empty SHORT. RECENT+ and bounded relevance open in pilot. |
+| M3 SHORT | Prior SHORT and M2 → current story, exact details and unresolved work for M4 and chat. May evolve without LONG changing. | Shared Review in contracts.ts, provider.mjs and sparks.mjs. Sword fixture proves persistence of supplied summaries. Actual model composition and San Gabriel save-status test open. |
+| M4 LONG | Consider every M3 result before displacement. Require evidence through SHORT for new conversational claims. | Same joint review. Gandalf fixture covers incomplete proposals. Number bypass reproduced, strict check fails. No independent evaluator yet. |
+| M5 Steward | Validate proposals, permissions, sources and revision before advancing both views and cursor. Never confuse coverage with comprehension. | mind.mjs applyReview/commit. Invalid-source and retry fixtures. M4 enforcement open. |
+| M6 Storage | RoomStorage read and conditional write → verified recovery for M5. No inference, scope expansion or silent overwrite. | store.mjs. Recovery and Drive simulations. Concurrent initialization and live multi-device recovery open. |
+| M7 Intelligence and context | Authorized compact input → attributed reply and proposals. No tool execution authority. Replace providers behind Model. | provider.mjs, sparks.mjs, server.mjs. Pilot local observations only for number incident. ChatGPT default target, context budget and provider parity open. |
+| M8 Skills and receipts | Filter catalog by scope and availability. Execute through authorized adapters. Return scoped outcomes to M2. | Pilot registry open. Preserve earlier Glasses, Snail Mini and Library cabinets at 3b22179. Require disabled-tool, locked-note and actual mobile checks before migration. |
+| M9 Presentation | Render approved views. Face receives phase only. Changing expression cannot change memory. | app.mjs and view.mjs. Face replacement fixture. Full phone acceptance open. |
+| M10 Sleep and reflection | Reconcile authorized evidence after Awake. Advisory output returns through M5. No new authority. | mind.mjs handoff only. Independent Crawler, Diary, Librarian, Socrates, Council and Planner remain planned. |
+
+## Verification on Sparks
+
+Run from the canonical root in PowerShell. Tests use synthetic data. The strict command below covers the two new examples only.
+
+~~~powershell
+node --test companion/modules.test.mjs
+node --test
+$env:AIDA_STRICT_TARGETS = "1"
+try { node --test companion/modules.test.mjs } finally { Remove-Item Env:AIDA_STRICT_TARGETS }
+~~~
+
+The ordinary suite flags the M4 gap as TODO. Strict mode must fail until the unsupported claim is blocked. Once fixed, remove the TODO and keep the assertion permanently. Verify with a deliberately broken provider as well as valid SHORT-only and SHORT-to-LONG updates. No test here proves a model understands the story.

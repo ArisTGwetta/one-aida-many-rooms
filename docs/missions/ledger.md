@@ -315,3 +315,7 @@ Read [the living target](../architecture/aida-target.md) before companion work. 
 ### Target revision 2 · December 20
 
 Added the San Gabriel example, proposed bounded context and skill discovery tests, and identified earlier mobile functionality to preserve at 3b22179. Source inspection only. No runtime or deployment changes.
+
+### December 20 · Module register and executable gaps
+
+From 40fddb9, 238/238 offline baseline. See [module register](../../companion/MODULES.md). Added M3 synthetic sword storage/reopen and M4 unsupported LONG reproduction. Full offline run 239 pass, one TODO. Strict module run one pass and one failure as expected. The number can bypass SHORT. Keep this gap open until independently enforced and retain the old retrieval test. Next separate M3/M4 proposals and check M2, M5, M6 and M7 compatibility. No runtime changes, provider calls or live acceptance.

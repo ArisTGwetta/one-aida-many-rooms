@@ -48,3 +48,6 @@ Run `node --test` here and relevant focused checks. The static ES-module app has
 Component tests are not proof of live memory. Primary gates: automatic SHORT persistence, real cold-start recovery and correction; then SHORT→LONG, belief evolution, scope/retention and reconciliation. Distinguish simulated tests, live observations and open gates.
 
 Update the ledger, commit useful work and push when authorized. Report canonical path, branch, source commit, source publication, deployment URL/commit, worktree status and live gaps. Preserve the designated ordinary preview until its replacement passes separately authorized live acceptance.
+
+## Companion changes
+Before companion work read docs/architecture/aida-target.md and companion/MODULES.md. Identify affected boundaries and consumers. Keep accepted regression cases, run the module checks including strict targets, and record open gaps separately from passing tests. Update the register and ledger when a contract or its evidence changes.
