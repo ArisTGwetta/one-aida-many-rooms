@@ -335,3 +335,7 @@ Recorded Francisco’s long-term aspiration in the living target and a first M10
 ### December 20 · M9 shared worktable experiment
 
 Presentation spans Awake steps 01–06. Isolated text-only preview with simulated Snail output, no application wiring. Three focused checks passed, including stale callbacks after scope change. Full offline suite 242 passed, 2 TODO (M4 and M8). Host integration, actual permission events, live browser and phone still open. See companion/MODULES.md.
+
+### Foundation 001 · community rehearsal
+
+From 4133117. Detached offline HTML, versioned skill lookup, room-scoped settings, face selector and worktable. Full Node suite 245 passed, M4 TODO remains. Chrome 390px verified switching during lookup, scoped disable, face change and distinct activity counts. M8 binding check passes on new hub only. No real tools, model, persistence or advisors. Next enforce SHORT before LONG and test durable scoped recovery. Rollback by closing the standalone rehearsal. Existing app unchanged.

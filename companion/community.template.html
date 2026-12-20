@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
+<title>Aida • The shared table</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;max-width:960px;padding:4vw;background:#f6f2e9;color:#193f40;font:17px/1.5 system-ui}
+header,nav,.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}header{justify-content:space-between}
+small,label{font-size:13px;font-weight:650;letter-spacing:.06em}
+h1,h2{font:normal 44px/1.1 Georgia;margin:14px 0}h2{font-size:30px}
+button,input,select{font:inherit;color:inherit;border:1px solid #b9c7bd;padding:10px 14px;border-radius:10px;background:#fffdf8;max-width:100%}
+button,select{cursor:pointer}button[aria-pressed=true],#go{background:#185951;color:white}
+button:disabled{opacity:.5;cursor:default}input[type=checkbox]{accent-color:#185951}
+main{display:grid;grid-template-columns:1fr 1.4fr;gap:16px;margin-top:24px}
+section{border-radius:20px;padding:24px;min-width:0;background:#fffdf9}
+#desk{background:#183f42;color:#f8f0db}#card{white-space:pre-line;overflow-wrap:anywhere;padding:20px;border-radius:8px;background:#ffedbe;color:#183f42}
+#card:first-line{font:bold 23px Georgia}
+#status{min-height:60px}#trail{font-size:15px;border-top:1px solid #668382;padding-top:14px}
+#clear{background:transparent}#face{font-size:46px}footer{color:#486562;font-size:14px;padding-top:18px}
+@media(max-width:700px){main{grid-template-columns:1fr}h1{font-size:35px}section{padding:18px}}
+</style>
+<header><small>ONE AIDA, MANY ROOMS　 /　 001</small><small>OFFLINE REHEARSAL</small></header>
+<h1>The shared table</h1>
+<p>Run a lookup, then switch rooms before the reply arrives. Come back to see which activity stayed with that room.</p>
+<nav id="people" aria-label="Person"></nav>
+<main><section>
+<div class="row"><span id="face" aria-hidden="true"></span><h2 id="name"></h2></div>
+<label>Room　<select id="room"></select></label>
+<p><label>Face　<select id="style"><option>Illustrative</option><option>Initial</option></select></label></p>
+<hr>
+<p><label><input id="enabled" type="checkbox" checked> Connect Snail here</label></p>
+<small>AVAILABLE SKILLS</small>
+<p id="menu"></p>
+<form id="lookup"><label>Find a document<br><input id="query" required maxlength="80"></label><p><button id="go">Find with Snail</button></p></form>
+</section>
+<section id="desk"><small id="scope"></small><h2>Worktable</h2>
+<div id="card" hidden></div><p id="status" role="status"></p>
+<button id="clear">Clear table</button><p id="trail"></p>
+</section></main>
+<footer>Fictional document locations only. Each person has separate rooms and tool settings. A lookup takes two seconds. Refresh to reset. No accounts, files, AI calls or persistent storage.</footer>
+<script>
+/*INCLUDE*/
+const el=id=>document.getElementById(id),table=worktable(el("card"));
+const states=new Map(),buttons=new Map();
+let person,room,state,hub,seq=0;
+function paint(){
+ el("face").textContent=el("style").selectedIndex?person.name[0]:person===people[0]?"😊":"😉";
+}
+function update(){
+ const skill=hub.menu(room)[0];
+ el("menu").textContent=skill?.title??"No connected skills";
+ el("lookup").hidden=!skill;
+ el("trail").textContent="Room activity · "+state.count+" completed lookups. Document contents stay off this activity log.";
+}
+function reset(message){
+ seq++;table.clear();el("go").disabled=false;
+ el("status").textContent=message;
+}
+function connect(){
+ reset("Ready for a lookup.");
+ const entries=new Map();
+ if(state.enabled){
+   const b=lookupBinding(room);
+   entries.set("snail@1",{...b,run:async q=>{
+     await new Promise(resolve=>setTimeout(resolve,2000));
+     return b.run(q);
+   }});
+ } else el("status").textContent="Snail is disconnected in this room.";
+ hub=skillHub([lookup],entries);update();
+}
+function enter(){
+ room=person.rooms[el("room").selectedIndex];
+ if(!states.has(room))states.set(room,{enabled:true,count:0});
+ state=states.get(room);
+ el("enabled").checked=state.enabled;
+ el("scope").textContent=person.name+" / "+room.name;
+ el("query").value=room.item.split(" ")[0];
+ connect();
+}
+function choose(p){
+ person=p;el("name").textContent=p.name;paint();
+ for(const [who,b] of buttons)b.setAttribute("aria-pressed",String(who===p));
+ el("room").replaceChildren(...p.rooms.map(r=>new Option(r.name,r.id)));
+ el("room").selectedIndex=0;enter();
+}
+for(const p of people){
+ const b=document.createElement("button");b.textContent=p.name;b.onclick=()=>choose(p);
+ buttons.set(p,b);el("people").append(b);
+}
+el("room").onchange=enter;el("style").onchange=paint;
+el("enabled").onchange=()=>{state.enabled=el("enabled").checked;connect()};
+el("clear").onclick=()=>reset("Table cleared.");
+el("lookup").onsubmit=async e=>{
+ e.preventDefault();
+ const skill=hub.menu(room)[0];if(!skill)return;
+ reset("Looking up the recorded location…");el("go").disabled=true;
+ const ticket=seq,display=table.open(()=>ticket===seq&&state.enabled);
+ try{
+   const result=await hub.call(skill.key,el("query").value,room);
+   if(ticket!==seq)return;
+   if(result)display(result);
+   state.count++;update();
+   el("status").textContent=result?"Location found. Document unopened.":"No match in this room.";
+ }catch{if(ticket===seq)el("status").textContent="Lookup unavailable. Check the query."}
+ finally{if(ticket===seq)el("go").disabled=false}
+};
+choose(people[0]);
+</script></html>

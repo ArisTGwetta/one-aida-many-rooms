@@ -34,3 +34,7 @@ The first local JSON-only design repeated an earlier answer and produced Null. I
 2. Design the shared Drive record initialization, paging and conflict strategy using synthetic records. Decide how an authenticated phone obtains a reply when Sparks sleeps. Do not expose the desktop server. Keep static Pages and Drive, with scheduled reflection on Sparks, as the preferred low-cost direction. No new hosting, scheduled task, real data, paid call or publishing without appropriate authorization.
 3. Close cross-device acceptance before migrating tools. Add permissioned skills, receipts, locked Post-its, Snail, Glasses, reflection and separately scoped Felicity according to CONTRACT.md. Preserve existing accepted routes. When authorized only CANDIDATE is eligible for publication.
 4. Keep Francisco above the loop. Report evidence, unresolved cases and decisions needed. Never present a fixture test as a live result or a live result as his acceptance.
+
+## Foundation 001 · isolated community rehearsal
+
+From the repository root run node companion/build-community.mjs PATH_TO_NEW_HTML then open that file offline. With AIDA_PLAYWRIGHT configured as above, run node companion/verify-community.cjs PATH_TO_NEW_HTML. This uses fictional rooms and lookups. No production server routes, model or Drive. Room activity resets on refresh. It is a routing exercise, never an access control boundary.

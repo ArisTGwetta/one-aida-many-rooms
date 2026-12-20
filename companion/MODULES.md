@@ -49,3 +49,9 @@ Use docs/architecture/extension-design.md for the proposed registration contract
 ## M9 · Presentation across steps 01–06
 
 See docs/architecture/aida-experience.md. M1 owns session and audience, M8 the authorized result, M9 the preview. Host must clear on revocation, exit or Sleep. companion/worktable.mjs is a detached text-only experiment with a per-session callback. It trusts the host to bind the right authorized task. No live wiring. Affect, expression selection, voice, shortcuts and editing are separate open contracts.
+
+## Foundation 001 · community rehearsal
+
+One Aida across her rooms, within a community of distinct identities. Each person owns her support context, including future separate Librarian and Socrates histories and permissions. Sharing implementation never implies sharing records. Separate advisors remain unimplemented.
+
+Steps 02–05, M1/M8/M9. community.mjs and community.template.html isolate settings and counts by person and room object in one page. Only registered, permitted bindings appear. discovery.test.mjs now exercises the pilot hub, superseding the historical M8 TODO above. Earlier app registry remains unchanged. No general authorization boundary or durable identity keys yet. Before real use test authenticated identity, scoped persistence, actual presentation adapters and host permission revocation.
