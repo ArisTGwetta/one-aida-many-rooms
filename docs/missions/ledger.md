@@ -307,3 +307,7 @@ Verification on Sparks using invented data only
 - 238/238 node tests passed, including 17 companion checks. Simulated cases include the unlearned number and correction, missing LONG and later recovery, full long evidence on retry, Temporary transfer choices and discard, Guest isolation, project continuity, stale writers, readback loss and a fake Drive service.
 - Chrome rehearsal at 390 and 1280 pixels. Real local Qwen 2.5 3B in Chrome recovered the library beacon after four unrelated turns and reload. Checked original evidence, Sleep and Wake, then a different Temporary marker and its absence from the recovered conversation and journal after discard. Qwen sometimes answered 7 + 5 with 22. One run mixed a Permanent detail into Temporary. Treat its answers as fallible and test future providers independently.
 - Next, prove recovery from a fresh development chat, then test longer conversations and corrections across full browser restarts, interruption during generation, and shared-device protections. Phone access, shared persistence, overnight work, tools and human acceptance remain open. The desktop service stays on loopback.
+
+## 2026-12-20 · Companion target and acceptance register
+
+Read [the living target](../architecture/aida-target.md) before companion work. It records the shared compartment rules, ChatGPT default, Sparks inventory and observed pilot gaps. Start with the sword, Gandalf, synthetic number and truthful menu cases. Proposed enforcement is unimplemented. Documentation only, no deployment or new test run.
