@@ -343,3 +343,7 @@ From 4133117. Detached offline HTML, versioned skill lookup, room-scoped setting
 ### Foundation 002 · mobile-first and two-person Sleep isolation
 
 From fdcc6f8. Chrome 360px touch emulation passed local Sleep, switch, reload, both beacons, Snail Mini compressed sample catalogs, Glasses PNG preparation and Uncle Chatt draft without history. Ten existing skill checks passed with fixtures including mock transport. Real pilot Mind, separate test IndexedDB namespaces. Earlier createSleepCycle tested separately with synthetic provider, journal and owner/room partitioned in-memory proposal store. Checked cross-owner and cross-room lookup rejection and replay. No actual phone, hosted send, Drive, scheduled worker or live acceptance. Full offline suite 246 passed, M4 TODO. See companion/MODULES.md for mobile dependencies. Existing launcher change excluded.
+
+### December 20 · Authorized mobile laboratory publication
+
+Source fe837c2. Experiment branch mobile-lab and Pages branch pages-preview-7827a28 published 2bb1b99a00b5b9ef5cbd7cdc71a22c73e803ee20. Only candidate/mobile-lab.html added. [Phone test](https://aristgwetta.github.io/one-aida-many-rooms/candidate/mobile-lab.html?test=1) returned HTTP 200, matching artifact digest and passed the 360px touch Chrome rehearsal. Physical phone pending. Same origin and sibling OAuth config. Offline lab has no network access, credential loading, real Drive or hosted inference. Preserve existing entry points. Update this lab in place. Roll back only the lab file if needed.
