@@ -41,3 +41,7 @@ The ordinary suite flags the M4 gap as TODO. Strict mode must fail until the uns
 ## Cross-module acceptance · Wake to next Wake
 
 Use docs/architecture/aida-experience.md as the integrated scenario. M1/M6/M7 own authorized startup, M2–M5 own the active review, M8 supplies scoped results, M1/M5/M6 govern handoff, M9 shows verified status and M10 revisits only eligible evidence. Test both project switching and Temporary disposal through the entire path. Open, no integrated pass claimed.
+
+## Extension changes
+
+Use docs/architecture/extension-design.md for the proposed registration contract and step-to-module map. Log flow steps, module owners, affected consumers, inputs, outputs, authority, tests and rollback for each addition. The earlier registry discovery probe is separate from the pilot. Run node --test companion/discovery.test.mjs with AIDA_STRICT_TARGETS=1 to expose the missing-binding gap. When adopting an adapter, exercise its actual callable menu instead of weakening the assertion.

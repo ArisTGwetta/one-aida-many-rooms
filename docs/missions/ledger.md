@@ -323,3 +323,7 @@ From 40fddb9, 238/238 offline baseline. See [module register](../../companion/MO
 ### Target revision 3 · A day with Aida
 
 [Experience flow](../architecture/aida-experience.md) records the proposed Wake, work, handoff and asynchronous reflection journey. Activity-only Temporary receipt remains an opt-in proposal. Default discard stays traceless. Five integrated acceptance steps are specified, not executed. Documentation only.
+
+### December 20 · Extension architecture review
+
+[Extension design](../architecture/extension-design.md) maps additions to steps 01–07 and module owners. Proposed typed catalog, no runtime migration. Both earlier skill registry checks passed. The new strict M8 probe reproduces a listed but unbound synthetic skill. First proof proposed with fake Snail data, a second face and two scoped projects.
