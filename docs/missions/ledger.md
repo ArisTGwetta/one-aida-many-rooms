@@ -375,3 +375,4 @@ User screenshot shows Aida Home with two exchanges, corrected SHORT, unchanged L
 
 ### 03D · iPhone 03C pending at upload revision
 Phone reported a browser/network failure during the upload stage. Exact request and persistence unknown. Verify via fresh desktop read before another save. 03D uses separate metadata and Blob media calls, a 15s timeout per request, step reporting and readback before publishing the new revision marker. Interrupted staging files may remain private and unlisted by the app. No cleanup or real Drive access by Cody. Synthetic lost-response retry and 253/253 offline tests passed. Live phone correction open.
+03D source 0d605bb published a9c65fe. Public 360px Chrome local rehearsal passed. Secondary Drive update remains unverified.
