@@ -366,3 +366,6 @@ Original iPhone correction unconfirmed. Desktop Wake still showed original. Old 
 
 ### 03C · pending iPhone correction
 03B iPhone pending error did not distinguish request failure from validation. No cause established. Added safe stage names and structural comparison of JSON records instead of serialized key order, preserving ordered arrays and exact values. Simulated reordered cloud records and full 252 checks passed. Verify latest revision from fresh client before any further save.
+
+### 03C · desktop correction verified
+Source 4c67885, publication 158fb6f. On Secondary Drive, Sparks showed the original single exchange after the unconfirmed 03B phone attempt. The 03C desktop correction then showed saved and read back with two exchanges and the new value. Phone recovery of revision two and phone writes on 03C remain unverified. Do not retry earlier pending writes. Prior cause unknown.
