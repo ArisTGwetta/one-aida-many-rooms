@@ -1,7 +1,7 @@
 // Browser adapters for the secondary-account experiment. Only new lab-owned
 // folders and versioned pilot records. Never use the original OAuth project.
-import {driveStore} from "./store.mjs?v=03b";
-import {check} from "./mind.mjs";
+import {driveStore} from "./store.mjs?v=03c";
+import {check} from "./mind.mjs?v=03c";
 import {verify,scopes} from "./identity.mjs";
 export {scopes};
 const api="https://www.googleapis.com/drive/v3/files";

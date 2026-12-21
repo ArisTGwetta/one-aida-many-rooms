@@ -1,6 +1,7 @@
-import {empty,validate,check} from "./mind.mjs";
+import {empty,validate,check,sameRecord} from "./mind.mjs?v=03c";
 
-const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+
+const equal=sameRecord;
 export function authorizeWrite(current,next,prior){
   validate(current,next.room);validate(next,next.room);
   if(equal(current,next))return false;
@@ -83,20 +84,30 @@ export function driveStore(drive,folder){
   return {
     async read(room){return (await locate(room)).record},
     async write(next,prior){
+      let stage="read current";
+      try{
       const found=await locate(next.room);
+      stage="compare history";
       if(!authorizeWrite(found.record,next,prior))return found.record;
       check(JSON.stringify(next).length<1000000,"Pilot room is full. Export and review before continuing.");
       if(found.id&&!append)await drive.replaceVersioned(found.id,next,found.etag);
       else{
+        stage="reserve ID";
         const slot=found.key+"@"+prior;
         if(!issued.has(slot))issued.set(slot,await drive.generateId());
         const props={aidaMemory:marker,room:found.key};
         if(append&&found.id)Object.assign(props,{previous:found.id,rev:String(next.revision)});
+        stage="upload revision";
         await drive.uploadJson(issued.get(slot),"aida-room-"+found.key+(append?"-r"+next.revision:"")+".json",props,next);
       }
+      stage="read back";
       const saved=await locate(next.room);
       check(equal(next,saved.record),"Drive write unconfirmed. Retry the save.");
       return saved.record;
+      }catch(error){
+        if(error instanceof Error)error.saveStage=stage;
+        throw error;
+      }
     }
   };
 }

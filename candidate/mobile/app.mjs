@@ -1,9 +1,9 @@
-import {pendingMessage} from "./pending.mjs";
-import {Mind} from "./mind.mjs";
-import {localStore} from "./store.mjs?v=03b";
+import {pendingMessage} from "./pending.mjs?v=03c";
+import {Mind} from "./mind.mjs?v=03c";
+import {localStore} from "./store.mjs?v=03c";
 import {rehearsalStore} from "./mobile-scope.mjs";
 import {skillHub} from "./community.mjs";
-import {connect,scopes} from "./cloud.mjs?v=03b";
+import {connect,scopes} from "./cloud.mjs?v=03c";
 import {snailMiniBinding,uncleChattBinding,createGlassesState} from "./skills.mjs";
 
 const el=id=>document.getElementById(id), say=s=>el("status").textContent=s;
@@ -43,11 +43,16 @@ function wipe(){
  el("skill").replaceChildren();
  el("tools").open=el("inspect").open=false;hub=null;
 }
+function failure(e){
+ const text=e?.message??"";
+ if(/^(Conflicting room|Incomplete room|Ambiguous or incomplete room|Invalid room history|Wrong revision)/.test(text))return "Room history incomplete or conflicting. No changes made.";
+ return "Could not complete this step. Check the account, connection or selection and retry.";
+}
 async function run(fn){
  if(busy)return;
  busy=true;sync();
  try{await fn()}catch(e){
-   say(active?.pending?pendingMessage(e):"Could not complete this step. Check the account, connection or selection and retry.");
+   say(active?.pending?pendingMessage(e):failure(e));
  }finally{busy=false;sync()}
 }
 // Explicit note operation only. No claim of general language understanding.
@@ -109,7 +114,7 @@ el("sign").onclick=async()=>{
       const next=await connect(response,expected,localStorage);
       if(active)await active.finish();
       active=null;wipe();cloud=next;await enter(actor,room);
-    }catch{say("Connection not verified. Check the secondary account and permissions.")}
+    }catch(e){say(cloud?failure(e):"Connection not verified. Check the secondary account and permissions.")}
     finally{busy=false;sync()}
    }
   }).requestAccessToken({prompt:"select_account"});
