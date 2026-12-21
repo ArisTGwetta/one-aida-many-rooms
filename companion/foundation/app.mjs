@@ -1,3 +1,4 @@
+import {welcomeBack} from "./returning.mjs";
 import {pendingMessage} from "./pending.mjs?v=03d";
 import {Mind} from "../mind.mjs";
 import {localStore} from "../store.mjs?v=03d";
@@ -37,6 +38,7 @@ function clearWork(){
  el("photo").removeAttribute("src");el("photo").hidden=el("draft").hidden=true;
 }
 function wipe(){
+ el("away").open=false;el("away").hidden=true;el("welcome").textContent="";
  clearWork();
  el("text").value=el("query").value=el("email").value="";
  el("reply").textContent=el("views").textContent="";
@@ -82,6 +84,10 @@ async function enter(person,next,create=false){
  const store=cloud?await cloud(actor,create):local.get(actor);
  if(!store){missing=true;el("cloud").open=true;say("No private lab folder found for "+el("name").textContent+". Create once, on one device.");return}
  active=await new Mind(store,noteModel,room).open();
+ if(room==="Everyday"&&actor==="aida"){
+   const sample=welcomeBack(Date.now()-Date.parse(active.state.log.at(-1)?.at));
+   if(sample){el("welcome").textContent=sample;el("away").hidden=false}
+ }
  inspect();setupTools();el("cloud").open=false;
  say("Ready · "+active.state.log.length+" recorded exchanges");
 }

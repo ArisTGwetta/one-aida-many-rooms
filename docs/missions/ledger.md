@@ -407,3 +407,7 @@ Recorded full eligible Awake evidence and both directions of the session handoff
 
 ### Target revision 10
 Recorded proposed 02:00 Sparks-local review, aggregation across sessions and event source metadata. Existing pilot exchange timestamp is assigned after model response. No runtime or scheduler changes.
+
+### 20 December 2026 · Return sample and longitudinal review
+
+Target revision 11. Local Foundation only. 255 Node tests passed and 360px Chrome rehearsal passed including return after reload and clearing on project switch. Next recover the original manifesto before fixing timing bands. Longitudinal review and expiry remain design decisions awaiting implementation. No live data or publication.

@@ -27,7 +27,8 @@ const {chromium}=require(process.env.AIDA_PLAYWRIGHT),assert=require("node:asser
  await tap("ask");await wait("reply","No current");
  await p.fill("#text","blue 672854");await tap("save");await wait("status","Saved");
  await p.reload();await wait("status","Ready");await tap("ask");await wait("reply","amber");
- await p.selectOption("#room","Studio");await wait("place","Studio");await tap("ask");await wait("reply","No current");
+ await tap("away summary");await wait("welcome","Last exchange here");
+ await p.selectOption("#room","Studio");await wait("place","Studio");assert.equal(await p.textContent("#welcome"),"");await tap("ask");await wait("reply","No current");
  await p.selectOption("#person","felicity");await tap("ask");await wait("reply","blue");
  await p.tap("#tools summary");await tap("use");await wait("result","Duets");
  await p.selectOption("#skill","ask_uncle_chatt@1");await tap("use");await p.waitForSelector("#draft");

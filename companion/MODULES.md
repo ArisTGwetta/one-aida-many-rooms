@@ -94,3 +94,7 @@ Target revision 9 separates bounded prompt, full permitted journal, pinned sessi
 
 ### M2/M6/M10 · overnight review
 Target revision 10. Keep event origin and session checkpoints across a single scoped overnight review period. Cadence is proposed, no task installed.
+
+### Revision 11 · Return and review
+
+Foundation returning.mjs accepts elapsed milliseconds and returns optional scripted display text. Aida Home uses its own last recorded exchange as a proxy on entry. Clear on switch. Keep out of logs and prompts. Future session timing, sourced Sleep suggestions and time-aware fact review follow target revision 11. Test repeated snapshots, historical changes, stale preferences and scope boundaries before enabling longitudinal review.

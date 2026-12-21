@@ -7,7 +7,7 @@ const read=name=>readFileSync(here(name),"utf8");
 const put=(name,text)=>writeFileSync(join(out,name),text);
 put("route-check.html",read("route.template.html").replace("/*ASSEMBLE*/",()=>read("assemble.mjs").replace("export function","function")));
 for(const name of ["mind","store","mobile-scope","community"])put(name+".mjs",read("../"+name+".mjs").replaceAll('./mind.mjs"','./mind.mjs?v=03d"'));
-for(const name of ["app.mjs","pending.mjs","cloud.mjs","identity.mjs","index.html","style.css"])
+for(const name of ["app.mjs","pending.mjs","returning.mjs","cloud.mjs","identity.mjs","index.html","style.css"])
  put(name,read(name).replaceAll('mind.mjs"','mind.mjs?v=03d"').replaceAll('from "../','from "./'));
 function section(file,a,b){
  const s=read("../../"+file),i=s.indexOf(a),j=b?s.indexOf(b,i):s.length;
