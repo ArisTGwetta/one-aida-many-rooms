@@ -76,3 +76,6 @@ Shared change in mind.mjs rejects changed LONG with unchanged SHORT. The former 
 
 ### M6 Foundation 03B
 The mobile lab now adds linked revisions instead of replacing a Drive file. Old clients cannot resolve multiple records. Use 03B on both devices. Each revision includes the entire bounded rehearsal record. Refuse incomplete listings and forked histories. Small synthetic trials only, no compaction or automatic conflict resolution. Verify readback, stale-writer rejection and cross-device correction. See cloud.test.mjs.
+
+### M7 · Optional participant prompt builder (proposed)
+Steps 02–05. M1/M5 enforce audience and source access before and after M7 selection. M8 exposes authorized retrieval options. M10 preserves participant boundaries. See living target revision 5 for contract and open tests. Ordinary turns require no extra model call.

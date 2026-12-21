@@ -389,3 +389,6 @@ Francisco confirmed all three original notes in order on Sparks, latest in SHORT
 
 ### 03D · live two-way Home isolation on Sparks
 On secondary Drive, after the Felicity handoff, Aida Home recalled the castle and displayed her original three exchanges only. Switching back, Felicity Home recalled the café and displayed her single exchange only. Each SHORT matched its own note, LONG unchanged. Live scoped scripted storage and retrieval passed for this sequence. No evidence yet for isolation during live model calls or asynchronous Sleep. Keep both as independent acceptance gates.
+
+### Living target revision 5
+Recorded nested consultation views and optional standalone prompt selection. Birthday relevance, private-aside isolation and revocation are proposed acceptance scenarios. No implementation or deployment change.

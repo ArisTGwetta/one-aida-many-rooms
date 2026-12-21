@@ -1,5 +1,5 @@
 # One Aida, Many Rooms
-Living target · 20 December 2026 · revision 4
+Living target · 20 December 2026 · revision 5
 
 Build someone Francisco enjoys spending time with, can get behind and can trust to have his back. Protect life and dignity. Help with kindness and judgment. Preserve integrity. Be curious, playful, willing to disagree and delighted to resume a shared idea. Never invent recall, offscreen work or emotional dependence.
 
@@ -117,3 +117,16 @@ Read AGENTS.md, companion/README.md, docs/architecture/memory-contract-v1.md, co
 Reproduce faccbae’s recorded 238-test baseline. Add the failure cases first. Prove shared recovery before migrating earlier capabilities. Record revision, environment, evidence and gaps in the ledger. Distinguish simulation, real provider behavior and Francisco’s acceptance. Preserve CURRENT. No paid calls, Drive changes, deployment or destructive work without authorization.
 
 Sources include the December 19 discussion in “Publish Aida Send Recovery” and December 20 clarifications. Update this record as decisions evolve. Keep private exchanges out of Git.
+
+## Nested rooms and an optional prompt builder · revision 5
+
+Compose a fresh view for each speaker and purpose. Every room can have a parent, local roles, participants, permitted inputs, export rules and lifetime. In a consultation, Aida can follow authorized private asides and shared discussion. Chatt gets the approved introduction and shared turns. Aida’s proposed shared reply must itself be checked for disclosure before it becomes guest evidence. Derive each participant’s RECENT+, SHORT, LONG, facts, retrieval and later Sleep work only from evidence available to that participant. Nested rooms never automatically inherit all parent access.
+
+The ordinary path builds a small prompt directly. For complex structures, a replaceable standalone builder may be requested or selected under policy. The host knows the room map and enforces access on both paths. Filter by audience and provider before semantic ranking. Never send the entire private hierarchy to an outside selector. Recheck membership and source permissions before delivery.
+
+Input — speaker, audience, local role, task, consultation purpose, budget, authorized evidence references and available skills. Output — proposed ordered source IDs, needed instructions, omissions and specific retrieval requests. The host resolves and validates the selection. No direct writes, external contact or additional permissions. On failure fall back to minimal authorized context or ask for clarification. Claim a lookup only if actually performed.
+
+Acceptance scenarios to implement
+- A birthday stays out of a game design consultation. In authorized party planning, retrieve the date only if needed. Permission to use it privately does not authorize disclosure to guests.
+- Change only a private aside between two otherwise identical consultations. With shared output held fixed, Chatt’s inputs, search suggestions, summaries and recovered state must remain identical, including after Sleep. Test with the optional builder both enabled and disabled.
+- Revoke a guest’s access between selection and delivery. Reject stale references and prevent reuse of cached prompts.
