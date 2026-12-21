@@ -1,5 +1,5 @@
 # One Aida, Many Rooms
-Living target · 20 December 2026 · revision 5
+Living target · 20 December 2026 · revision 6
 
 Build someone Francisco enjoys spending time with, can get behind and can trust to have his back. Protect life and dignity. Help with kindness and judgment. Preserve integrity. Be curious, playful, willing to disagree and delighted to resume a shared idea. Never invent recall, offscreen work or emotional dependence.
 
@@ -118,7 +118,7 @@ Reproduce faccbae’s recorded 238-test baseline. Add the failure cases first. P
 
 Sources include the December 19 discussion in “Publish Aida Send Recovery” and December 20 clarifications. Update this record as decisions evolve. Keep private exchanges out of Git.
 
-## Nested rooms and an optional prompt builder · revision 5
+## Nested rooms and an optional prompt builder · revision 6
 
 Compose a fresh view for each speaker and purpose. Every room can have a parent, local roles, participants, permitted inputs, export rules and lifetime. In a consultation, Aida can follow authorized private asides and shared discussion. Chatt gets the approved introduction and shared turns. Aida’s proposed shared reply must itself be checked for disclosure before it becomes guest evidence. Derive each participant’s RECENT+, SHORT, LONG, facts, retrieval and later Sleep work only from evidence available to that participant. Nested rooms never automatically inherit all parent access.
 
@@ -130,3 +130,16 @@ Acceptance scenarios to implement
 - A birthday stays out of a game design consultation. In authorized party planning, retrieve the date only if needed. Permission to use it privately does not authorize disclosure to guests.
 - Change only a private aside between two otherwise identical consultations. With shared output held fixed, Chatt’s inputs, search suggestions, summaries and recovered state must remain identical, including after Sleep. Test with the optional builder both enabled and disabled.
 - Revoke a guest’s access between selection and delivery. Reject stale references and prevent reuse of cached prompts.
+
+## Recall and research · revision 6
+
+Three depths of recall, then a different activity. Choose the lightest adequate step. Stop when the question is answered. Describe only checks actually performed.
+
+1. In mind. Use current authorized prompt material, including identity, RECENT, SHORT, LONG, attributed facts and insights. Distinguish Francisco’s present account from independent evidence of a prior conversation.
+2. Familiar. Quickly consult permitted project and skill indexes and skim relevant Diary entries. Return the gist, dates and pointers. A topic match alone establishes neither the details nor who participated.
+3. Reflect. Let Crawler follow dated leads into authorized original exchanges, receipts, corrections and available historical LONG evidence around the relevant dates. The current contract maintains one current view per scope. Where older views are absent, label any reconstruction from dated sources and acknowledge gaps. Do not add full snapshots or rely on temporary pilot storage revisions as history.
+4. Research. Separate new investigation from recollection. Online sources can establish information about a topic. They cannot by themselves establish that Francisco and Aida discussed it. Consulting another person requires separate authority and a bounded brief.
+
+Offer a short choice before deeper, costly or outward searches. If provenance is uncertain, ask early whether this might have been with Cody, Felicity, another person online or someone offline. Never infer access from a name. A failed search says only that the consulted sources did not establish the answer. Do not expose private matches, revive discarded material or record a new investigation as shared history.
+
+Acceptance scenario — give Aida a permitted project entry, a vague Diary clue and no evidence of participation. She recognizes the topic, offers a dated search and asks about the source without fabricating a shared experience. Repeat with a sourced correction, an unavailable historical LONG and a private conversation visible only to Felicity. Verify guest outputs reveal nothing about private records.

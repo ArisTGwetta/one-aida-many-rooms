@@ -392,3 +392,6 @@ On secondary Drive, after the Felicity handoff, Aida Home recalled the castle an
 
 ### Living target revision 5
 Recorded nested consultation views and optional standalone prompt selection. Birthday relevance, private-aside isolation and revocation are proposed acceptance scenarios. No implementation or deployment change.
+
+### Living target revision 6
+Recorded three depths of recall and separate external research. Historical LONG availability and provenance tests remain open. Design only.

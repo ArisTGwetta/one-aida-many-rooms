@@ -79,3 +79,6 @@ The mobile lab now adds linked revisions instead of replacing a Drive file. Old 
 
 ### M7 · Optional participant prompt builder (proposed)
 Steps 02–05. M1/M5 enforce audience and source access before and after M7 selection. M8 exposes authorized retrieval options. M10 preserves participant boundaries. See living target revision 5 for contract and open tests. Ordinary turns require no extra model call.
+
+### M2/M7 · Recall and research
+Living target revision 6. M7 assesses in-context evidence, M2 supplies scoped pointers, M10 follows authorized dated evidence and M8 handles separately authorized external investigation. M1/M5 enforce audience, source and retention throughout. Proposed behavior, no extra mandatory model calls.
