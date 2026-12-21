@@ -1,0 +1,74 @@
+import {empty,validate,check} from "./mind.mjs";
+
+const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+export function authorizeWrite(current,next,prior){
+  validate(current,next.room);validate(next,next.room);
+  if(equal(current,next))return false;
+  check(current.revision===prior&&next.revision===prior+1,"This room changed on another device. Reload before continuing.");
+  check(current.log.length<=next.log.length&&current.log.every((t,i)=>equal(t,next.log[i])),"Existing exchanges must stay intact.");
+  return true;
+}
+export function localStore(namespace){
+  check(["rehearsal","personal","mobile-test-aida","mobile-test-felicity","foundation003-aida","foundation003-felicity"].includes(namespace));
+  const db=new Promise((resolve,reject)=>{
+    const req=indexedDB.open("aida-companion-"+namespace+"-1",1);
+    req.onupgradeneeded=()=>req.result.createObjectStore("rooms");
+    req.onsuccess=()=>resolve(req.result);
+    req.onerror=()=>reject(Error("Local storage unavailable."));
+  });
+  async function transaction(key,next,prior){
+    const conn=await db;
+    return new Promise((resolve,reject)=>{
+      const tx=conn.transaction("rooms",next?"readwrite":"readonly"),store=tx.objectStore("rooms");
+      const req=store.get(key);
+      tx.onabort=()=>reject(Error("Could not verify local storage."));
+      req.onsuccess=()=>{
+        try{
+          const current=validate(req.result??empty(key),key);
+          if(next&&authorizeWrite(current,next,prior))store.put(next,key);
+        }catch(e){reject(e);tx.abort()}
+      };
+      tx.oncomplete=()=>resolve(req.result??empty(key));
+    });
+  }
+  return {read:room=>transaction(room),async write(next,prior){
+    await transaction(next.room,next,prior);
+    return transaction(next.room);
+  }};
+}
+
+// Separate v2 files. Never query or update v1 memory, credentials or folder properties.
+// Intended for small pilots. Replace whole-file snapshots with pages before large archives.
+export function driveStore(drive,folder){
+  check(/^[\w-]+$/.test(folder));
+  const marker="aida-companion-room-v2";
+  const issued=new Map();
+  async function locate(room) {
+    const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(room));
+    const key=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,"0")).join("");
+    const query=new URLSearchParams({q:"'"+folder+"' in parents and trashed = false and mimeType = 'application/json' and appProperties has { key='aidaMemory' and value='"+marker+"' } and appProperties has { key='room' and value='"+key+"' }",fields:"files(id,appProperties),incompleteSearch,nextPageToken",pageSize:"2"});
+    const page=await drive.list(query);
+    check(!page.incompleteSearch&&!page.nextPageToken&&Array.isArray(page.files)&&page.files.length<=1,"Ambiguous or incomplete room list. No write attempted.");
+    const file=page.files[0];
+    if(!file)return {key,record:empty(room)};
+    check(file.appProperties?.room===key&&file.appProperties.aidaMemory===marker,"Wrong room marker.");
+    const {record,etag}=await drive.readVersioned(file.id);
+    return {key,id:file.id,etag,record:validate(record,room)};
+  }
+  return {
+    async read(room){return (await locate(room)).record},
+    async write(next,prior){
+      const found=await locate(next.room);
+      if(!authorizeWrite(found.record,next,prior))return found.record;
+      check(JSON.stringify(next).length<1000000,"Pilot room is full. Export and review before continuing.");
+      if(found.id)await drive.replaceVersioned(found.id,next,found.etag);
+      else{
+        if(!issued.has(found.key))issued.set(found.key,await drive.generateId());
+        await drive.uploadJson(issued.get(found.key),"aida-room-"+found.key+".json",{aidaMemory:marker,room:found.key},next);
+      }
+      const saved=await locate(next.room);
+      check(equal(next,saved.record),"Drive write unconfirmed. Retry the save.");
+      return saved.record;
+    }
+  };
+}
