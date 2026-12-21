@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Aida Experimental · OAuth lab</title>
+<style>
+*{box-sizing:border-box}body{background:#101827;color:#eef5ff;font:17px/1.55 system-ui;margin:0;padding:7vh 5vw}
+main{max-width:32rem;margin:auto}small{letter-spacing:.14em;color:#82e4d3;font-weight:700}
+h1{font-size:2.1rem;line-height:1.15;margin:.5em 0}p,li{color:#c1cfe2;overflow-wrap:anywhere}
+input,button{font:inherit;width:100%;padding:13px;border-radius:10px;margin:6px 0;border:1px solid #566781;background:#19283d;color:inherit}
+button{cursor:pointer;font-weight:650}button.primary{background:#82e4d3;color:#102435}button:disabled{opacity:.46;cursor:default}
+section{border-top:1px solid #43536b;margin-top:22px;padding-top:12px}ol{padding-left:24px}
+</style>
+<main>
+<small>AIDA / EXPERIMENTAL</small>
+<h1>Check Drive access</h1>
+<p>Confirm the secondary address is the only test user in Google Cloud. Enter that address here and choose the same account in Google’s popup.</p>
+<label>Secondary Google email<input id="address" type="email" required autocomplete="off"></label>
+<button class="primary" id="connect" disabled>Connect with Google</button>
+<p role="status" id="status">Waiting for Google sign-in…</p>
+<section hidden id="test">
+<strong>Disposable file test</strong>
+<p>Running this creates one text file, writes and reads two versions, then permanently deletes that file. Keep this tab open until cleanup finishes.</p>
+<button id="run" class="primary">Run test and delete file</button>
+<ol aria-live="polite" id="log"></ol>
+<button id="retry" hidden>Retry deletion</button>
+</section>
+<button id="disconnect" hidden>Disconnect this page</button>
+</main>
+<script type="module" src="./ui.mjs"></script>
+</html>
