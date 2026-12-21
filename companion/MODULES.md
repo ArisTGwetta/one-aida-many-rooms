@@ -91,3 +91,6 @@ M7 emits structured results. M9 consumes scoped presentation cues. M8 resolves c
 
 ### M2/M5/M6/M10 · complete evidence and handoff
 Target revision 9 separates bounded prompt, full permitted journal, pinned session close, per-reviewer progress and delivery. 03E room records retain original notes but do not implement the complete archive or asynchronous protocol.
+
+### M2/M6/M10 · overnight review
+Target revision 10. Keep event origin and session checkpoints across a single scoped overnight review period. Cadence is proposed, no task installed.

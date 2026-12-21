@@ -404,3 +404,6 @@ Recorded direct routing of existing response fields, expandable operation catalo
 
 ### Target revision 9
 Recorded full eligible Awake evidence and both directions of the session handoff. Late Sleep, crash recovery, multiple sessions and archive growth remain open acceptance gates. Design only.
+
+### Target revision 10
+Recorded proposed 02:00 Sparks-local review, aggregation across sessions and event source metadata. Existing pilot exchange timestamp is assigned after model response. No runtime or scheduler changes.
