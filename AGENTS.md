@@ -54,3 +54,6 @@ Before companion work read docs/architecture/aida-target.md and companion/MODULE
 
 ## Mobile-first companion
 For every skill record where it runs, how a phone reaches it, and behavior when Sparks is offline. Test touch interaction first. A desktop path, loopback service or narrow desktop window alone never establishes phone access. Before accepting shared continuity, exercise independent people with identical room names, including Sleep queue, retrieval, disposal and fresh Wake. No new deployment authority implied.
+## Preservation gate for Awake V1
+
+Before editing read docs/missions/awake-v1.md. Run node companion/preservation.mjs before work and before handoff. Name the behavior being changed, what must survive, its consumers and the evidence you will use. Treat unknown purpose as unresolved. Leave unrelated work intact. Never silently remove, disable, stub or narrow a capability, test, asset, route or fallback to make another task pass. For intentional replacements show equivalent behavior and rollback first. If retirement is a genuine product decision, bring it to Francisco. Record any review flags and remaining uncertainty in the ledger. Do not move the baseline to silence a flag.
