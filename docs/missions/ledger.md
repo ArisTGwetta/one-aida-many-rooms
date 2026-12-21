@@ -411,3 +411,7 @@ Recorded proposed 02:00 Sparks-local review, aggregation across sessions and eve
 ### 20 December 2026 · Return sample and longitudinal review
 
 Target revision 11. Local Foundation only. 255 Node tests passed and 360px Chrome rehearsal passed including return after reload and clearing on project switch. Next recover the original manifesto before fixing timing bands. Longitudinal review and expiry remain design decisions awaiting implementation. No live data or publication.
+
+### Awake V1 transfer · 20 December 2026
+
+8ac704a runtime retained. 2f00d18 adds preservation instructions and docs/missions/awake-v1.md, establishing the review baseline including those instructions. No runtime or existing test changes. Strict modules and discovery 5/5. The previous runtime suite was 255/255. Review script exercised against a separate temporary Git index representing 613377f and the actual checkout. This local review aid cannot detect every behavioral loss or enforce its own use. Start with the impact note and synthetic addition path.
