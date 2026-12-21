@@ -369,3 +369,6 @@ Original iPhone correction unconfirmed. Desktop Wake still showed original. Old 
 
 ### 03C · desktop correction verified
 Source 4c67885, publication 158fb6f. On Secondary Drive, Sparks showed the original single exchange after the unconfirmed 03B phone attempt. The 03C desktop correction then showed saved and read back with two exchanges and the new value. Phone recovery of revision two and phone writes on 03C remain unverified. Do not retry earlier pending writes. Prior cause unknown.
+
+### 03C · iPhone recovered desktop correction
+User screenshot shows Aida Home with two exchanges, corrected SHORT, unchanged LONG and both original and corrected notes in chronological order. Live desktop-to-phone recovery passed for explicit notes. Phone-originated 03C write and return to Sparks remain open. No model interpretation tested.
