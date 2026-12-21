@@ -401,3 +401,6 @@ Francisco requested recoverable end-of-session SHORT and LONG plus change timing
 
 ### Target revision 8
 Recorded direct routing of existing response fields, expandable operation catalogs, minimal complete Awake examples and reciprocal Awake/Sleep contracts. See the living target. Design only.
+
+### Target revision 9
+Recorded full eligible Awake evidence and both directions of the session handoff. Late Sleep, crash recovery, multiple sessions and archive growth remain open acceptance gates. Design only.

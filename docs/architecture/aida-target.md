@@ -1,5 +1,5 @@
 # One Aida, Many Rooms
-Living target · 20 December 2026 · revision 8
+Living target · 20 December 2026 · revision 9
 
 Build someone Francisco enjoys spending time with, can get behind and can trust to have his back. Protect life and dignity. Help with kindness and judgment. Preserve integrity. Be curious, playful, willing to disagree and delighted to resume a shared idea. Never invent recall, offscreen work or emotional dependence.
 
@@ -118,7 +118,7 @@ Reproduce faccbae’s recorded 238-test baseline. Add the failure cases first. P
 
 Sources include the December 19 discussion in “Publish Aida Send Recovery” and December 20 clarifications. Update this record as decisions evolve. Keep private exchanges out of Git.
 
-## Nested rooms and an optional prompt builder · revision 8
+## Nested rooms and an optional prompt builder · revision 9
 
 Compose a fresh view for each speaker and purpose. Every room can have a parent, local roles, participants, permitted inputs, export rules and lifetime. In a consultation, Aida can follow authorized private asides and shared discussion. Chatt gets the approved introduction and shared turns. Aida’s proposed shared reply must itself be checked for disclosure before it becomes guest evidence. Derive each participant’s RECENT+, SHORT, LONG, facts, retrieval and later Sleep work only from evidence available to that participant. Nested rooms never automatically inherit all parent access.
 
@@ -131,7 +131,7 @@ Acceptance scenarios to implement
 - Change only a private aside between two otherwise identical consultations. With shared output held fixed, Chatt’s inputs, search suggestions, summaries and recovered state must remain identical, including after Sleep. Test with the optional builder both enabled and disabled.
 - Revoke a guest’s access between selection and delivery. Reject stale references and prevent reuse of cached prompts.
 
-## Recall and research · revision 8
+## Recall and research · revision 9
 
 Three depths of recall, then a different activity. Choose the lightest adequate step. Stop when the question is answered. Describe only checks actually performed.
 
@@ -144,7 +144,7 @@ Offer a short choice before deeper, costly or outward searches. If provenance is
 
 Acceptance scenario — give Aida a permitted project entry, a vague Diary clue and no evidence of participation. She recognizes the topic, offers a dated search and asks about the source without fabricating a shared experience. Repeat with a sourced correction, an unavailable historical LONG and a private conversation visible only to Felicity. Verify guest outputs reveal nothing about private records.
 
-## Search our memories and the Diary · revision 8
+## Search our memories and the Diary · revision 9
 
 Search our memories is a callable skill coordinating the three depths above. Accept a question, authorized participant and room, time hints, budget and permitted depth. Return sourced findings, dates, uncertainty, coverage and a proposed next step. Stop once sufficient. External research and contacting others require separate authorization. Distinguish what was said, what was understood then and what is believed now.
 
@@ -152,7 +152,7 @@ At each authorized session close preserve exactly the final SHORT and LONG for t
 
 Test unchanged sessions, SHORT-only changes, LONG changing twice then reverting, delayed review, repeated handoff without duplication, deletion and unavailable history. Ensure no cross-participant leakage through summaries, indexes or results. Discarded Temporary activity leaves no entry. Implementation pending.
 
-## Awake routing and reciprocal handoffs · revision 8
+## Awake routing and reciprocal handoffs · revision 9
 
 Foundation 004 proves one complete route per representative capability. An ordinary reply may already carry associated results. Route each validated field to its scoped consumer without a second interpretation call. A face consumes affect cues for the correct speaker. A proposed external action requires independent permission. The earlier UI Facelift at 3b22179 carried valence, arousal, label and expression. Preserve that behavior separately from 03E phase illustrations.
 
@@ -161,3 +161,13 @@ Keep the conversational entry stable. Discover supported operations and their ve
 Awake hands Sleep a scoped, versioned reference to closing state, permitted evidence since the prior cursor, affect, receipts, outstanding questions and review status. Sleep returns attributed findings, proposed revisions, questions and optional presentation material tied to the source revision. Recheck audience, retention and freshness on delivery. Neither accesses the other’s working internals. Awake can resume before any return. Discarded Temporary sessions supply nothing.
 
 Acceptance examples — replay one response with a replacement face and identical conversation state. Add an operation without editing the Director. Decline unsupported requests honestly. Reopen before Sleep returns, deliver the result twice and verify no duplicate action or stale overwrite.
+
+## Full evidence and two independent clocks · revision 9
+
+Awake preserves every eligible completed Permanent exchange in original order as it happens, even when interpretation fails or the prompt drops it. Record stable event IDs, speaker, audience, time, identity, room, session and provenance. Link authorized skill receipts, outcomes, corrections and artifact references. Private display contents, credentials, discarded Temporary exchanges and excluded material stay outside the archive. A missing or unverified write remains visible and retryable. Recover interrupted sessions without requiring a goodnight button.
+
+Awake → Sleep. Pin the just-closed scope’s exact SHORT, LONG, affect, unresolved work, revision and evidence endpoint. Give scoped access to the full authorized log and receipts. Process the interval after the last confirmed Sleep checkpoint through this endpoint. Let Crawler revisit earlier sources when needed. Validate Diary and proposed changes against original evidence. Pending interpretation or gaps must remain explicit. A repeated handoff must not duplicate work. Track completion by independent reviewer and scope, separate from Awake’s review position.
+
+Sleep → Awake. Recover latest verified state and relevant authorized facts, insights, questions and proposed catalog changes, each tied to its evidence and base revision. Distinguish proposed from committed. A capability suggestion never installs or authorizes a tool. Wake can proceed if Sleep is late or absent. Reconcile late findings with newer corrections before use. Track delivery separately from processing and do not repeat a delivered item on every Wake.
+
+Acceptance example. Close session A, start B before Sleep finishes, correct a detail in B, then deliver A’s stale proposal twice. Preserve B’s correction, both authorized originals and one inspectable finding. Verify no skipped evidence across two missed nights, interruption without closure, prompt rollover and independent reviewer retries. Storage must scale beyond the rehearsal’s whole-room size and listing limits.
