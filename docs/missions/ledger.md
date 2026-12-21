@@ -372,3 +372,6 @@ Source 4c67885, publication 158fb6f. On Secondary Drive, Sparks showed the origi
 
 ### 03C · iPhone recovered desktop correction
 User screenshot shows Aida Home with two exchanges, corrected SHORT, unchanged LONG and both original and corrected notes in chronological order. Live desktop-to-phone recovery passed for explicit notes. Phone-originated 03C write and return to Sparks remain open. No model interpretation tested.
+
+### 03D · iPhone 03C pending at upload revision
+Phone reported a browser/network failure during the upload stage. Exact request and persistence unknown. Verify via fresh desktop read before another save. 03D uses separate metadata and Blob media calls, a 15s timeout per request, step reporting and readback before publishing the new revision marker. Interrupted staging files may remain private and unlisted by the app. No cleanup or real Drive access by Cody. Synthetic lost-response retry and 253/253 offline tests passed. Live phone correction open.

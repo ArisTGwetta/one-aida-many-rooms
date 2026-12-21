@@ -21,14 +21,15 @@ test("OAuth rejects wrong address before any Drive request",async()=>{
  assert.equal(calls,1);
 });
 test("two independent clients, scoped cloud records, correction, stale writer, private folder check",async()=>{
- const files=new Map();let serial=0;
+ const files=new Map();let serial=0,drop=true;
  const fake=async(url,options)=>{
-   assert.notEqual(options.method,"PATCH");const u=new URL(url),key=u.pathname.split("/").at(-1);
+   const u=new URL(url),key=u.pathname.split("/").at(-1);
    if(key==="userinfo")return Response.json({sub:"fake",email_verified:true,email:account});
    if(key==="generateIds")return Response.json({ids:["id"+ ++serial]});
    if(options.method==="POST"){
-     const data=options.body.split("\r\n").filter(line=>line.startsWith("{")).map(line=>JSON.parse(line));
-     const [meta,room]=data;files.set(meta.id,{...meta,shared:false,ownedByMe:true,record:room,v:1});
+     const meta=JSON.parse(options.body instanceof Blob?await options.body.text():options.body);
+     if(files.has(meta.id))return new Response(null,{status:409});
+     files.set(meta.id,{...meta,shared:false,ownedByMe:true,trashed:false,size:"0"});
      return Response.json({id:meta.id});
    }
    if(key==="files"){
@@ -37,9 +38,17 @@ test("two independent clients, scoped cloud records, correction, stale writer, p
    }
    const f=files.get(key);
    if(options.method==="PATCH"){
-     assert.equal(options.headers["If-Match"],'"'+f.v+'"');
-     f.record=JSON.parse(options.body);f.v++;
+     assert.ok(options.body instanceof Blob);
+     assert.ok(!f.appProperties.aidaMemory);
+     const data=JSON.parse(await options.body.text());
+     if(u.searchParams.get("uploadType")==="media"){
+       assert.equal(f.size,"0");
+       f.record=data;f.size=String(options.body.size);
+       if(drop&&key==="id3"){drop=false;throw new TypeError("lost response")}
+     }else f.appProperties=data.appProperties;
+     return Response.json({id:key});
    }
+   if(!u.searchParams.has("alt"))return Response.json(f);
    return Response.json(JSON.parse(JSON.stringify(f.record),(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).reverse()):v));
  };
  const phone=await connect(response,account,storage(),fake),desktop=await connect(response,account,storage(),fake);
@@ -50,7 +59,9 @@ test("two independent clients, scoped cloud records, correction, stale writer, p
  const b=await new Mind(await desktop("aida"),model).open();
  const stale=await new Mind(await phone("aida"),model).open();
  assert.equal(b.state.short,"amber");
- await b.send("blue");await b.finish();
+ await assert.rejects(b.send("blue"),e=>pendingMessage(e).includes("send content"));
+ assert.equal((await (await phone("aida")).read("Everyday")).short,"amber");
+ await b.retry();await b.finish();
  assert.equal(files.get("id2").record.short,"amber");
  assert.equal(files.get("id3").appProperties.previous,"id2");
  await assert.rejects(stale.send("red"),/changed/);
@@ -76,4 +87,13 @@ test("compare nested fields independently of key order, preserving values and ar
  const e=Object.assign(Error("private"),{saveStage:"reserve ID"});
  assert.match(pendingMessage(e),/reserve ID/);
  assert.doesNotMatch(pendingMessage(e),/private/);
+});
+test("Drive timeouts cover a stalled response body and report a safe stage",async()=>{
+ const steps=[];
+ const fake=async(url,options)=>url.includes("userinfo")?Response.json({sub:"fake",email_verified:true,email:account}):{
+   ok:true,json:()=>new Promise((_,reject)=>options.signal.addEventListener("abort",()=>reject(Error("stalled"))))
+ };
+ const open=await connect(response,account,storage(),fake,s=>steps.push(s),15);
+ await assert.rejects(open("aida"),/Timeout at check folder/);
+ assert.deepEqual(steps,["check folder"]);
 });

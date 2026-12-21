@@ -1,24 +1,38 @@
 // Browser adapters for the secondary-account experiment. Only new lab-owned
 // folders and versioned pilot records. Never use the original OAuth project.
-import {driveStore} from "../store.mjs?v=03c";
-import {check} from "../mind.mjs";
+import {driveStore} from "../store.mjs?v=03d";
+import {check,sameRecord} from "../mind.mjs";
 import {verify,scopes} from "./identity.mjs";
 export {scopes};
 const api="https://www.googleapis.com/drive/v3/files";
 const upload="https://www.googleapis.com/upload/drive/v3/files";
 const json="application/json", folderType="application/vnd.google-apps.folder";
 const valid=id=>{check(typeof id==="string"&&/^[\w-]+$/.test(id),"Invalid Drive identifier.");return id};
-export async function connect(response,email,storage,request=fetch){
+export async function connect(response,email,storage,request=fetch,progress=()=>{},timeout=15000){
   const verified=await verify(response,email,request);
   // Reuse the continuity lab's local account binding. pair alone performs no Drive I/O.
   await verified.pair(storage);
   const expiry=Date.now()+1000*Number(response.expires_in||3000);
-  async function call(url,method="GET",body,extra={}){
+  async function call(url,method="GET",body,extra={},label){
     check(Date.now()<expiry,"Session expired. Disconnect and sign in again.");
-    const r=await request(url,{method,body,cache:"no-store",credentials:"omit",redirect:"error",
+    const step=label??(url.includes("/generateIds")?"reserve ID":url.includes("/upload/")?"upload revision":url.includes("alt=media")?"read record":method==="POST"?"create folder":url.includes("labOwner")?"check folder":"list revisions");
+    progress(step);
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),timeout);
+    try{
+    const r=await request(url,{signal:controller.signal,method,body,cache:"no-store",credentials:"omit",redirect:"error",
       headers:{Authorization:"Bearer "+response.access_token,...extra}});
     check(r.ok,r.status===412?"A newer version exists. Reopen before continuing.":"Drive request failed ("+r.status+"). No save confirmed.");
+    if(method==="GET"||method==="POST"){
+      const data=await r.json();
+      return {headers:r.headers,json:async()=>data};
+    }
     return r;
+    }catch(error){
+      if(controller.signal.aborted)throw Error("Timeout at "+step);
+      if(error instanceof Error)error.requestStep=step;
+      throw error;
+    }finally{clearTimeout(timer)}
   }
   const id=async()=>valid((await (await call(api+"/generateIds?count=1&space=drive")).json()).ids?.[0]);
   const list=async query=>(await call(api+"?"+query)).json();
@@ -46,6 +60,7 @@ export async function connect(response,email,storage,request=fetch){
     }
     if(!folder)return null;
     const guard=async()=>check((await locate(person)).folder===folder,"Folder changed. Disconnect.");
+    const attempts=new Set();
     const adapter={
       appendOnly:true,generateId:id,
       async list(query){
@@ -61,10 +76,26 @@ export async function connect(response,email,storage,request=fetch){
       },
       async uploadJson(file,name,appProperties,record){
         await guard();
-        const boundary="lab"+crypto.randomUUID();
-        const part=data=>"--"+boundary+"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"+JSON.stringify(data)+"\r\n";
-        const body=part({id:file,name,parents:[folder],mimeType:json,appProperties})+part(record)+"--"+boundary+"--";
-        await call(upload+"?uploadType=multipart","POST",body,{"Content-Type":"multipart/related; boundary="+boundary});
+        // Only a new, unlisted staging file can receive bytes. Never patch a saved record.
+        const base=api+"/"+valid(file);
+        const blob=data=>new Blob([JSON.stringify(data)],{type:json});
+        const retry=attempts.has(file);
+        attempts.add(file);
+        try{
+          await call(api+"?fields=id","POST",blob({id:file,name,parents:[folder],mimeType:json,
+            appProperties:{labStage:file}}),{},"stage file");
+        }catch(e){
+          if(!retry||!e.message.includes("(409)"))throw e;
+        }
+        const meta=await (await call(base+"?fields=id,parents,trashed,shared,ownedByMe,appProperties,size","GET",undefined,{},"check stage")).json();
+        check(meta.id===file&&meta.parents?.length===1&&meta.parents[0]===folder&&meta.ownedByMe===true&&meta.shared===false&&meta.trashed===false&&meta.appProperties?.labStage===file&&!meta.appProperties.aidaMemory,"Untrusted lab record.");
+        if(String(meta.size)==="0"){
+          await call(upload+"/"+file+"?uploadType=media","PATCH",blob(record),{},"send content");
+        }
+        const copy=await (await call(base+"?alt=media","GET",undefined,{},"verify content")).json();
+        check(sameRecord(copy,record),"Readback mismatch.");
+        await guard();
+        await call(base+"?fields=id","PATCH",blob({appProperties}),{},"commit revision");
       }
     };
     return driveStore(adapter,folder);

@@ -1,9 +1,9 @@
-import {pendingMessage} from "./pending.mjs?v=03c";
+import {pendingMessage} from "./pending.mjs?v=03d";
 import {Mind} from "../mind.mjs";
-import {localStore} from "../store.mjs?v=03c";
+import {localStore} from "../store.mjs?v=03d";
 import {rehearsalStore} from "../mobile-scope.mjs";
 import {skillHub} from "../community.mjs";
-import {connect,scopes} from "./cloud.mjs?v=03c";
+import {connect,scopes} from "./cloud.mjs?v=03d";
 import {snailMiniBinding,uncleChattBinding,createGlassesState} from "./skills.mjs";
 
 const el=id=>document.getElementById(id), say=s=>el("status").textContent=s;
@@ -87,7 +87,7 @@ function saved(){
 }
 el("note").onsubmit=e=>{
  e.preventDefault();const value=el("text").value.trim();
- if(value)run(async()=>{phase="focused1";paint();await active.send(value);saved()});
+ if(value)run(async()=>{phase="focused1";paint();say("Saving…");await active.send(value);saved()});
 };
 el("retry").onclick=()=>run(async()=>{await active.retry();saved()});
 el("ask").onclick=()=>{phase="curious";paint();el("reply").textContent=active.state.short||"No current note in this room."};
@@ -111,7 +111,7 @@ el("sign").onclick=async()=>{
    scope:scopes.join(" "),include_granted_scopes:false,error_callback:fail,
    callback:async response=>{
     try{
-      const next=await connect(response,expected,localStorage);
+      const next=await connect(response,expected,localStorage,fetch,step=>say("Drive · "+step+"…"));
       if(active)await active.finish();
       active=null;wipe();cloud=next;await enter(actor,room);
     }catch(e){say(cloud?failure(e):"Connection not verified. Check the secondary account and permissions.")}
