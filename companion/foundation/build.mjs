@@ -6,9 +6,9 @@ const here=name=>new URL(name,import.meta.url);
 const read=name=>readFileSync(here(name),"utf8");
 const put=(name,text)=>writeFileSync(join(out,name),text);
 put("route-check.html",read("route.template.html").replace("/*ASSEMBLE*/",()=>read("assemble.mjs").replace("export function","function")));
-for(const name of ["mind","store","mobile-scope","community"])copyFileSync(here("../"+name+".mjs"),join(out,name+".mjs"));
+for(const name of ["mind","store","mobile-scope","community"])put(name+".mjs",read("../"+name+".mjs").replaceAll('./mind.mjs"','./mind.mjs?v=03c"'));
 for(const name of ["app.mjs","pending.mjs","cloud.mjs","identity.mjs","index.html","style.css"])
- put(name,read(name).replaceAll('from "../','from "./'));
+ put(name,read(name).replaceAll('mind.mjs"','mind.mjs?v=03c"').replaceAll('from "../','from "./'));
 function section(file,a,b){
  const s=read("../../"+file),i=s.indexOf(a),j=b?s.indexOf(b,i):s.length;
  if(i<0||j<=i)throw Error("Check skill boundary in "+file);

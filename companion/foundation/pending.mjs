@@ -7,5 +7,11 @@ export function pendingMessage(error){
   else if(/readback|read-back|write unconfirmed/i.test(message))detail="Readback did not confirm the update.";
   else if(/expired|401/.test(message))detail="Authorization expired.";
   else if(/^Drive request failed \(\d{3}\)/.test(message))detail=message.split(".")[0]+".";
-  return "Save unconfirmed. "+detail+" Keep this tab open. Disconnect discards the pending attempt.";
+  else if(message.startsWith("Existing exchanges"))detail="History differs. Write blocked.";
+  else if(message.startsWith("Incomplete room"))detail="Incomplete revision list.";
+  else if(message.startsWith("Untrusted lab"))detail="Record ownership check failed.";
+  else if(message.startsWith("Ambiguous"))detail="Incomplete or ambiguous Drive list.";
+  else if(error instanceof TypeError)detail="Network or browser request failed.";
+  const stage=["read current","compare history","reserve ID","upload revision","read back"].includes(error?.saveStage)?error.saveStage:"verify";
+  return "Save unconfirmed ("+stage+"). "+detail+" Keep this tab open. Disconnect discards the pending attempt.";
 }

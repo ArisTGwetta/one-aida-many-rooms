@@ -363,3 +363,6 @@ User screenshots for cdb48ff show Secondary Drive readback on Sparks while Awake
 ### Foundation 03B · correction recovery
 Original iPhone correction unconfirmed. Desktop Wake still showed original. Old pending UI hid underlying cause. Strong revision header absence possible but unproven. Opt-in append-only adapter preserves previous records. New safe pending diagnostics. 251/251 tests and local Chrome rehearsal passed. Live correction unverified.
 03B source 38ce9cc published c18aa24 on mobile-lab and Pages. Public 360px local rehearsal passed. Reconnect in a new tab on each device. Do not retry old pending writes.
+
+### 03C · pending iPhone correction
+03B iPhone pending error did not distinguish request failure from validation. No cause established. Added safe stage names and structural comparison of JSON records instead of serialized key order, preserving ordered arrays and exact values. Simulated reordered cloud records and full 252 checks passed. Verify latest revision from fresh client before any further save.

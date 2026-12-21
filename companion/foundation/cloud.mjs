@@ -1,6 +1,6 @@
 // Browser adapters for the secondary-account experiment. Only new lab-owned
 // folders and versioned pilot records. Never use the original OAuth project.
-import {driveStore} from "../store.mjs?v=03b";
+import {driveStore} from "../store.mjs?v=03c";
 import {check} from "../mind.mjs";
 import {verify,scopes} from "./identity.mjs";
 export {scopes};

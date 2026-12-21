@@ -40,7 +40,7 @@ test("two independent clients, scoped cloud records, correction, stale writer, p
      assert.equal(options.headers["If-Match"],'"'+f.v+'"');
      f.record=JSON.parse(options.body);f.v++;
    }
-   return Response.json(f.record);
+   return Response.json(JSON.parse(JSON.stringify(f.record),(k,v)=>v&&typeof v==="object"&&!Array.isArray(v)?Object.fromEntries(Object.entries(v).reverse()):v));
  };
  const phone=await connect(response,account,storage(),fake),desktop=await connect(response,account,storage(),fake);
  assert.equal(await phone("aida"),null);
@@ -67,4 +67,13 @@ test("Pending save reports the safe reason without disclosing raw errors",()=>{
  assert.match(pendingMessage(Error("No strong revision tag. Overwrite refused.")),/Overwrite blocked/);
  assert.match(pendingMessage(Error("Drive write unconfirmed. Retry the save.")),/Readback/);
  assert.doesNotMatch(pendingMessage(Error("private marker")),/private marker/);
+});
+import {sameRecord} from "../mind.mjs";
+test("compare nested fields independently of key order, preserving values and array order",()=>{
+ assert.ok(sameRecord({a:1,b:[{c:2,d:3}]},{b:[{d:3,c:2}],a:1}));
+ assert.ok(!sameRecord([1,2],[2,1]));
+ assert.ok(!sameRecord({a:1},{a:"1"}));
+ const e=Object.assign(Error("private"),{saveStage:"reserve ID"});
+ assert.match(pendingMessage(e),/reserve ID/);
+ assert.doesNotMatch(pendingMessage(e),/private/);
 });

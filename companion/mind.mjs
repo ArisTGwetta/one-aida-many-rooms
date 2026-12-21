@@ -23,6 +23,13 @@ export const guestVoice = [
 ].join(" ");
 export const everyday = "Everyday";
 export const limit = 4;
+export function sameRecord(a,b){
+  if(a===b)return true;
+  if(!a||!b||typeof a!=="object"||typeof b!=="object"||Array.isArray(a)!==Array.isArray(b))return false;
+  if(Array.isArray(a)&&a.length!==b.length)return false;
+  const keys=Object.keys(a);
+  return keys.length===Object.keys(b).length&&keys.every(k=>Object.hasOwn(b,k)&&sameRecord(a[k],b[k]));
+}
 export function check(ok, msg="Invalid record") { if (!ok) throw Error(msg); }
 export const okText=(s,n=4000)=>typeof s==="string" && !!s.trim() && s.length<=n;
 export const empty=room=>({room,revision:0,log:[],reviews:[],short:"",long:"",through:0});
@@ -113,7 +120,7 @@ export class Mind {
   async flush(){
     const {s,prior}=this.pending;
     const stored=await this.storage.write(s,prior);
-    check(JSON.stringify(s)===JSON.stringify(stored),"Readback mismatch. Retry the save.");
+    check(sameRecord(s,stored),"Readback mismatch. Retry the save.");
     this.state=structuredClone(s);this.pending=null;
   }
   async retry(){
