@@ -382,3 +382,6 @@ Sparks still showed revision two after the 03C attempt. On 03D the phone timed o
 
 ### 03D · live bidirectional note recovery
 Sparks screenshot on Secondary Drive, Aida Home, shows three exchanges and recalls the exact third fictional note from the iPhone after retry. Both directions now demonstrated for explicit scripted notes. Inside this room collapsed, so exact three-entry history on Sparks remains unverified. Phone first-attempt reliability, live Felicity isolation and semantic interpretation remain open.
+
+### 03E · numbered notes
+Francisco confirmed all three original notes in order on Sparks, latest in SHORT and unchanged LONG on 03D. M9 now displays the visible count and total with numbered separated notes. Mobile rehearsal checked notes 2–5 of five. Storage unchanged.

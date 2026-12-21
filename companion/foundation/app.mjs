@@ -62,7 +62,17 @@ function noteModel(input){
 }
 function inspect(){
  const s=active.state;
- el("views").textContent="SHORT · "+(s.short||"empty")+"\nLONG · "+(s.long||"unchanged")+"\nRecent notes\n"+s.log.slice(-4).map(t=>t.user).join("\n");
+ const recent=s.log.slice(-4),start=s.log.length-recent.length;
+ const title=document.createElement("h3");
+ title.textContent="Recent notes · "+recent.length+" of "+s.log.length;
+ const list=document.createElement("ol");
+ list.start=start+1;
+ for(const t of recent){
+   const item=document.createElement("li");
+   item.textContent=t.user;
+   list.append(item);
+ }
+ el("views").replaceChildren("SHORT · "+(s.short||"empty")+"\nLONG · "+(s.long||"unchanged"),title,list);
 }
 async function enter(person,next,create=false){
  if(active)await active.finish();

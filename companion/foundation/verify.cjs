@@ -34,6 +34,14 @@ const {chromium}=require(process.env.AIDA_PLAYWRIGHT),assert=require("node:asser
  assert.doesNotMatch(await p.inputValue("#draft"),/473199|672854/);
  await p.selectOption("#skill","glasses@1");await tap("use");
  await p.waitForFunction(()=>document.querySelector("#photo").naturalWidth===420);
+ for(let i=2;i<=5;i++){
+   await p.fill("#text","Note "+i);await tap("save");await wait("status",i+" exchanges");
+ }
+ await p.tap("#inspect summary");
+ assert.equal(await p.textContent("#views h3"),"Recent notes · 4 of 5");
+ assert.equal(await p.getAttribute("#views ol","start"),"2");
+ assert.deepEqual(await p.locator("#views li").allTextContents(),["Note 2","Note 3","Note 4","Note 5"]);
+ assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await p.goto(url+"route-check.html");
  await p.setInputFiles("#file",{name:"sample.json",mimeType:"application/json",buffer:Buffer.from(JSON.stringify({routes:{"201":{provider:"openai",prefix:"sk-",segments:["aaaa","bbbb","cccc"]}}}))});
  await p.fill("#pin","201");await tap("test");await wait("status","discarded");
