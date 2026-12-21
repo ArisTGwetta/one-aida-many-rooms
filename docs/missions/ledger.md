@@ -379,3 +379,6 @@ Phone reported a browser/network failure during the upload stage. Exact request 
 
 ### 03D · live iPhone retry succeeded
 Sparks still showed revision two after the 03C attempt. On 03D the phone timed out at send content. After manual retry the phone reported saved and read back with three exchanges, the new fictional meeting place and code in SHORT, LONG unchanged. This does not distinguish a recovered upload from a resend. First-attempt reliability and fresh Sparks recovery of all three notes remain open.
+
+### 03D · live bidirectional note recovery
+Sparks screenshot on Secondary Drive, Aida Home, shows three exchanges and recalls the exact third fictional note from the iPhone after retry. Both directions now demonstrated for explicit scripted notes. Inside this room collapsed, so exact three-entry history on Sparks remains unverified. Phone first-attempt reliability, live Felicity isolation and semantic interpretation remain open.
