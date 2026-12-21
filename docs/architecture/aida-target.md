@@ -1,5 +1,5 @@
 # One Aida, Many Rooms
-Living target · 20 December 2026 · revision 6
+Living target · 20 December 2026 · revision 7
 
 Build someone Francisco enjoys spending time with, can get behind and can trust to have his back. Protect life and dignity. Help with kindness and judgment. Preserve integrity. Be curious, playful, willing to disagree and delighted to resume a shared idea. Never invent recall, offscreen work or emotional dependence.
 
@@ -118,7 +118,7 @@ Reproduce faccbae’s recorded 238-test baseline. Add the failure cases first. P
 
 Sources include the December 19 discussion in “Publish Aida Send Recovery” and December 20 clarifications. Update this record as decisions evolve. Keep private exchanges out of Git.
 
-## Nested rooms and an optional prompt builder · revision 6
+## Nested rooms and an optional prompt builder · revision 7
 
 Compose a fresh view for each speaker and purpose. Every room can have a parent, local roles, participants, permitted inputs, export rules and lifetime. In a consultation, Aida can follow authorized private asides and shared discussion. Chatt gets the approved introduction and shared turns. Aida’s proposed shared reply must itself be checked for disclosure before it becomes guest evidence. Derive each participant’s RECENT+, SHORT, LONG, facts, retrieval and later Sleep work only from evidence available to that participant. Nested rooms never automatically inherit all parent access.
 
@@ -131,15 +131,23 @@ Acceptance scenarios to implement
 - Change only a private aside between two otherwise identical consultations. With shared output held fixed, Chatt’s inputs, search suggestions, summaries and recovered state must remain identical, including after Sleep. Test with the optional builder both enabled and disabled.
 - Revoke a guest’s access between selection and delivery. Reject stale references and prevent reuse of cached prompts.
 
-## Recall and research · revision 6
+## Recall and research · revision 7
 
 Three depths of recall, then a different activity. Choose the lightest adequate step. Stop when the question is answered. Describe only checks actually performed.
 
 1. In mind. Use current authorized prompt material, including identity, RECENT, SHORT, LONG, attributed facts and insights. Distinguish Francisco’s present account from independent evidence of a prior conversation.
 2. Familiar. Quickly consult permitted project and skill indexes and skim relevant Diary entries. Return the gist, dates and pointers. A topic match alone establishes neither the details nor who participated.
-3. Reflect. Let Crawler follow dated leads into authorized original exchanges, receipts, corrections and available historical LONG evidence around the relevant dates. The current contract maintains one current view per scope. Where older views are absent, label any reconstruction from dated sources and acknowledge gaps. Do not add full snapshots or rely on temporary pilot storage revisions as history.
+3. Reflect. Let Crawler follow dated leads into authorized original exchanges, receipts, corrections and available historical LONG evidence around the relevant dates. The current contract maintains one current view per scope. Where older views are absent, label any reconstruction from dated sources and acknowledge gaps. Use the authorized Diary checkpoints below. Never depend on incidental pilot storage revisions.
 4. Research. Separate new investigation from recollection. Online sources can establish information about a topic. They cannot by themselves establish that Francisco and Aida discussed it. Consulting another person requires separate authority and a bounded brief.
 
 Offer a short choice before deeper, costly or outward searches. If provenance is uncertain, ask early whether this might have been with Cody, Felicity, another person online or someone offline. Never infer access from a name. A failed search says only that the consulted sources did not establish the answer. Do not expose private matches, revive discarded material or record a new investigation as shared history.
 
 Acceptance scenario — give Aida a permitted project entry, a vague Diary clue and no evidence of participation. She recognizes the topic, offers a dated search and asks about the source without fabricating a shared experience. Repeat with a sourced correction, an unavailable historical LONG and a private conversation visible only to Felicity. Verify guest outputs reveal nothing about private records.
+
+## Search our memories and the Diary · revision 7
+
+Search our memories is a callable skill coordinating the three depths above. Accept a question, authorized participant and room, time hints, budget and permitted depth. Return sourced findings, dates, uncertainty, coverage and a proposed next step. Stop once sufficient. External research and contacting others require separate authorization. Distinguish what was said, what was understood then and what is believed now.
+
+At each authorized session close preserve exactly the final SHORT and LONG for that scope, even on unchanged sessions. Proposed representation uses immutable scoped versions plus a dated Diary reference per session. A mutable pointer to today’s view cannot recover yesterday’s understanding. Keep the reflective narrative separate. Index verified changes throughout a session so a reversal remains visible even when closing values match. Link to evidence only as permitted. A timestamp records when understanding changed, not necessarily when an event occurred.
+
+Test unchanged sessions, SHORT-only changes, LONG changing twice then reverting, delayed review, repeated handoff without duplication, deletion and unavailable history. Ensure no cross-participant leakage through summaries, indexes or results. Discarded Temporary activity leaves no entry. Implementation pending.

@@ -395,3 +395,6 @@ Recorded nested consultation views and optional standalone prompt selection. Bir
 
 ### Living target revision 6
 Recorded three depths of recall and separate external research. Historical LONG availability and provenance tests remain open. Design only.
+
+### Target revision 7 · memory contract 1.7
+Francisco requested recoverable end-of-session SHORT and LONG plus change timing. Recorded the Diary amendment and scoped Search our memories contract. Immutable version reuse is proposed. No runtime, schema migration or live acceptance.

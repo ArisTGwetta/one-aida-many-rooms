@@ -82,3 +82,6 @@ Steps 02–05. M1/M5 enforce audience and source access before and after M7 sele
 
 ### M2/M7 · Recall and research
 Living target revision 6. M7 assesses in-context evidence, M2 supplies scoped pointers, M10 follows authorized dated evidence and M8 handles separately authorized external investigation. M1/M5 enforce audience, source and retention throughout. Proposed behavior, no extra mandatory model calls.
+
+### Search our memories · steps 02–07
+M8 exposes one search skill. M2 retrieves evidence, M7 evaluates sufficiency, M3/M4 supply views, M5/M6 preserve authorized version history and M10 provides dated Diary access. M1 limits every stage. Contract 1.7, target revision 7. Design only.

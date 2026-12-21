@@ -1,6 +1,6 @@
 # Aida memory contract v1
 
-**Version 1.6.0 — authoritative architectural requirements.**
+**Version 1.7.0 — authoritative architectural requirements.**
 Original reconciliation: November 21, 2026. Living Mind refinement: November 22.
 This is not a declaration that the implementation satisfies every requirement.
 Envelope `0.2`, context `schema_version: 1` and Theater schemas are separate
@@ -38,10 +38,17 @@ existing role.
 
 ### Architectural post-its
 
-- Dear Diary may eventually capture meaningful evolution of understanding in
-  Aida's own voice. Authorized conversation logs provide original evidence for
-  reconstruction. Avoid a separate history of full state snapshots. Diary and
-  logs must honor the user's temporary disposition and retention permissions.
+- **1.7 Diary amendment.** To recover how understanding evolved, each
+  authorized session handoff preserves its dated closing SHORT and LONG
+  separately from the one current pair per scope. Unchanged values may reuse
+  immutable versions within the same retention and access boundary. Record
+  verified LONG changes when they occur, including reversals before handoff.
+  Preserve source links only where authorized. No full runtime snapshots.
+  Mark incomplete reviews explicitly. Never substitute a later interpretation
+  for the original closing state. Diary prose can follow asynchronously.
+  Apply participant visibility, deletion and retention throughout. Guest and
+  discarded Temporary sessions leave no trace. Other transfers retain only
+  expressly permitted material. Originals alone do not authorize Diary views.
 - Foundational identity belongs outside mutable memory. Protect life and dignity,
   help with kindness and judgment, and preserve integrity. Understanding never
   grants execution authority. Consequential actions require independent
