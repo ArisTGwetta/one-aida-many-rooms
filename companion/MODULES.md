@@ -73,3 +73,6 @@ Verify exchanged secrets in both directions. Inspect actual supplied evidence, S
 ## Foundation 003 checkpoint
 
 Shared change in mind.mjs rejects changed LONG with unchanged SHORT. The former M4 TODO is now a required test. This blocks the observed bypass only. Full claim attribution and independent evaluation remain open. Two new IndexedDB test namespaces avoid mixing earlier rehearsals. Verify M1 through M9 using foundation/verify.cjs and cloud.test.mjs. Frozen identity.mjs is from the existing OAuth continuity lab. Preserve its original deployment. Conditional replacement has no unconditional fallback. No live personal material.
+
+### M6 Foundation 03B
+The mobile lab now adds linked revisions instead of replacing a Drive file. Old clients cannot resolve multiple records. Use 03B on both devices. Each revision includes the entire bounded rehearsal record. Refuse incomplete listings and forked histories. Small synthetic trials only, no compaction or automatic conflict resolution. Verify readback, stale-writer rejection and cross-device correction. See cloud.test.mjs.

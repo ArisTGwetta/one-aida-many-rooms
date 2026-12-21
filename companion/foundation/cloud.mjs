@@ -1,6 +1,6 @@
 // Browser adapters for the secondary-account experiment. Only new lab-owned
 // folders and versioned pilot records. Never use the original OAuth project.
-import {driveStore} from "../store.mjs";
+import {driveStore} from "../store.mjs?v=03b";
 import {check} from "../mind.mjs";
 import {verify,scopes} from "./identity.mjs";
 export {scopes};
@@ -47,7 +47,7 @@ export async function connect(response,email,storage,request=fetch){
     if(!folder)return null;
     const guard=async()=>check((await locate(person)).folder===folder,"Folder changed. Disconnect.");
     const adapter={
-      generateId:id,
+      appendOnly:true,generateId:id,
       async list(query){
         await guard();
         query.set("fields","files(id,appProperties,shared,ownedByMe),incompleteSearch,nextPageToken");
@@ -58,11 +58,6 @@ export async function connect(response,email,storage,request=fetch){
       async readVersioned(file){
         const r=await call(api+"/"+valid(file)+"?alt=media");
         return {etag:r.headers.get("etag"),record:await r.json()};
-      },
-      async replaceVersioned(file,record,etag){
-        check(etag&&/^"[^"]+"$/.test(etag),"No strong revision tag. Overwrite refused.");
-        await guard();
-        await call(upload+"/"+valid(file)+"?uploadType=media","PATCH",JSON.stringify(record),{"Content-Type":json,"If-Match":etag});
       },
       async uploadJson(file,name,appProperties,record){
         await guard();

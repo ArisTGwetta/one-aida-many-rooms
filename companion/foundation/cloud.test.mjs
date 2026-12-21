@@ -23,7 +23,7 @@ test("OAuth rejects wrong address before any Drive request",async()=>{
 test("two independent clients, scoped cloud records, correction, stale writer, private folder check",async()=>{
  const files=new Map();let serial=0;
  const fake=async(url,options)=>{
-   const u=new URL(url),key=u.pathname.split("/").at(-1);
+   assert.notEqual(options.method,"PATCH");const u=new URL(url),key=u.pathname.split("/").at(-1);
    if(key==="userinfo")return Response.json({sub:"fake",email_verified:true,email:account});
    if(key==="generateIds")return Response.json({ids:["id"+ ++serial]});
    if(options.method==="POST"){
@@ -40,7 +40,7 @@ test("two independent clients, scoped cloud records, correction, stale writer, p
      assert.equal(options.headers["If-Match"],'"'+f.v+'"');
      f.record=JSON.parse(options.body);f.v++;
    }
-   return Response.json(f.record,{headers:{etag:'"'+f.v+'"'}});
+   return Response.json(f.record);
  };
  const phone=await connect(response,account,storage(),fake),desktop=await connect(response,account,storage(),fake);
  assert.equal(await phone("aida"),null);
@@ -51,9 +51,20 @@ test("two independent clients, scoped cloud records, correction, stale writer, p
  const stale=await new Mind(await phone("aida"),model).open();
  assert.equal(b.state.short,"amber");
  await b.send("blue");await b.finish();
+ assert.equal(files.get("id2").record.short,"amber");
+ assert.equal(files.get("id3").appProperties.previous,"id2");
  await assert.rejects(stale.send("red"),/changed/);
  assert.equal((await (await phone("aida")).read("Everyday")).short,"blue");
  assert.equal((await (await phone("felicity",true)).read("Everyday")).short,"");
+ const fork=structuredClone(files.get("id3"));fork.id="fork";files.set("fork",fork);
+ await assert.rejects((await phone("aida")).read("Everyday"),/Conflicting/);
  files.get("id1").shared=true;
  await assert.rejects(phone("aida"),/private/);
+});
+
+import {pendingMessage} from "./pending.mjs";
+test("Pending save reports the safe reason without disclosing raw errors",()=>{
+ assert.match(pendingMessage(Error("No strong revision tag. Overwrite refused.")),/Overwrite blocked/);
+ assert.match(pendingMessage(Error("Drive write unconfirmed. Retry the save.")),/Readback/);
+ assert.doesNotMatch(pendingMessage(Error("private marker")),/private marker/);
 });

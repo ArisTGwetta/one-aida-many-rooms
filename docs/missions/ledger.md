@@ -359,3 +359,6 @@ Canonical aida-v1 source 99df6a7, mobile-lab and pages-preview-7827a28 publicati
 ### Foundation 003 · live Sparks to iPhone recovery
 
 User screenshots for cdb48ff show Secondary Drive readback on Sparks while Awake and exact recovery on iPhone in Recall, SHORT and recent notes. LONG stayed unchanged. Scripted note, no model inference. Next test phone correction and fresh desktop recovery with both originals, then Felicity isolation.
+
+### Foundation 03B · correction recovery
+Original iPhone correction unconfirmed. Desktop Wake still showed original. Old pending UI hid underlying cause. Strong revision header absence possible but unproven. Opt-in append-only adapter preserves previous records. New safe pending diagnostics. 251/251 tests and local Chrome rehearsal passed. Live correction unverified.
