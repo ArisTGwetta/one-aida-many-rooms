@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Aida Experimental · OAuth lab</title>
+<style>
+*{box-sizing:border-box}body{background:#101827;color:#eef5ff;font:17px/1.55 system-ui;margin:0;padding:7vh 5vw}
+main{max-width:32rem;margin:auto}small{letter-spacing:.14em;color:#82e4d3;font-weight:700}
+h1{font-size:2.1rem;line-height:1.15;margin:.5em 0}p,li{color:#c1cfe2;overflow-wrap:anywhere}
+input,button{font:inherit;width:100%;padding:13px;border-radius:10px;margin:6px 0;border:1px solid #566781;background:#19283d;color:inherit}
+button{cursor:pointer;font-weight:650}button.primary{background:#82e4d3;color:#102435}button:disabled{opacity:.46;cursor:default}
+section{border-top:1px solid #43536b;margin-top:22px;padding-top:12px}ol{padding-left:24px}
+fieldset{border:0;margin:0;padding:0;min-width:0}select{display:block;width:100%;padding:12px;font:inherit;border-radius:10px;margin:8px 0}
+#status{border-left:3px solid #82e4d3;padding-left:14px}#pair{color:#82e4d3;font:bold clamp(17px,4.7vw,26px) monospace;overflow-wrap:anywhere}
+</style>
+<main>
+<small>AIDA / EXPERIMENTAL</small>
+<h1>One file, two devices</h1>
+<div id="signin">
+<p>Start on desktop. Use only your secondary Google account on both devices. Each browser saves a fingerprint of the account when you create or pair. Sign-in tokens stay in memory.</p>
+<label>Secondary Google email<input type="email" autocomplete="off" required id="address"></label>
+<button class="primary" disabled id="connect">Connect with Google</button>
+</div>
+<p id="identity"></p>
+<p id="status" role="status">Waiting for Google sign-in…</p>
+<div hidden id="login">
+<fieldset id="options">
+<label>Device<select id="role" autocomplete="off">
+<option value="new">Desktop · start a new test</option>
+<option value="phone">Phone · join a test</option>
+<option value="resume">Desktop · resume a test</option>
+</select></label>
+<input id="code" hidden aria-label="Desktop pairing code" placeholder="Desktop pairing code" autocomplete="off" spellcheck="false">
+<button class="primary" id="begin">Create one disposable file</button>
+</fieldset>
+<div id="pair"></div>
+<p id="filename"></p>
+<fieldset id="actions"></fieldset>
+<p>Keep the desktop code private until cleanup. If interrupted, reconnect and choose Desktop · resume a test. The file remains in Drive until you delete it.</p>
+</div>
+<button id="disconnect">Disconnect this page</button>
+</main>
+<script type="module" src="./ui.mjs"></script>
+</html>
