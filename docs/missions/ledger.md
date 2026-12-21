@@ -355,3 +355,7 @@ Baseline 247ab0a. Companion README describes build, boundaries and next test. 25
 ### Foundation 003 · publication and return point
 
 Canonical aida-v1 source 99df6a7, mobile-lab and pages-preview-7827a28 publication cdb48ff. [Mobile Home](https://aristgwetta.github.io/one-aida-many-rooms/candidate/mobile/?v=cdb48ff) passed isolated Chrome touch verification at 360px including actual portrait availability, local reload, three tools, separate project and synthetic route. Canonical 250/250 offline. No live cloud sign-in or provider request by Cody. Next gate when Francisco returns is one fictional note in Aida Home using only the secondary account, recovery on the other device, correction with strong revision guard and isolation in Felicity Home. No personal migration. PIN check is local only. Do not confuse explicit note rehearsal with conversational AI. Keep the older Room Keys URL as a reference.
+
+### Foundation 003 · live Sparks to iPhone recovery
+
+User screenshots for cdb48ff show Secondary Drive readback on Sparks while Awake and exact recovery on iPhone in Recall, SHORT and recent notes. LONG stayed unchanged. Scripted note, no model inference. Next test phone correction and fresh desktop recovery with both originals, then Felicity isolation.
