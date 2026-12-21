@@ -88,3 +88,6 @@ M8 exposes one search skill. M2 retrieves evidence, M7 evaluates sufficiency, M3
 
 ### Foundation 004/005 · target revision 8
 M7 emits structured results. M9 consumes scoped presentation cues. M8 resolves capability-specific operations and participant options behind stable entry points. M5 gates side effects. M10 exchanges versioned handoffs with Awake. Proposed interfaces, no runtime change.
+
+### M2/M5/M6/M10 · complete evidence and handoff
+Target revision 9 separates bounded prompt, full permitted journal, pinned session close, per-reviewer progress and delivery. 03E room records retain original notes but do not implement the complete archive or asynchronous protocol.
