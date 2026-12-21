@@ -85,3 +85,6 @@ Living target revision 6. M7 assesses in-context evidence, M2 supplies scoped po
 
 ### Search our memories · steps 02–07
 M8 exposes one search skill. M2 retrieves evidence, M7 evaluates sufficiency, M3/M4 supply views, M5/M6 preserve authorized version history and M10 provides dated Diary access. M1 limits every stage. Contract 1.7, target revision 7. Design only.
+
+### Foundation 004/005 · target revision 8
+M7 emits structured results. M9 consumes scoped presentation cues. M8 resolves capability-specific operations and participant options behind stable entry points. M5 gates side effects. M10 exchanges versioned handoffs with Awake. Proposed interfaces, no runtime change.

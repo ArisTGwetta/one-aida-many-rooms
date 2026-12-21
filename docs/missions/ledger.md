@@ -398,3 +398,6 @@ Recorded three depths of recall and separate external research. Historical LONG 
 
 ### Target revision 7 · memory contract 1.7
 Francisco requested recoverable end-of-session SHORT and LONG plus change timing. Recorded the Diary amendment and scoped Search our memories contract. Immutable version reuse is proposed. No runtime, schema migration or live acceptance.
+
+### Target revision 8
+Recorded direct routing of existing response fields, expandable operation catalogs, minimal complete Awake examples and reciprocal Awake/Sleep contracts. See the living target. Design only.
