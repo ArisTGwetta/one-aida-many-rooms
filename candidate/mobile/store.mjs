@@ -43,12 +43,37 @@ export function driveStore(drive,folder){
   check(/^[\w-]+$/.test(folder));
   const marker="aida-companion-room-v2";
   const issued=new Map();
+  const append=drive.appendOnly===true;
   async function locate(room) {
     const bytes=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(room));
     const key=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,"0")).join("");
-    const query=new URLSearchParams({q:"'"+folder+"' in parents and trashed = false and mimeType = 'application/json' and appProperties has { key='aidaMemory' and value='"+marker+"' } and appProperties has { key='room' and value='"+key+"' }",fields:"files(id,appProperties),incompleteSearch,nextPageToken",pageSize:"2"});
+    const query=new URLSearchParams({q:"'"+folder+"' in parents and trashed = false and mimeType = 'application/json' and appProperties has { key='aidaMemory' and value='"+marker+"' } and appProperties has { key='room' and value='"+key+"' }",fields:"files(id,appProperties),incompleteSearch,nextPageToken",pageSize:append?"100":"2"});
     const page=await drive.list(query);
-    check(!page.incompleteSearch&&!page.nextPageToken&&Array.isArray(page.files)&&page.files.length<=1,"Ambiguous or incomplete room list. No write attempted.");
+    check(!page.incompleteSearch&&!page.nextPageToken&&Array.isArray(page.files)&&(append||page.files.length<=1),"Ambiguous or incomplete room list. No write attempted.");
+    if(append&&page.files.length){
+      const files=new Map();
+      const parents=new Set();
+      for(const f of page.files){
+        const props=f.appProperties;
+        check(props?.room===key&&props.aidaMemory===marker&&!files.has(f.id),"Invalid room history.");
+        files.set(f.id,f);
+        if(props.previous)parents.add(props.previous);
+      }
+      const heads=page.files.filter(f=>!parents.has(f.id));
+      check(heads.length===1,"Conflicting room revisions. Both copies preserved.");
+      let f=heads[0],depth=0;
+      while(f){
+        check(++depth<=files.size,"Invalid room history.");
+        if(!f.appProperties.previous)break;
+        f=files.get(f.appProperties.previous);
+        check(f,"Incomplete room history. Retry the save.");
+      }
+      check(depth===files.size,"Incomplete room history. Retry the save.");
+      const head=heads[0];
+      const {record}=await drive.readVersioned(head.id);
+      check(!head.appProperties.previous||String(record.revision)===head.appProperties.rev,"Wrong revision.");
+      return {key,id:head.id,record:validate(record,room)};
+    }
     const file=page.files[0];
     if(!file)return {key,record:empty(room)};
     check(file.appProperties?.room===key&&file.appProperties.aidaMemory===marker,"Wrong room marker.");
@@ -61,10 +86,13 @@ export function driveStore(drive,folder){
       const found=await locate(next.room);
       if(!authorizeWrite(found.record,next,prior))return found.record;
       check(JSON.stringify(next).length<1000000,"Pilot room is full. Export and review before continuing.");
-      if(found.id)await drive.replaceVersioned(found.id,next,found.etag);
+      if(found.id&&!append)await drive.replaceVersioned(found.id,next,found.etag);
       else{
-        if(!issued.has(found.key))issued.set(found.key,await drive.generateId());
-        await drive.uploadJson(issued.get(found.key),"aida-room-"+found.key+".json",{aidaMemory:marker,room:found.key},next);
+        const slot=found.key+"@"+prior;
+        if(!issued.has(slot))issued.set(slot,await drive.generateId());
+        const props={aidaMemory:marker,room:found.key};
+        if(append&&found.id)Object.assign(props,{previous:found.id,rev:String(next.revision)});
+        await drive.uploadJson(issued.get(slot),"aida-room-"+found.key+(append?"-r"+next.revision:"")+".json",props,next);
       }
       const saved=await locate(next.room);
       check(equal(next,saved.record),"Drive write unconfirmed. Retry the save.");
