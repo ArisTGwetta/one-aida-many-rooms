@@ -386,3 +386,6 @@ Sparks screenshot on Secondary Drive, Aida Home, shows three exchanges and recal
 ### 03E · numbered notes
 Francisco confirmed all three original notes in order on Sparks, latest in SHORT and unchanged LONG on 03D. M9 now displays the visible count and total with numbered separated notes. Mobile rehearsal checked notes 2–5 of five. Storage unchanged.
 03D live secondary Drive on Sparks showed Felicity Home empty, zero exchanges and no recalled note after Aida Home had three. Reverse direction and independent post-Sleep isolation open. 03E source 098f13f published 722e1bf. Public 360px Chrome rehearsal passed, including visible counts and numbering.
+
+### 03D · live two-way Home isolation on Sparks
+On secondary Drive, after the Felicity handoff, Aida Home recalled the castle and displayed her original three exchanges only. Switching back, Felicity Home recalled the café and displayed her single exchange only. Each SHORT matched its own note, LONG unchanged. Live scoped scripted storage and retrieval passed for this sequence. No evidence yet for isolation during live model calls or asynchronous Sleep. Keep both as independent acceptance gates.
