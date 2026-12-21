@@ -1,4 +1,4 @@
-import {empty,validate,check,sameRecord} from "./mind.mjs?v=03c";
+import {empty,validate,check,sameRecord} from "./mind.mjs?v=03d";
 
 
 const equal=sameRecord;
