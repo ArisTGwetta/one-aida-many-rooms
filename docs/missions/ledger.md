@@ -347,3 +347,7 @@ From fdcc6f8. Chrome 360px touch emulation passed local Sleep, switch, reload, b
 ### December 20 · Authorized mobile laboratory publication
 
 Source fe837c2. Experiment branch mobile-lab and Pages branch pages-preview-7827a28 published 2bb1b99a00b5b9ef5cbd7cdc71a22c73e803ee20. Only candidate/mobile-lab.html added. [Phone test](https://aristgwetta.github.io/one-aida-many-rooms/candidate/mobile-lab.html?test=1) returned HTTP 200, matching artifact digest and passed the 360px touch Chrome rehearsal. Physical phone pending. Same origin and sibling OAuth config. Offline lab has no network access, credential loading, real Drive or hosted inference. Preserve existing entry points. Update this lab in place. Roll back only the lab file if needed.
+
+### Foundation 003 · mobile Home and offline credential check
+
+Baseline 247ab0a. Companion README describes build, boundaries and next test. 250/250 Node checks and isolated mobile rehearsal passed. Simulated cloud clients showed scoped creation, correction, stale writer rejection and account mismatch. Real OAuth lab previously showed cross-device disposable file recovery, user requested deletion without confirmed readback. This build has no verified live Drive write yet. Preserve primary storage. Treat Snail as an independently authorized future cross-account capability. Aida belongs on the secondary account. Never put private fragments or identifiers in public artifacts.

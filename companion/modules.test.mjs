@@ -45,9 +45,7 @@ test("M3 sword • successive SHORT changes survive reopening without changing L
   assert.deepEqual((await open(null,"Everyday")).state,empty("Everyday"));
 });
 
-test("M4 number • unsupported LONG must leave evidence pending", {
-  todo:process.env.AIDA_STRICT_TARGETS === "1" ? false : "Open design gap. Require sourced SHORT before admitting new conversational claims."
-}, async () => {
+test("M4 number • unsupported LONG must leave evidence pending", async () => {
   const open = fixture();
   const message = "Remember fictional beacon 731942 for later.";
   await (await open(propose(null,"Beacon 731942."),"Beacon")).send(message);

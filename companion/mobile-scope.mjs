@@ -1,7 +1,8 @@
 // Only the isolated mobile rehearsal can select these separate stores.
-export function rehearsalStore(person,open){
+export function rehearsalStore(person,open,prefix="mobile-test-"){
   if(!["aida","felicity"].includes(person))throw Error("Unknown rehearsal identity");
-  return open("mobile-test-"+person);
+  if(!["mobile-test-","foundation003-"].includes(prefix))throw Error("Unknown rehearsal store");
+  return open(prefix+person);
 }
 
 // Test-only partition. Legacy proposal destinations are labels inside this

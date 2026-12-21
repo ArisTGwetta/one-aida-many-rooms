@@ -69,3 +69,7 @@ Mark a skill phone-ready only after actual device verification. For steps 01–0
 | Home continuity | Private rehearsal stores per identity | Authenticated identity binding and shared storage still open. |
 
 Verify exchanged secrets in both directions. Inspect actual supplied evidence, SHORT, LONG, stored runs, proposals, room changes, temporary discard, caches, and recovered context. Keep real secrets out of tests. Physical device, shared authority, scheduled runs, proposal adoption and advisor isolation remain open.
+
+## Foundation 003 checkpoint
+
+Shared change in mind.mjs rejects changed LONG with unchanged SHORT. The former M4 TODO is now a required test. This blocks the observed bypass only. Full claim attribution and independent evaluation remain open. Two new IndexedDB test namespaces avoid mixing earlier rehearsals. Verify M1 through M9 using foundation/verify.cjs and cloud.test.mjs. Frozen identity.mjs is from the existing OAuth continuity lab. Preserve its original deployment. Conditional replacement has no unconditional fallback. No live personal material.

@@ -77,6 +77,7 @@ export function applyReview(s,r,until) {
   // Do not advance either view or the evidence cursor if LONG is missing.
   const short=nextView(s.short,r.short,1200);
   const long=nextView(s.long,r.long,1800);
+  check(long===s.long || short!==s.short,"A changed LONG needs a new SHORT. Review again.");
   const entry={sources:ids,reason:r.reason,shortChanged:short!==s.short,longChanged:long!==s.long,at:new Date().toISOString()};
   s.reviews.push(entry);
   Object.assign(s,{short,long,through:until});

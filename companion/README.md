@@ -43,3 +43,13 @@ From the repository root run node companion/build-community.mjs PATH_TO_NEW_HTML
 Run node companion/build-mobile.mjs NEW_HTML_PATH from the root. With AIDA_PLAYWRIGHT set as above, run node companion/verify-mobile.cjs NEW_HTML_PATH. Use only fictional numeric beacons. The offline HTML includes selected owned browser functions, no real catalog, Drive identifiers, API credentials or live transports. Requires browser support for script modules, IndexedDB, crypto and gzip decompression. Local file handling varies on phones. Test under an approved HTTPS origin before mobile acceptance.
 
 The browser uses new mobile-test-aida and mobile-test-felicity namespaces. The switch is a demonstration, not a login. A tab reload restores local records. Sleep here only closes the pilot session. The independent Node test in mobile-scope.test.mjs exercises the earlier Sleep proposal engine with synthetic journal, provider and partitioned in-memory queues.
+
+## Foundation 003 · mobile Home
+
+Build with node companion/foundation/build.mjs NEW_OUTPUT_DIRECTORY. Test with AIDA_PLAYWRIGHT configured as above and node companion/foundation/verify.cjs NEW_OUTPUT_DIRECTORY. A third argument such as ?v=BUILD runs the same tests on the public page in a clean browser. Only use synthetic PIN fixtures in automation. The served build expects ../portraits/ beside its directory.
+
+Steps 01–06. M1 separates people by local DB or private lab folder, then room. M2–M5 use explicit short test notes. M6 adapts Drive to the existing conditional storage contract. M7 is disconnected. M8 uses actual browser functions on sample data. M9 reuses Aida portraits and a Felicity monogram. M10 only hands off.
+
+Google sign-in is opt-in, inherits the lab binding from OAuth continuity 9da204c and requests the same scopes. Only use the registered secondary test account. Create each missing folder once on one device. Disconnect to forget the access token in the page. Local and cloud histories stay distinct. No scheduled work or cleanup. Never assume a missing folder proves first use. Duplicate folders fail closed. Simulated conditional updates require an exposed strong ETag. Check actual Drive behavior before accepting a correction. A missing tag blocks replacement. Simultaneous initialization, account allowlisting, offline synchronization and large histories remain open.
+
+The route checker is a standalone offline download with no network, storage or provider use. It assembles the private route transiently for a format check. No real route, fragment or key belongs in the repo or published assets. Never treat a three-digit selection as encryption. Do not migrate private records or provider credentials through this rehearsal.

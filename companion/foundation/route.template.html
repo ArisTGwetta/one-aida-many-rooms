@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<title>Private route check</title>
+<style>body{font:16px/1.5 system-ui;max-width:31rem;margin:2rem auto;color:#153b40;background:#faf7ee;padding:0 1rem}
+input,button{display:block;font:inherit;margin:8px 0 20px;max-width:100%}button,input[type=password]{padding:12px;border-radius:12px;border:1px solid #92aaa6}button{background:#165951;color:white}</style>
+<h2>Private route check</h2>
+<p>Use the existing OpenAI fragment file on your own device. This offline check assembles the route, checks its format and discards it. It cannot verify the account or make calls.</p>
+<label>Fragment file<input id="file" type="file" accept=".json"></label>
+<label>Three-digit route<input id="pin" type="password" inputmode="numeric" maxlength="3" autocomplete="off"></label>
+<button id="test">Check and clear</button><p id="status" role="status"></p>
+<script>
+/*ASSEMBLE*/
+const file=document.querySelector("#file"),pin=document.querySelector("#pin"),statusLine=document.querySelector("#status");
+function wipe(){file.value="";pin.value=""}
+window.addEventListener("pagehide",wipe);
+document.querySelector("#test").onclick=async()=>{
+ const f=file.files[0],code=pin.value;wipe();
+ try{
+   if(!f||f.size>65536)throw Error();
+   assemble(JSON.parse(await f.text()),code);
+   statusLine.textContent="Route assembled and discarded. Provider untested.";
+ }catch{statusLine.textContent="Check file and route. Nothing retained."}
+};
+</script></html>
