@@ -5,7 +5,7 @@ import {welcomeBack} from "../foundation/returning.mjs";
 import {calculator,packet,placeholders,project,rehearsalModel} from "./core.mjs";
 const $=id=>document.getElementById(id);
 const put=(id,text)=>$(id).textContent=text;
-const store=localStore("awake01");
+const store=localStore(labKey?"awake04":"awake01");
 let mind,scope,hub,action,busy=false,room=everyday,greeting,away;
 function lines(id,values){
   $(id).replaceChildren(...values.map(text=>Object.assign(document.createElement("p"),{textContent:text})));
@@ -69,7 +69,17 @@ function showMemory(s){
   $("history").replaceChildren(...cards);
 }
 $("review").onclick=()=>run(async()=>{await mind.settle();draw()});
+function currentPacket(){
+  return {...packet(mind,hub.menu(scope),greeting,away),...(labKey?attached(mind):{})};
+}
 function draw(){
+  if(labKey){
+    const incoming=attached(mind).handoff;
+    put("incoming",incoming?"Last approved note from "+incoming.from+" · "+incoming.note:"No incoming handoff.");
+    put("transferTo",room===everyday?"Send to Alpha":"Send to Home");
+    put("accepted",JSON.stringify({revision:mind.state.revision,through:mind.state.through,
+      lastReview:mind.state.reviews.at(-1),lastCalculation:mind.state.calculations?.at(-1)},null,2));
+  }
   const s=mind.state,menu=hub.menu(scope);
   put("info",[s.long&&"Goal · "+s.long,s.short&&"Now · "+s.short].filter(Boolean).join(" / ")||"Set a goal or a next step to start this room.");
   const turns=s.log.map(t=>"Francisco · "+t.user+"\nAida · "+t.aida);
@@ -82,13 +92,15 @@ function draw(){
     "Rehearsal · skills, projects, unavailable and sleepInbox."
   ]);
   lines("archive",turns.map((t,i)=>s.log[i].at+" · "+t));
-  put("inspect",JSON.stringify(packet(mind,menu,greeting,away),null,2));
+  put("inspect",JSON.stringify(currentPacket(),null,2));
   lines("catalog",["Project Alpha · Local room",...menu.map(x=>x.title+" · Add or subtract here"),
     ...Object.entries(placeholders).map(([name,description])=>name+" · "+description+" — unavailable in this rehearsal")]);
   put("status","Saved locally · "+s.log.length+" exchanges · Revision "+s.revision);
   $("body").hidden=false;
+  if(labKey)$("text").placeholder="Phi-4 · Fictional data only";
 }
 function clearRoom(){
+  if(labKey){put("trace","");put("accepted","");put("incoming","");$("note").value=""}
   if(scope)scope.open=false;
   $("tools").close();$("desk").close();shown=0;
   $("mode").value="line";$("mode").onchange();
@@ -97,11 +109,28 @@ function clearRoom(){
   for(const id of ["log","archive","inspect","info","table","receipt","current","parent","batch","scopeName","history","sources","place","catalog"])put(id,"");
   $("chat").reset();$("calc").reset();action=null;mind=null;
 }
-async function enter(next){
+async function enter(next,transfer){
   if(mind)await mind.finish();
   clearRoom();room=next;
   scope={open:true};hub=calculator(scope);
-  mind=await new AwakeMind(store,evolve(rehearsalModel(hub,scope,()=>action),()=>action),room).open();
+  const command=()=>action;
+  const fallback=evolve(rehearsalModel(hub,scope,command),command);
+  const traces=[];
+  const model=labKey?connected({command,hub,scope,fallback,
+    preview:currentPacket,
+    trace(value){traces.push(value);if(traces.length>4)traces.shift();put("trace",JSON.stringify(traces,null,2))},
+    async invoke(kind,data){
+      put("notice",kind==="review"?"Reviewing this room…":"Thinking on Sparks…");
+      try{
+        const r=await fetch("/"+kind,{method:"POST",headers:{"X-Awake":labKey,"Content-Type":"application/json"},
+          body:JSON.stringify(data),redirect:"error",signal:AbortSignal.timeout(190000)});
+        if(!r.ok)throw Error("Sparks unavailable or busy. Check the local service and retry.");
+        return await r.json();
+      }finally{put("notice","")}
+    }
+  }):fallback;
+  mind=await new AwakeMind(store,model,room).open();
+  if(labKey)mind.receiptForTurn=id=>action?.receipt?.turn===id?action.receipt:null;
   const home=room===everyday,h=new Date().getHours();
   greeting=home?"Good "+(h<12?"morning":h<18?"afternoon":"evening")+", handsome!":mind.state.log.length?"Back to Alpha, partner.":"What shall we build, partner?";
   away=home?welcomeBack(Date.now()-Date.parse(mind.state.log.at(-1)?.at)):null;
@@ -110,6 +139,11 @@ async function enter(next){
   put("table","Ready for a calculation.");put("receipt","Whole numbers · On device · Free");
   $("home").setAttribute("aria-pressed",home);$("alpha").setAttribute("aria-pressed",!home);
   put("wake","Sleep");draw();
+  if(transfer){
+    const s=structuredClone(mind.state);
+    (s.handoffs??=[]).push(transfer);
+    await mind.commit(s);draw();put("notice","Approved note delivered.");
+  }
 }
 async function run(fn){
   if(busy)return;
@@ -123,7 +157,10 @@ async function run(fn){
 }
 function saved(){
   draw();
-  if(action.kind==="calculate"){
+  if(action.receipt){
+    put("table",action.receipt.equation);put("receipt","Calculator v1 · "+room+" · Saved locally");
+    $("face").src=faces.happy1;$("chat").reset();$("mode").onchange();$("desk").showModal();
+  }else if(action.kind==="calculate"){
     const t=mind.state.log.at(-1);
     put("table",t.aida);put("receipt","Calculator v1 · "+room+" · "+t.at+" · Verified locally");
     $("face").src=faces.happy1;
@@ -160,3 +197,9 @@ $("calc").onsubmit=e=>{
   });
 };
 run(()=>enter(everyday));
+if(labKey)$("transfer").onsubmit=e=>{
+  e.preventDefault();run(()=>{
+    const to=room===everyday?project:everyday;
+    return enter(to,handoff(room,to,$("note").value));
+  });
+};

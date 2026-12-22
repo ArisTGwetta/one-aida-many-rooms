@@ -1,0 +1,58 @@
+const {chromium}=require(process.env.AIDA_PLAYWRIGHT);
+const assert=require("node:assert/strict");
+const {spawn}=require("node:child_process");
+const origin="http://127.0.0.1:8798";
+(async()=>{
+ const server=spawn(process.execPath,["companion/awake/server04.mjs"],{windowsHide:true});
+ server.stderr.pipe(process.stderr);
+ let browser;
+ try{
+  await new Promise((ok,fail)=>{server.stdout.once("data",ok);server.once("exit",()=>fail(Error("Port unavailable")))});
+  assert.equal((await fetch(origin+"/chat",{method:"POST"})).status,403);
+  browser=await chromium.launch({channel:"chrome",headless:true});
+  const page=await browser.newPage({viewport:{width:360,height:780},hasTouch:true,isMobile:true});
+  page.setDefaultTimeout(200000);
+  page.on("pageerror",e=>console.error(e.message));
+  await page.goto(origin);
+  const tap=id=>page.tap("#"+id);
+  const wait=(id,text)=>page.locator("#"+id).filter({hasText:text}).waitFor();
+  const send=async(value,mode="line")=>{
+    await page.selectOption("#mode",mode);await page.fill("#text",value);await page.tap("#chat button");
+    await page.waitForFunction(()=>!document.querySelector("#text").disabled);
+    assert.equal(await page.textContent("#notice"),"");
+    console.log((await page.locator("#log article").last().textContent()).slice(0,220));
+  };
+  await wait("place","Home");await send("Home marker indigo","goal");
+  const alpha=async()=>{await tap("openTools");await tap("alpha");await wait("place","Alpha")};
+  await alpha();
+  await send("Our project is growing roses on the moon. We own 12 seeds.");
+  await send("Correction: we own 21 seeds, not 12. Our greenhouse is blue.");
+  await send("Our next step is to install the glass bell. No other plans yet.");
+  await tap("openTools");console.log(await page.textContent("#current"));
+  assert.match(await page.textContent("#current"),/21/);
+  assert(!((await page.textContent("#current")).includes("indigo")));
+  assert.match(JSON.parse(await page.textContent("#inspect")).long,/roses/i);
+  assert.doesNotMatch(JSON.parse(await page.textContent("#inspect")).long,/21|glass bell/i);
+  await tap("done");
+  await send("How many seeds would we have if we bought another 37?");
+  assert.match(await page.textContent("#table"),/58/);
+  await tap("back");await tap("openTools");await tap("review");
+  await page.waitForFunction(()=>!document.querySelector("#done").disabled);
+  console.log(await page.textContent("#current"));
+  assert.match(await page.textContent("#current"),/21/);
+  assert.doesNotMatch(await page.textContent("#current"),/58/);
+  await page.reload();await wait("place","Home");await tap("openTools");
+  assert.doesNotMatch(await page.textContent("#tools"),/seeds|glass bell/);
+  await tap("alpha");await wait("place","Alpha");
+  await tap("openTools");
+  assert.equal(JSON.parse(await page.textContent("#accepted")).lastCalculation.value,58);
+  await tap("done");
+  await send("How many seeds do we actually own now?");
+  assert.match(await page.locator("#log article").last().textContent(),/21/);
+  await tap("openTools");await page.locator("summary").filter({hasText:"Send a handoff"}).tap();
+  await page.fill("#note","Check progress tomorrow");await tap("transferTo");
+  await wait("place","Home");await tap("openTools");await wait("incoming","Check progress tomorrow");
+  assert.doesNotMatch(await page.textContent("#tools"),/seeds|glass bell/);
+  console.log("PASS · Fresh browser context, scoped model review, calculator and reload");
+ }finally{await browser?.close();server.kill()}
+})().catch(e=>{console.error(e);process.exitCode=1});

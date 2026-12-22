@@ -110,3 +110,7 @@ See [Awake catalog](../docs/architecture/awake-catalog.md) for Post-its, Remembe
 ### Awake 03 · room review history
 
 M2–M4/M6/M7/M9. [Rehearsal and recovery](awake/README.md). AwakeMind adds optional evolution snapshots to local reviews. Consumers are the room drawer and synthetic tests only. Keep Home out of child review and child state out of Home. Run awake/evolution.test.mjs, awake/verify.cjs and optional awake/probe.mjs from companion paths. Sparks local review guidance defaults to empty. No change to ordinary provider selection.
+
+### Awake 04 · opt-in local Phi-4
+
+M1/M6 separate awake04. M7 loopback adapter and review trace. M3/M4 check first project objective against user evidence alone when SHORT changes with empty LONG. M8 calculator scoped to two integers and operation. M9 drawer and explicit handoff. See [run, verification and rollback](awake/README.md). Check connected.test.mjs, verify04.cjs, offline verify.cjs and Foundation. No remote device or live personal acceptance.

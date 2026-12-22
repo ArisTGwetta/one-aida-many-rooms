@@ -439,3 +439,7 @@ Windows Qwen 2.5 3B initially proposed changed LONG without SHORT, correctly rej
 ### Open Post-it · Ask Uncle Chatt about OpenAI open weights
 
 Francisco wants a recommendation before any download. Which OpenAI open-weight model, if any, is worth testing on Sparks? Check current options, licensing, hardware fit and expected benefit over installed Phi-4 and Qwen Coder for memory review or small coding tasks. Would it save enough tokens after independent verification to justify the setup? Keep ChatGPT as primary. Consultation pending.
+
+### Awake 04 · local conversation from 4a048da
+
+Phi-4 via WSL Ollama on Sparks, synthetic browser profile. First review put inventory into LONG. Revised instruction left LONG empty. Added separate purpose extraction against local user lines only when Alpha LONG is empty and SHORT changes. Final 360px run initialized LONG to growing roses on the moon. SHORT retained 21 seeds, blue greenhouse and glass bell next. Actual registry arithmetic 21 + 37 = 58. Separate review kept both views. Reload recovered receipt and answered 21. Explicit note returned to Home without copying garden details. No automatic transfer. RECENT still contained the correction, so this is not proof of distant recall. Model quality, delays, mixed-role privacy and live phone behavior remain open. 263 repository tests and five strict passed. Offline 03 and Foundation touch rehearsals passed. Baseline MODULES flag reviewed as appended pointers only. No deployment, paid provider, Drive or launcher changes to Start-Aida.cmd.

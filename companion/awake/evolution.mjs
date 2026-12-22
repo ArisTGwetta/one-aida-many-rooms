@@ -4,6 +4,10 @@ import {Mind,check} from "../mind.mjs";
 export class AwakeMind extends Mind {
   async commit(s,privateWrite=this.private){
     const prev=this.state;
+    if(!privateWrite && s.log.length===prev.log.length+1){
+      const receipt=this.receiptForTurn?.(s.log.at(-1).id);
+      if(receipt)(s.calculations??=[]).push({...receipt,at:s.log.at(-1).at});
+    }
     if(s.reviews.length===prev.reviews.length+1){
       const entry=s.reviews.at(-1);
       if(entry.sources)entry.evolution={
