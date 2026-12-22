@@ -419,3 +419,5 @@ Target revision 11. Local Foundation only. 255 Node tests passed and 360px Chrom
 ### Awake V1 · inherited capability inventory
 
 [Catalog contracts](../architecture/awake-catalog.md) trace 3b22179 and the separate UI source line. Preserve existing ranked Post-it search and approved excerpts, distinct Remember storage, private Theater shelves, location-only Snail and consultation review. Attachment support and Awake integration remain proposed. No baseline flags. No runtime, deployment or live data changes. Mobile parity and locked-answer retention remain open.
+
+Post-change review of 6f7684e against b36f7f0 confirmed the preservation flag for companion/MODULES.md is an appended M8 reference and PIN dependency only. No prior entries changed. Baseline unchanged. Full suite and five strict checks passed.
