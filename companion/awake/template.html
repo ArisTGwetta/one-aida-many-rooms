@@ -6,7 +6,7 @@
 body{margin:0;font:16px/1.45 system-ui;color:#203f42;background:#e3eae7}
 main{height:100dvh;max-width:680px;margin:auto;background:#faf8f2;display:flex;flex-direction:column;position:relative;overflow:hidden}
 [hidden]{display:none!important}
-button,input,select{color:inherit;font:inherit;border:1px solid #cddbd6;border-radius:18px;background:#fff;min-width:0;min-height:44px;padding:8px 12px}
+button,input,textarea,select{color:inherit;font:inherit;border:1px solid #cddbd6;border-radius:18px;background:#fff;min-width:0;min-height:44px;padding:8px 12px}
 button,summary{cursor:pointer;font-weight:600}button:disabled{opacity:.5}
 button[type=submit],button[aria-pressed=true]{background:#125c56;color:white}
 header,form,nav,.row{display:flex;align-items:center;gap:6px}
@@ -21,7 +21,7 @@ article b{display:block;color:#126254;font-size:13px;margin-bottom:2px}
 .francisco{background:#f6e6cf;border-radius:17px 17px 4px 17px;margin-left:auto;margin-right:0}.francisco b{color:#834717}
 .consultant{background:#ebe5fa}.consultant b{color:#5a4289}.characterA{background:#dceafa}.characterA b{color:#244b83}.characterB{background:#f9e0e7}.characterB b{color:#893450}
 #chat{padding:10px 10px max(12px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #eee}
-input{flex:1;width:50px}#mode{max-width:32%;font-size:14px}#chat button{font-size:22px;width:46px;padding:0}
+input,textarea{flex:1;width:50px}textarea{resize:vertical;max-height:28dvh;field-sizing:content;overflow-wrap:anywhere}#mode{max-width:32%;font-size:14px}#chat button{font-size:22px;width:46px;padding:0}
 dialog{color:inherit;background:#fffcf5;border:none;padding:18px;overflow-wrap:anywhere;overscroll-behavior:contain}
 dialog::backdrop{background:#0a282d66}
 #tools{width:min(100%,680px);max-width:100%;max-height:80dvh;margin:auto auto 0;border-radius:25px 25px 0 0;padding-bottom:30px}
@@ -40,7 +40,7 @@ pre,#archive p,#memory p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:1
 <div id="sky"><img id="face" alt="Aida"></div>
 <div id="body" hidden>
 <div id="log" role="log" aria-label="Conversation"></div>
-<form id="chat"><select id="mode" aria-label="Save as"><option value="line">Line</option><option value="goal">Goal</option><option value="next">Next step</option><option value="milestone">Milestone</option></select><input id="text" required maxlength="500" aria-label="Message" placeholder="Say something…"><button type="submit" aria-label="Save line">↑</button></form>
+<form id="chat"><select id="mode" aria-label="Save as"><option value="line">Line</option><option value="goal">Goal</option><option value="next">Next step</option><option value="milestone">Milestone</option></select><textarea id="text" rows="2" required maxlength="500" aria-label="Message" title="Enter for a new line. Ctrl or Command + Enter to send." placeholder="Say something…"></textarea><button type="submit" aria-label="Send message">↑</button></form>
 </div>
 <div id="notice" role="status"></div><button id="retry" hidden>Retry same save</button>
 <div id="rest" hidden>Until next time. Local session closed.<p><button id="resume">Wake</button></p></div>

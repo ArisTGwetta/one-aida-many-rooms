@@ -44,6 +44,15 @@ const {pathToFileURL}=require("node:url");
   await tap("done");await save("milestone","First bloom");await p.reload();await wait("place","Home");
   await tap("openTools");assert(!(await p.textContent("#tools")).includes("First bloom"));
   await tap("alpha");await wait("place","Alpha");await tap("openTools");await wait("current","First bloom");
+  await tap("done");
+  const before=await p.textContent("#log");
+  await p.fill("#text","First line");await p.press("#text","Enter");await p.keyboard.insertText("Second line");
+  const message="First line\nSecond line";
+  assert.equal(await p.inputValue("#text"),message);assert.equal(await p.textContent("#log"),before);
+  await p.press("#text","Control+Enter");await wait("log","Second line");
+  assert((await p.textContent("#log")).includes(message));
+  await p.reload();await wait("place","Home");await tap("openTools");await tap("alpha");await wait("log","Second line");
+  assert((await p.textContent("#archive")).includes(message));
   assert.deepEqual(problems,[]);console.log("PASS · 360px touch, offline, rooms, archive, reload, calculator, Sleep/Wake");
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

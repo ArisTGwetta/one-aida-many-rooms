@@ -147,7 +147,7 @@ async function enter(next,transfer){
 }
 async function run(fn){
   if(busy)return;
-  put("notice","");busy=true;const controls=document.querySelectorAll("button,input,select");
+  put("notice","");busy=true;const controls=document.querySelectorAll("button,input,textarea,select");
   controls.forEach(e=>e.disabled=true);
   try{await fn()}catch(e){$("desk").close();$("tools").close();put("notice",e.message+" · No success confirmed.");}
   finally{
@@ -174,6 +174,12 @@ $("wake").onclick=()=>run(async()=>{
   await mind.finish();clearRoom();put("wake","Wake");$("rest").hidden=false;document.querySelector("header").hidden=true;
   put("status","Local session closed. No overnight processing.");
 });
+$("text").onkeydown=e=>{
+  if(e.key==="Enter" && (e.ctrlKey||e.metaKey) && !e.isComposing && !e.repeat){
+    e.preventDefault();
+    $("chat").requestSubmit();
+  }
+};
 $("chat").onsubmit=e=>{
   e.preventDefault();run(async()=>{
     action={kind:$("mode").value};
