@@ -1,0 +1,39 @@
+<style>
+#gate{position:fixed;inset:0;z-index:4;overflow:auto;color:#f1f7fe;background:radial-gradient(ellipse at 50% 14%,#163b58,#06111f 72%);text-align:center;padding:clamp(12px,4vh,45px) 12px}
+#gate fieldset{border:none;margin:0 auto;padding:0;max-width:365px}
+#gate h1{font:30px Georgia;margin:10px 0 18px}
+#gate small{color:#b8d1e4;letter-spacing:.04em}
+#gate button,#gate select,#gate input{background:#ffffff0c;color:inherit;border-color:#63849e}
+#gate option{color:#163044}
+#gate input,#gate select{width:100%;margin:5px 0}
+#gate button[aria-pressed=true],#gate #unlock{background:#c5ebf3;color:#123243}
+#gate #unlock{width:100%;font-size:19px;min-height:52px;margin:10px 0}
+#choose,#keys{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:8px 0 15px}
+#choose button{font:22px Georgia;padding:8px}
+#keys{grid-template-columns:repeat(3,1fr);margin:5px 0}
+#keys button{font-size:20px}
+#gate #digits{text-align:center;letter-spacing:8px}
+#gate #scene{width:min(75vw,340px);height:48vh;object-fit:contain;margin:6vh auto 0;display:block}
+#gate p{font-size:15px;margin:8px 0}
+#gate #problem{color:#ffccac}
+#cat{height:100%;width:auto;margin:auto;display:block}
+#cost{font-size:13px;padding:6px}
+</style>
+<div id="gate">
+<fieldset id="login">
+<small>ONE AIDA · MANY ROOMS &nbsp; / &nbsp; 05</small>
+<h1>Aida</h1>
+<div id="setup" hidden>Set a six-digit local shortcut. Enter twice to confirm.</div>
+<select id="routeMode" aria-label="Connection"><option value="demo">Rehearsal · free, scripted</option><option value="file">OpenAI · local fragment file</option><option value="google">OpenAI · Google Drive</option></select>
+<div id="credentials" hidden>
+<input type="file" accept=".json" id="fragments" aria-label="Private fragment file">
+
+
+<small>Paid OpenAI greeting and turns · $2 shared MVP ceiling. Only use fictional data.</small>
+</div>
+<input type="password" id="digits" inputmode="numeric" autocomplete="off" maxlength="16" aria-label="Provider route" placeholder="•••"><div id="keys"></div><button id="unlock">Enter</button>
+<small id="explain">Local browser memory · Rehearsal PIN optional</small>
+</fieldset>
+<canvas id="scene" width="360" height="432" hidden></canvas>
+<p id="progress" role="status"></p><p id="problem" role="alert"></p>
+</div>

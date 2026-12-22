@@ -114,3 +114,7 @@ M2–M4/M6/M7/M9. [Rehearsal and recovery](awake/README.md). AwakeMind adds opti
 ### Awake 04 · opt-in local Phi-4
 
 M1/M6 separate awake04. M7 loopback adapter and review trace. M3/M4 check first project objective against user evidence alone when SHORT changes with empty LONG. M8 calculator scoped to two integers and operation. M9 drawer and explicit handoff. See [run, verification and rollback](awake/README.md). Check connected.test.mjs, verify04.cjs, offline verify.cjs and Foundation. No remote device or live personal acceptance.
+
+### Awake 05 · local keypad and closing checkpoint
+
+M1, M6, M7, M9, M10. See [entry, boundaries and rollback](awake/README.md). Keep route selection separate from credential assembly, and separate local stores across identities and demo/live. Test verify05.cjs and existing mobile cases. The closing checkpoint is local evidence, not a completed Sleep run.

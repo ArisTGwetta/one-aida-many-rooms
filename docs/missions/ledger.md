@@ -447,3 +447,7 @@ Phi-4 via WSL Ollama on Sparks, synthetic browser profile. First review put inve
 ### Awake 04 · delayed recall evidence and multiline entry
 
 Home had a project name but missed the catalog question. No observed disclosure of the private premise. In Alpha after 11 turns, the proposed vacation survived in the archive but not the active views or four recent turns. Home supplied a general Earth reference. Later clues elicited invented possibilities instead of explicit uncertainty. Preserve this regression case. Test bounded local retrieval, tentative ideas and greeting repetition independently. No model behavior changes. Composer only. 263 tests, five strict and 360px multiline/reload passed. Prior module register flag unchanged.
+
+### Awake 05 from aa53d56
+
+Local-only separate entry point, no public route listing. First Chrome pass with synthetic identities, 360px touch, identical Alpha room names, Sleep, lock, provider and intercepted OAuth including rejection. 263 tests and 5 strict passed, offline 03 and Foundation 360px passed. Kept 04 and existing launcher. No real paid request, OAuth, Drive mutation, push or publication. Existing preservation flag reviewed for append-only MODULES entry. See companion/awake/README.md for manual setup, budget, local-only limitations and recovery. Open gates include real phone, portable budget, verified shared state and full Sleep receiver.

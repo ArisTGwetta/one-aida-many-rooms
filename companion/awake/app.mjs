@@ -5,7 +5,9 @@ import {welcomeBack} from "../foundation/returning.mjs";
 import {calculator,packet,placeholders,project,rehearsalModel} from "./core.mjs";
 const $=id=>document.getElementById(id);
 const put=(id,text)=>$(id).textContent=text;
-const store=localStore(labKey?"awake04":"awake01");
+const session05=modern?companion05():null;
+const speaker=()=>session05?.actor.name??"Aida";
+let store=modern?null:localStore(labKey?"awake04":"awake01");
 let mind,scope,hub,action,busy=false,room=everyday,greeting,away;
 function lines(id,values){
   $(id).replaceChildren(...values.map(text=>Object.assign(document.createElement("p"),{textContent:text})));
@@ -22,11 +24,11 @@ let shown=0;
 function conversation(s){
   const log=$("log");
   if(!log.childElementCount){
-    for(const t of s.log)log.append(bubble("francisco","Francisco",t.user),bubble("aida","Aida",t.aida));
-    log.append(bubble("aida","Aida",greeting,"hello"));
+    for(const t of s.log)log.append(bubble("francisco","Francisco",t.user),bubble("aida",speaker(),t.aida));
+    log.append(bubble("aida",speaker(),greeting,"hello"));
     if(away)log.append(bubble("aida","While you were away · scripted",away,"away"));
   }else{
-    for(const t of s.log.slice(shown))log.append(bubble("francisco","Francisco",t.user),bubble("aida","Aida",t.aida));
+    for(const t of s.log.slice(shown))log.append(bubble("francisco","Francisco",t.user),bubble("aida",speaker(),t.aida));
   }
   shown=s.log.length;
   requestAnimationFrame(()=>{log.scrollTop=log.scrollHeight});
@@ -63,14 +65,15 @@ function showMemory(s){
       add(field.toUpperCase()+" · "+(before===after?"unchanged":display(before)+" → "+display(after)));
     }
     add(r.reason);
-    for(const t of s.log.slice(v.from,v.to))add("Francisco · "+t.user+"\nAida · "+t.aida);
+    for(const t of s.log.slice(v.from,v.to))add("Francisco · "+t.user+"\n"+speaker()+" · "+t.aida);
     return card;
   });
   $("history").replaceChildren(...cards);
 }
 $("review").onclick=()=>run(async()=>{await mind.settle();draw()});
 function currentPacket(){
-  return {...packet(mind,hub.menu(scope),greeting,away),...(labKey?attached(mind):{})};
+  const value={...packet(mind,hub.menu(scope),greeting,away),...(labKey?attached(mind):{})};
+  return modern?session05.wrap(value):value;
 }
 function draw(){
   if(labKey){
@@ -82,10 +85,10 @@ function draw(){
   }
   const s=mind.state,menu=hub.menu(scope);
   put("info",[s.long&&"Goal · "+s.long,s.short&&"Now · "+s.short].filter(Boolean).join(" / ")||"Set a goal or a next step to start this room.");
-  const turns=s.log.map(t=>"Francisco · "+t.user+"\nAida · "+t.aida);
+  const turns=s.log.map(t=>"Francisco · "+t.user+"\n"+speaker()+" · "+t.aida);
   conversation(s);showMemory(s);
   lines("sources",[
-    "Aida · identity comes from her shared voice and principles.",
+    speaker()+" · identity and principles.",
     (room===everyday?"Home":room)+" · role, room, long (goal), short (next step and review), recent (up to four exchanges).",
     ...(mind.global?["Inherited from Home · home.short and home.long only. No Home transcript."]:["Home has no parent in this rehearsal."]),
     "This visit · greeting and scriptedReturn. Neither enters the original log.",
@@ -94,10 +97,11 @@ function draw(){
   lines("archive",turns.map((t,i)=>s.log[i].at+" · "+t));
   put("inspect",JSON.stringify(currentPacket(),null,2));
   lines("catalog",["Project Alpha · Local room",...menu.map(x=>x.title+" · Add or subtract here"),
-    ...Object.entries(placeholders).map(([name,description])=>name+" · "+description+" — unavailable in this rehearsal")]);
+    ...Object.entries(placeholders).filter(([name])=>!session05?.paid||name!=="OpenAI").map(([name,description])=>name+" · "+description+" — unavailable in this rehearsal")]);
   put("status","Saved locally · "+s.log.length+" exchanges · Revision "+s.revision);
   $("body").hidden=false;
-  if(labKey)$("text").placeholder="Phi-4 · Fictional data only";
+  if(modern){put("engine",session05.label);$("text").placeholder=session05.label}
+  else if(labKey)$("text").placeholder="Phi-4 · Fictional data only";
 }
 function clearRoom(){
   if(labKey){put("trace","");put("accepted","");put("incoming","");$("note").value=""}
@@ -116,12 +120,13 @@ async function enter(next,transfer){
   const command=()=>action;
   const fallback=evolve(rehearsalModel(hub,scope,command),command);
   const traces=[];
-  const model=labKey?connected({command,hub,scope,fallback,
+  const model=(modern?session05.paid:labKey)?connected({command,hub,scope,fallback,
     preview:currentPacket,
     trace(value){traces.push(value);if(traces.length>4)traces.shift();put("trace",JSON.stringify(traces,null,2))},
     async invoke(kind,data){
-      put("notice",kind==="review"?"Reviewing this room…":"Thinking on Sparks…");
+      put("notice",kind==="review"?"Reviewing this room…":modern?"Thinking…":"Thinking on Sparks…");
       try{
+        if(modern)return await session05.invoke(kind,data);
         const r=await fetch("/"+kind,{method:"POST",headers:{"X-Awake":labKey,"Content-Type":"application/json"},
           body:JSON.stringify(data),redirect:"error",signal:AbortSignal.timeout(190000)});
         if(!r.ok)throw Error("Sparks unavailable or busy. Check the local service and retry.");
@@ -135,6 +140,11 @@ async function enter(next,transfer){
   greeting=home?"Good "+(h<12?"morning":h<18?"afternoon":"evening")+", handsome!":mind.state.log.length?"Back to Alpha, partner.":"What shall we build, partner?";
   away=home?welcomeBack(Date.now()-Date.parse(mind.state.log.at(-1)?.at)):null;
   $("face").src=faces.hello;
+  if(modern){
+    session05.begin();session05.show();
+    if(session05.actor.id==="felicity"&&home)greeting="Hello, Francisco. Shall we audit your alibi?";
+    if(session05.actor.id==="felicity"&&away)away=away.split("I’m")[0];
+  }
   $("rest").hidden=true;document.querySelector("header").hidden=false;put("place",home?"Home":"Project Alpha");
   put("table","Ready for a calculation.");put("receipt","Whole numbers · On device · Free");
   $("home").setAttribute("aria-pressed",home);$("alpha").setAttribute("aria-pressed",!home);
@@ -152,18 +162,18 @@ async function run(fn){
   try{await fn()}catch(e){$("desk").close();$("tools").close();put("notice",e.message+" · No success confirmed.");}
   finally{
     busy=false;$("retry").hidden=!mind?.pending;
-    controls.forEach(e=>e.disabled=!!mind?.pending && e.id!=="retry");
+    controls.forEach(e=>e.disabled=!!mind?.pending && e.id!=="retry" && !e.closest("#gate"));
   }
 }
 function saved(){
   draw();
   if(action.receipt){
     put("table",action.receipt.equation);put("receipt","Calculator v1 · "+room+" · Saved locally");
-    $("face").src=faces.happy1;$("chat").reset();$("mode").onchange();$("desk").showModal();
+    $("face").src=faces.happy1;session05?.show(true);$("chat").reset();$("mode").onchange();if(!document.querySelector("main").hidden)$("desk").showModal();
   }else if(action.kind==="calculate"){
     const t=mind.state.log.at(-1);
     put("table",t.aida);put("receipt","Calculator v1 · "+room+" · "+t.at+" · Verified locally");
-    $("face").src=faces.happy1;
+    $("face").src=faces.happy1;session05?.show(true);
   }else {$("chat").reset();$("mode").onchange();}
 }
 $("retry").onclick=()=>run(async()=>{const turn=mind.pending.s.log.length>mind.state.log.length;await mind.retry();if(turn)saved();else draw()});
@@ -171,6 +181,12 @@ $("home").onclick=()=>run(()=>enter(everyday));
 $("alpha").onclick=()=>run(()=>enter(project));
 $("wake").onclick=()=>run(async()=>{
   if(!mind)return enter(room);
+  if(modern){
+    await mind.settle();
+    const s=structuredClone(mind.state);
+    (s.closings??=[]).push(closing05(session05.actor.id,s));
+    await mind.commit(s);await mind.finish();clearRoom();session05.reset();put("progress","Saved locally. You can close now.");return;
+  }
   await mind.finish();clearRoom();put("wake","Wake");$("rest").hidden=false;document.querySelector("header").hidden=true;
   put("status","Local session closed. No overnight processing.");
 });
@@ -202,7 +218,7 @@ $("calc").onsubmit=e=>{
     catch(error){put("table","No verified result.");put("receipt","Use safe whole numbers and check save status.");throw error}
   });
 };
-run(()=>enter(everyday));
+if(!modern)run(()=>enter(everyday));
 if(labKey)$("transfer").onsubmit=e=>{
   e.preventDefault();run(()=>{
     const to=room===everyday?project:everyday;
