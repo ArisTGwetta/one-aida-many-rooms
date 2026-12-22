@@ -102,3 +102,7 @@ Foundation returning.mjs accepts elapsed milliseconds and returns optional scrip
 ### M8 · Inherited skills and rooms
 
 See [Awake catalog](../docs/architecture/awake-catalog.md) for Post-its, Remember, Snail, Theater and Uncle Chatt. Design inventory only. Preserve the shared cabinet and Theater PIN dependency.
+
+### Awake 01 · local rehearsal
+
+[Contract, limitations and rollback](awake/README.md). M6 adds only the awake01 namespace. M8 calculator and M9 Worktable use explicit controls. M7 remains scripted. Test core.test.mjs and verify.cjs in companion/awake.

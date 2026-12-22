@@ -1,0 +1,40 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {calculator,project,rehearsalModel,packet} from "./core.mjs";
+import {Mind,empty} from "../mind.mjs";
+import {authorizeWrite} from "../store.mjs";
+test("Awake · typed operations, invalid input, overflow and revocation",async()=>{
+  const scope={open:true},hub=calculator(scope);
+  const call=x=>hub.call("calculator@1",x,scope);
+  const x={op:"subtract",a:10,b:12};
+  assert.equal(await call(x),-2);
+  await assert.rejects(call({...x,op:"script"}),/Invalid input/);
+  await assert.rejects(call({...x,a:1.2}),/Invalid input/);
+  await assert.rejects(call({op:"add",a:Number.MAX_SAFE_INTEGER,b:1}),/Invalid result/);
+  const pending=call(x);scope.open=false;
+  await assert.rejects(pending,/unavailable/);
+  assert.deepEqual(hub.menu(scope),[]);
+});
+test("Awake · original history, stale save, isolated return and display-only greeting",async()=>{
+  const db=new Map(),store={read:async k=>structuredClone(db.get(k)??empty(k)),write:async(s,p)=>{
+    if(authorizeWrite(await store.read(s.room),s,p))db.set(s.room,structuredClone(s));
+    return store.read(s.room);
+  }};
+  const scope={open:true},hub=calculator(scope);
+  let action={kind:"goal"};
+  const open=r=>new Mind(store,rehearsalModel(hub,scope,()=>action),r).open();
+  const alpha=await open(project),stale=await open(project);
+  await alpha.send("Moon garden");await assert.rejects(stale.send("Conflict"),/changed/);
+  action={kind:"next"};await alpha.send("Buy seeds");await alpha.send("Buy bulbs");
+  await alpha.finish();
+  const home=await open();await home.send("Coffee");
+  assert.doesNotMatch(JSON.stringify(packet(home,[],null,null)),/bulbs|Moon garden/);
+  const back=await open(project);
+  const p=packet(back,hub.menu(scope),"Hello","sample");
+  assert.equal(p.long,"Moon garden");assert.equal(p.short,"Buy bulbs");assert.equal(p.home.short,"Coffee");
+  assert.equal(p.recent[1].user,"Buy seeds");assert.equal(back.state.log.length,3);
+  assert.doesNotMatch(JSON.stringify(back.state),/Hello|sample/);
+  await back.send("off the record");assert.equal(back.state.log.length,3);
+  action={kind:"goal"};await back.send("Sun garden");
+  assert.equal(back.state.long,"Sun garden");assert.match(back.state.short,/Buy bulbs/);
+});
