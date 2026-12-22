@@ -5,5 +5,11 @@
   "runtimeFiles": 68,
   "promotionRequires": "Explicit user acceptance",
   "tests": "221/221 offline; first-message drafting, no duplicate acknowledgements, and existing consultation flow",
-  "currentSourceCommit": "c1c6fb59191d9c40f2e77eb15233cba6da54593a"
+  "currentSourceCommit": "c1c6fb59191d9c40f2e77eb15233cba6da54593a",
+  "mobile": {
+    "legacy": "?foundation=03e",
+    "prior": "722e1bf",
+    "status": "Awake 05 phone rehearsal pending acceptance",
+    "sourceCommit": "bbd44f45c73594a05c6c72cf9b3183bda9d12033"
+  }
 }
