@@ -1,23 +1,58 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
-<title>Aida · Awake 01</title>
+<title>Aida · Awake 02</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f6f3ec;color:#163e40;font:16px/1.5 system-ui}main{max-width:680px;margin:auto;padding:18px 14px 60px;overflow-wrap:anywhere}header,nav,form,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header{justify-content:space-between;letter-spacing:.12em;font-size:13px}
-button,input,select{font:inherit;color:inherit;background:white;border:1px solid #b8ccc6;border-radius:13px;padding:10px;min-height:46px;min-width:0}button,summary{cursor:pointer;font-weight:600}button[aria-pressed=true],button[type=submit]{background:#135653;color:white}button:disabled{opacity:.55}form input{flex:1;width:70px}section,details{margin:12px 0;background:#fffefa;border-radius:20px;padding:14px}summary{padding:8px 0}h1{font:normal clamp(24px,5vw,36px)/1.1 Georgia;margin:6px 0 12px}small,#status{font-size:14px;color:#466461}#intro{display:grid;grid-template-columns:34% 1fr;align-items:center;background:#dfeee8;padding:0 14px 0 0;overflow:hidden}img{width:100%;height:180px;object-fit:contain;object-position:center bottom}#log{max-height:230px;overflow:auto}p{margin:7px 0}#log p{border-left:3px solid #dcad75;padding-left:10px;white-space:pre-wrap}#table{font:26px Georgia;color:#924527}pre{white-space:pre-wrap;font-size:14px}#catalog p{border-top:1px solid #e9e6dd;padding-top:8px}#calc select{max-width:68px}#away{font-size:14px}#info{padding:8px 0}#status{min-height:22px}
-</style><main>
-<header><b>AIDA / AWAKE 01</b><span>LOCAL REHEARSAL</span></header>
-<section id="intro"><img id="face" alt="Aida"><div><small id="place"></small><h1 id="hello">Waking up…</h1><p id="away"></p></div></section>
-<nav><button id="home">Home</button><button id="alpha">Project Alpha</button><button id="wake">Sleep</button></nav>
-<p id="status" role="status">Opening browser storage…</p>
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.45 system-ui;color:#203f42;background:#e3eae7}
+main{height:100dvh;max-width:680px;margin:auto;background:#faf8f2;display:flex;flex-direction:column;position:relative;overflow:hidden}
+[hidden]{display:none!important}
+button,input,select{color:inherit;font:inherit;border:1px solid #cddbd6;border-radius:18px;background:#fff;min-width:0;min-height:44px;padding:8px 12px}
+button,summary{cursor:pointer;font-weight:600}button:disabled{opacity:.5}
+button[type=submit],button[aria-pressed=true]{background:#125c56;color:white}
+header,form,nav,.row{display:flex;align-items:center;gap:6px}
+header{position:absolute;top:8px;left:10px;right:10px;justify-content:space-between;z-index:1}
+header button{font-size:14px;background:#fffefacd;border:none;box-shadow:0 3px 14px #183f4010}
+#sky{background:radial-gradient(ellipse at bottom,#275578,#081b31 80%);height:32dvh;max-height:340px;flex:none;overflow:hidden;text-align:center;border-radius:0 0 46% 46% / 0 0 12% 12%}
+img{width:auto;max-width:100%;height:111%;object-fit:contain;object-position:center top;mask-image:linear-gradient(to right,transparent,#000 23%,#000 77%,transparent)}
+#body{display:flex;flex-direction:column;min-height:0;flex:1}
+#log{overflow:auto;flex:1;padding:12px 14px;overscroll-behavior:contain}
+article{border-radius:17px 17px 17px 4px;padding:9px 14px;margin:0 auto 10px 0;max-width:88%;width:fit-content;background:#e1efea;white-space:pre-wrap;overflow-wrap:anywhere}
+article b{display:block;color:#126254;font-size:13px;margin-bottom:2px}
+.francisco{background:#f6e6cf;border-radius:17px 17px 4px 17px;margin-left:auto;margin-right:0}.francisco b{color:#834717}
+.consultant{background:#ebe5fa}.consultant b{color:#5a4289}.characterA{background:#dceafa}.characterA b{color:#244b83}.characterB{background:#f9e0e7}.characterB b{color:#893450}
+#chat{padding:10px 10px max(12px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid #eee}
+input{flex:1;width:50px}#mode{max-width:32%;font-size:14px}#chat button{font-size:22px;width:46px;padding:0}
+dialog{color:inherit;background:#fffcf5;border:none;padding:18px;overflow-wrap:anywhere;overscroll-behavior:contain}
+dialog::backdrop{background:#0a282d66}
+#tools{width:min(100%,680px);max-width:100%;max-height:80dvh;margin:auto auto 0;border-radius:25px 25px 0 0;padding-bottom:30px}
+#desk{width:min(94%,420px);height:100dvh;max-height:100dvh;margin:0 0 0 auto;border-radius:24px 0 0 24px}
+.row{justify-content:space-between;position:sticky;top:-18px;background:#fffcf5;padding:6px 0}nav{flex-wrap:wrap;margin:12px 0}
+summary{padding:14px 0;border-top:1px solid #dce3dd}small,#status{font-size:14px;color:#506969}
+pre,#archive p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}pre{padding:12px;background:#eaf1ed;border-radius:12px}
+#table{font:30px Georgia;color:#874a1c}#calc{margin-bottom:12px}#calc input{padding:6px}
+#notice:not(:empty),#rest{padding:12px;text-align:center}
+@media(max-height:500px){#sky{height:19dvh}}
+@media(prefers-reduced-motion:no-preference){dialog[open]{animation:arrive .2s ease-out}#desk{--x:25%;--y:0}@keyframes arrive{from{transform:translate(var(--x,0),var(--y,25%));opacity:.45}}}
+</style>
+<main>
+<header><button id="openTools" aria-label="Room and controls">☰ <span id="place">Home</span></button><button id="openDesk">Worktable ‹</button></header>
+<div id="sky"><img id="face" alt="Aida"></div>
 <div id="body" hidden>
-<section><b>Our conversation</b><div id="info"></div><div id="log"></div>
-<form id="chat"><select id="mode" aria-label="Save as"><option value="line">Line</option><option value="goal">Goal</option><option value="next">Next step</option></select><input id="text" required maxlength="500" aria-label="Message" placeholder="Try a story idea"><button type="submit">Save</button></form>
-<small>Scripted replies · Fictional data only. Saved in this browser.</small></section>
-<section><b>Worktable</b><p id="table">Ready for a calculation.</p>
-<form id="calc"><input id="a" aria-label="First integer" required type="number" step="1" value="37"><select id="op" aria-label="Operation"><option value="add">+</option><option value="subtract">−</option></select><input id="b" aria-label="Second integer" required type="number" step="1" value="28"><button type="submit">Run</button></form>
-<small id="receipt">Whole numbers · On device · Free</small></section>
-<details><summary>Skills &amp; projects</summary><div id="catalog"></div></details>
-<details><summary>Inside the next turn</summary><small>Context preview only. No provider receives this.</small><pre id="inspect"></pre></details>
+<div id="log" role="log" aria-label="Conversation"></div>
+<form id="chat"><select id="mode" aria-label="Save as"><option value="line">Line</option><option value="goal">Goal</option><option value="next">Next step</option></select><input id="text" required maxlength="500" aria-label="Message" placeholder="Say something…"><button type="submit" aria-label="Save line">↑</button></form>
+</div>
+<div id="notice" role="status"></div><button id="retry" hidden>Retry same save</button>
+<div id="rest" hidden>Until next time. Local session closed.<p><button id="resume">Wake</button></p></div>
+<dialog id="tools" aria-label="Room and controls">
+<div class="row"><b>Awake 02 · Local rehearsal</b><button id="done">Done</button></div>
+<nav><button id="home">Home</button><button id="alpha">Project Alpha</button><button id="wake">Sleep</button></nav>
+<small id="status"></small><p id="info"></p>
+<small>Scripted replies · Fictional data only · Browser storage</small>
+<details><summary>Inside the next turn</summary><small>Preview only. No model is connected. Source labels below are outside the JSON.</small>
+<div id="sources"></div><pre id="inspect"></pre></details>
 <details><summary>Original exchanges in this room</summary><div id="archive"></div></details>
-</div><button id="retry" hidden>Retry same save</button></main>
-<script type="module">/*bundle*/</script></html>
+<details><summary>Skills &amp; projects</summary><div id="catalog"></div></details>
+</dialog>
+<dialog id="desk" aria-label="Worktable"><div class="row"><b>Worktable</b><button id="back">Done</button></div><p id="table">Ready for a calculation.</p>
+<form id="calc"><input id="a" aria-label="First integer" required type="number" step="1" value="37"><select id="op" aria-label="Operation"><option value="add">+</option><option value="subtract">−</option></select><input id="b" aria-label="Second integer" required type="number" step="1" value="28"><button type="submit">Run</button></form>
+<small id="receipt">Whole numbers · On device · Free</small></dialog></main><script type="module">/*bundle*/</script></html>

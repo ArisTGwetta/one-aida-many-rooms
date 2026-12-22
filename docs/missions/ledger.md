@@ -425,3 +425,7 @@ Post-change review of 6f7684e against b36f7f0 confirmed the preservation flag fo
 ### Awake 01 · local rehearsal from c5dcc99
 
 Added isolated browser rehearsal, typed calculator, separate room recovery and context preview. See companion/awake/README.md. The baseline M MODULES.md review covers the previous catalog link and appended Awake pointer. No previous entry removed. Only shared runtime edit adds one IndexedDB namespace. Full suite 257 passed, strict 5 passed, both Foundation and final Awake 360px synthetic Chrome checks passed. No real phone, provider, Drive or overnight acceptance. No publication. Next verify scoped child receipts, role filtering and provider integration separately.
+
+### Awake 02 · mobile rehearsal
+
+Francisco reported a successful 01 rehearsal and valued identity and readable originals. Automatic consolidation remains unverified. From cbdd1ac changed presentation and touch tests only. Preserve JSON preview with separate field origins, Home inheritance and local RECENT. 360px Chrome touch, scroll, provenance, drawer and prior scenarios passed, 257 repository and 5 strict tests passed. Baseline module register flag remains the reviewed catalog and 01 pointers. No live mobile or provider claim. Rebuild via companion/awake/README.md.
