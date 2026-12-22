@@ -429,3 +429,9 @@ Added isolated browser rehearsal, typed calculator, separate room recovery and c
 ### Awake 02 · mobile rehearsal
 
 Francisco reported a successful 01 rehearsal and valued identity and readable originals. Automatic consolidation remains unverified. From cbdd1ac changed presentation and touch tests only. Preserve JSON preview with separate field origins, Home inheritance and local RECENT. 360px Chrome touch, scroll, provenance, drawer and prior scenarios passed, 257 repository and 5 strict tests passed. Baseline module register flag remains the reviewed catalog and 01 pointers. No live mobile or provider claim. Rebuild via companion/awake/README.md.
+
+### Awake 03 · scoped memory evolution from 46e3a08
+
+Francisco accepted the 02 layout and requested visible memory provenance and consolidation. See companion/awake/README.md. 259 repository tests, five strict checks and 360px Chrome passed. Verified source order, pending evidence, interrupted save retry, cold return, explicit milestones and no automatic export. Baseline module register flag reviewed as earlier inventory and Awake references plus the appended 03 entry. No prior entries changed. Launcher untouched.
+
+Windows Qwen 2.5 3B initially proposed changed LONG without SHORT, correctly rejected. With guidance its explanation mentioned corrections omitted from its fields. WSL Phi-4 14B passed the synthetic two-batch case including a fresh AwakeMind between batches. LONG stayed growing roses on the moon. SHORT changed blue greenhouse with 12 seeds and tray 7 soil test to 21 seeds and installing the glass bell. The original remained. Color and goal were reinforced in evidence or prior state. No broad quality claim. No provider in browser, phone acceptance, Drive, publication or paid calls. Next test unrelated detail retention without restatement and mixed role evidence before automating semantic updates.

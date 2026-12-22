@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; form-action 'none'">
-<title>Aida · Awake 02</title>
+<title>Aida · Awake 03</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.45 system-ui;color:#203f42;background:#e3eae7}
@@ -28,25 +28,30 @@ dialog::backdrop{background:#0a282d66}
 #desk{width:min(94%,420px);height:100dvh;max-height:100dvh;margin:0 0 0 auto;border-radius:24px 0 0 24px}
 .row{justify-content:space-between;position:sticky;top:-18px;background:#fffcf5;padding:6px 0}nav{flex-wrap:wrap;margin:12px 0}
 summary{padding:14px 0;border-top:1px solid #dce3dd}small,#status{font-size:14px;color:#506969}
-pre,#archive p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}pre{padding:12px;background:#eaf1ed;border-radius:12px}
+pre,#archive p,#memory p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px}pre{padding:12px;background:#eaf1ed;border-radius:12px}
 #table{font:30px Georgia;color:#874a1c}#calc{margin-bottom:12px}#calc input{padding:6px}
 #notice:not(:empty),#rest{padding:12px;text-align:center}
 @media(max-height:500px){#sky{height:19dvh}}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:arrive .2s ease-out}#desk{--x:25%;--y:0}@keyframes arrive{from{transform:translate(var(--x,0),var(--y,25%));opacity:.45}}}
+#memory{border:1px solid #bed7cc;border-radius:16px;padding:12px;margin:10px 0}#parent{color:#654522;background:#f6ebd9;padding:0 8px;border-radius:8px}#history section{border-top:1px solid #bccdc8}#memory p{margin:8px 0}#review{margin-bottom:8px}
 </style>
 <main>
 <header><button id="openTools" aria-label="Room and controls">☰ <span id="place">Home</span></button><button id="openDesk">Worktable ‹</button></header>
 <div id="sky"><img id="face" alt="Aida"></div>
 <div id="body" hidden>
 <div id="log" role="log" aria-label="Conversation"></div>
-<form id="chat"><select id="mode" aria-label="Save as"><option value="line">Line</option><option value="goal">Goal</option><option value="next">Next step</option></select><input id="text" required maxlength="500" aria-label="Message" placeholder="Say something…"><button type="submit" aria-label="Save line">↑</button></form>
+<form id="chat"><select id="mode" aria-label="Save as"><option value="line">Line</option><option value="goal">Goal</option><option value="next">Next step</option><option value="milestone">Milestone</option></select><input id="text" required maxlength="500" aria-label="Message" placeholder="Say something…"><button type="submit" aria-label="Save line">↑</button></form>
 </div>
 <div id="notice" role="status"></div><button id="retry" hidden>Retry same save</button>
 <div id="rest" hidden>Until next time. Local session closed.<p><button id="resume">Wake</button></p></div>
 <dialog id="tools" aria-label="Room and controls">
-<div class="row"><b>Awake 02 · Local rehearsal</b><button id="done">Done</button></div>
+<div class="row"><b>Awake 03 · Local rehearsal</b><button id="done">Done</button></div>
 <nav><button id="home">Home</button><button id="alpha">Project Alpha</button><button id="wake">Sleep</button></nav>
 <small id="status"></small><p id="info"></p>
+<section id="memory"><b>Memory · <span id="scopeName"></span></b>
+<div id="current"></div><div id="parent"></div><p id="batch"></p>
+<button id="review">Review pending lines</button>
+<details><summary>Memory evolution</summary><small>Newest review first. Quoted lines are excerpts, not verified facts.</small><div id="history"></div></details></section>
 <small>Scripted replies · Fictional data only · Browser storage</small>
 <details><summary>Inside the next turn</summary><small>Preview only. No model is connected. Source labels below are outside the JSON.</small>
 <div id="sources"></div><pre id="inspect"></pre></details>

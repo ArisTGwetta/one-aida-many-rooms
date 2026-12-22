@@ -106,3 +106,7 @@ See [Awake catalog](../docs/architecture/awake-catalog.md) for Post-its, Remembe
 ### Awake 01 · local rehearsal
 
 [Contract, limitations and rollback](awake/README.md). M6 adds only the awake01 namespace. M8 calculator and M9 Worktable use explicit controls. M7 remains scripted. Test core.test.mjs and verify.cjs in companion/awake.
+
+### Awake 03 · room review history
+
+M2–M4/M6/M7/M9. [Rehearsal and recovery](awake/README.md). AwakeMind adds optional evolution snapshots to local reviews. Consumers are the room drawer and synthetic tests only. Keep Home out of child review and child state out of Home. Run awake/evolution.test.mjs, awake/verify.cjs and optional awake/probe.mjs from companion paths. Sparks local review guidance defaults to empty. No change to ordinary provider selection.

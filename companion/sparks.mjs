@@ -11,7 +11,7 @@ const weights=join(base,"beacon.gguf");
 const binary=join(base,"llama-b13526","llama-server.exe");
 export const installed=()=>existsSync(weights)&&existsSync(binary);
 
-export async function startLocal(){
+export async function startLocal({reviewGuidance=""}={}){
   check(installed(),"Local Qwen model not installed");
   const port=randomInt(20000,45000);
   const key=randomUUID();
@@ -38,14 +38,14 @@ export async function startLocal(){
           check(out.choices?.[0]?.finish_reason==="stop","Incomplete generation.");
           const text=out.choices[0].message.content;
           return body.response_format?JSON.parse(text):text;
-        });
+        },reviewGuidance);
       }}}
       await health?.body?.cancel();
     }
     throw Error("Model startup timed out.");
   }catch(err){close();throw err}
 }
-export async function localAnswer(input,generate){
+export async function localAnswer(input,generate,reviewGuidance=""){
   const {message,room,mode,short,long,task,id,pending,recent,matches,everyday}=input;
   const sources=[...pending.map(t=>t.id),...(task==="chat"?[id]:[])];
   const turn=t=>({user:t.user,aida:t.aida,at:t.at});
@@ -71,7 +71,7 @@ export async function localAnswer(input,generate){
     "Use all evidence in order. For SHORT keep the current situation, corrections and open plans. Then consider LONG against the new SHORT for lasting purpose, relationships and major developments. "+
     "For each field, use JSON null to keep the old view, or a COMPLETE replacement in 1-2 sentences preserving relevant prior meaning. "+
     "Small talk is usually null for both. Never turn roleplay into personal truth. Do not copy private codes. Do not invent details. "+
-    "Reason is a short explanation of the changes. Sources must exactly match the required labels in order.";
+    "Reason is a short explanation of the changes. Sources must exactly match the required labels in order."+reviewGuidance;
   const evidence=pending.map((t,i)=>({source:labels[i],...turn(t)}));
   if(task==="chat")evidence.push({source:labels.at(-1),user:message,aida:reply});
   const data={room,short,long,evidence,requiredSources:labels};

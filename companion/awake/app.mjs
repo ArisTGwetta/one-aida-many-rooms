@@ -1,3 +1,4 @@
+import {AwakeMind,evolve} from "./evolution.mjs";
 import {Mind,everyday} from "../mind.mjs";
 import {localStore} from "../store.mjs";
 import {welcomeBack} from "../foundation/returning.mjs";
@@ -39,13 +40,40 @@ for(const [open,dialog,close] of [["openTools","tools","done"],["openDesk","desk
     if(e.clientX<r.left||e.clientY<r.top||e.clientX>r.right||e.clientY>r.bottom)$(dialog).close();
   };
 }
-$("mode").onchange=()=>{$("text").placeholder=({goal:"What’s our goal?",next:"What’s next?",line:"Say something…"})[$("mode").value]};
+$("mode").onchange=()=>{$("text").placeholder=({goal:"What’s our goal?",next:"What’s next?",milestone:"What did we achieve?",line:"Say something…"})[$("mode").value]};
 $("resume").onclick=()=>run(()=>enter(room));
+function showMemory(s){
+  put("scopeName",room===everyday?"Home":room);
+  const display=x=>x||"∅";
+  lines("current",["Local LONG · "+display(s.long),"Local SHORT · "+display(s.short),
+    "RECENT · "+Math.min(4,s.log.length)+" of "+s.log.length+" original exchanges"]);
+  lines("parent",mind.global?["Inherited from Home · read only",
+    "home.long · "+display(mind.global.long),"home.short · "+display(mind.global.short)]:
+    ["You’re at Home. There is no parent room."]);
+  const count=s.log.length-s.through;
+  put("batch",count+" pending · Lines reviewed every 3, before another operation or on exit.");
+  $("review").hidden=count===0;
+  const cards=s.reviews.slice().reverse().map(r=>{
+    const card=document.createElement("section"),v=r.evolution;
+    const add=t=>card.append(Object.assign(document.createElement("p"),{textContent:t}));
+    if(!v){add("Earlier review · no snapshot available");return card}
+    add("Turns "+(v.from+1)+"–"+v.to+" · "+new Date(r.at).toLocaleString());
+    for(const field of ["short","long"]){
+      const before=v.before[field],after=v.after[field];
+      add(field.toUpperCase()+" · "+(before===after?"unchanged":display(before)+" → "+display(after)));
+    }
+    add(r.reason);
+    for(const t of s.log.slice(v.from,v.to))add("Francisco · "+t.user+"\nAida · "+t.aida);
+    return card;
+  });
+  $("history").replaceChildren(...cards);
+}
+$("review").onclick=()=>run(async()=>{await mind.settle();draw()});
 function draw(){
   const s=mind.state,menu=hub.menu(scope);
   put("info",[s.long&&"Goal · "+s.long,s.short&&"Now · "+s.short].filter(Boolean).join(" / ")||"Set a goal or a next step to start this room.");
   const turns=s.log.map(t=>"Francisco · "+t.user+"\nAida · "+t.aida);
-    conversation(s);
+  conversation(s);showMemory(s);
   lines("sources",[
     "Aida · identity comes from her shared voice and principles.",
     (room===everyday?"Home":room)+" · role, room, long (goal), short (next step and review), recent (up to four exchanges).",
@@ -66,14 +94,14 @@ function clearRoom(){
   $("mode").value="line";$("mode").onchange();
   for(const d of document.querySelectorAll("details"))d.open=false;
   $("body").hidden=true;
-  for(const id of ["log","archive","inspect","info","table","receipt","sources","place","catalog"])put(id,"");
+  for(const id of ["log","archive","inspect","info","table","receipt","current","parent","batch","scopeName","history","sources","place","catalog"])put(id,"");
   $("chat").reset();$("calc").reset();action=null;mind=null;
 }
 async function enter(next){
   if(mind)await mind.finish();
   clearRoom();room=next;
   scope={open:true};hub=calculator(scope);
-  mind=await new Mind(store,rehearsalModel(hub,scope,()=>action),room).open();
+  mind=await new AwakeMind(store,evolve(rehearsalModel(hub,scope,()=>action),()=>action),room).open();
   const home=room===everyday,h=new Date().getHours();
   greeting=home?"Good "+(h<12?"morning":h<18?"afternoon":"evening")+", handsome!":mind.state.log.length?"Back to Alpha, partner.":"What shall we build, partner?";
   away=home?welcomeBack(Date.now()-Date.parse(mind.state.log.at(-1)?.at)):null;
@@ -101,7 +129,7 @@ function saved(){
     $("face").src=faces.happy1;
   }else {$("chat").reset();$("mode").onchange();}
 }
-$("retry").onclick=()=>run(async()=>{await mind.retry();saved()});
+$("retry").onclick=()=>run(async()=>{const turn=mind.pending.s.log.length>mind.state.log.length;await mind.retry();if(turn)saved();else draw()});
 $("home").onclick=()=>run(()=>enter(everyday));
 $("alpha").onclick=()=>run(()=>enter(project));
 $("wake").onclick=()=>run(async()=>{
@@ -112,13 +140,18 @@ $("wake").onclick=()=>run(async()=>{
 $("chat").onsubmit=e=>{
   e.preventDefault();run(async()=>{
     action={kind:$("mode").value};
+    if(action.kind!=="line"||mind.state.log.length-mind.state.through>=3)await mind.settle();
     const turn=await mind.send($("text").value.trim());
+    if(!turn.excluded && mind.state.log.length-mind.state.through>=3){
+      saved();await mind.settle();draw();return;
+    }
     if(turn.excluded){$("chat").reset();put("notice",turn.aida);return}
     saved();
   });
 };
 $("calc").onsubmit=e=>{
   e.preventDefault();run(async()=>{
+    await mind.settle();
     const args={a:$("a").valueAsNumber,b:$("b").valueAsNumber,op:$("op").value};
     action={kind:"calculate",args};
     put("table","Checking calculation…");put("receipt","");
