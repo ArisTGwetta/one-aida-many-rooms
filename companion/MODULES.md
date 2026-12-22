@@ -98,3 +98,7 @@ Target revision 10. Keep event origin and session checkpoints across a single sc
 ### Revision 11 · Return and review
 
 Foundation returning.mjs accepts elapsed milliseconds and returns optional scripted display text. Aida Home uses its own last recorded exchange as a proxy on entry. Clear on switch. Keep out of logs and prompts. Future session timing, sourced Sleep suggestions and time-aware fact review follow target revision 11. Test repeated snapshots, historical changes, stale preferences and scope boundaries before enabling longitudinal review.
+
+### M8 · Inherited skills and rooms
+
+See [Awake catalog](../docs/architecture/awake-catalog.md) for Post-its, Remember, Snail, Theater and Uncle Chatt. Design inventory only. Preserve the shared cabinet and Theater PIN dependency.

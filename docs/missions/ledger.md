@@ -415,3 +415,7 @@ Target revision 11. Local Foundation only. 255 Node tests passed and 360px Chrom
 ### Awake V1 transfer · 20 December 2026
 
 8ac704a runtime retained. 2f00d18 adds preservation instructions and docs/missions/awake-v1.md, establishing the review baseline including those instructions. No runtime or existing test changes. Strict modules and discovery 5/5. The previous runtime suite was 255/255. Review script exercised against a separate temporary Git index representing 613377f and the actual checkout. This local review aid cannot detect every behavioral loss or enforce its own use. Start with the impact note and synthetic addition path.
+
+### Awake V1 · inherited capability inventory
+
+[Catalog contracts](../architecture/awake-catalog.md) trace 3b22179 and the separate UI source line. Preserve existing ranked Post-it search and approved excerpts, distinct Remember storage, private Theater shelves, location-only Snail and consultation review. Attachment support and Awake integration remain proposed. No baseline flags. No runtime, deployment or live data changes. Mobile parity and locked-answer retention remain open.
