@@ -1,0 +1,28 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><meta name=referrer content=no-referrer><title>Continuity · 03</title>
+<style>
+*{box-sizing:border-box}body{background:#0d1923;color:#e8f1f6;margin:auto;padding:20px 14px 65px;max-width:740px;font:16px/1.5 system-ui}h1{font:36px Georgia;margin:12px 0}small,summary,label{color:#9bc4cd}section,details,article{padding:14px;background:#152837;border:1px solid #2b4351;border-radius:16px;margin:12px 0}input,button,select,textarea{font:inherit;max-width:100%;border-radius:11px;padding:11px;margin:4px 0;background:#203a4c;color:inherit;border:1px solid #385567}input,textarea,select{width:100%}button{cursor:pointer}button.main{background:#a0e2d6;color:#122d32;font-weight:650}pre,article{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit}#msg{position:sticky;top:0;background:#0d1923;color:#ffe0aa;padding:8px 0;z-index:1}#log{max-height:36vh;overflow:auto}article{margin:6px 0}article:nth-child(odd){background:#284457;margin-left:12%}#compare{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:13px}#compare pre{min-width:0}fieldset{border:none;padding:0;margin:0;min-width:0}button:disabled{opacity:.5}a{color:#9ee2da}
+</style>
+<small>☾ &nbsp; CONTINUITY &nbsp; / &nbsp; 03</small><h1 id=title>Welcome back</h1>
+<div id=msg role=status>Private rehearsal · Keep this tab open during Sleep.</div>
+<fieldset id=panel><section id=gate>
+<button class=main id=signin>Connect Google Drive</button>
+<div id=entry hidden>
+<label>Private route<input type=password id=pin inputmode=numeric autocomplete=off maxlength=16></label>
+<label>Private JSON from Files · stays in memory<input id=file type=file></label>
+<div id=setup hidden><p>First use of this route</p><input id=name placeholder="Personality name"><textarea id=voice placeholder="Voice, relationship and how to address you"></textarea></div>
+<button id=open class=main>Unlock</button>
+<p><small>Use only your own trusted device. A browser session holds your provider key until you lock. No keys are saved. New shortcuts require six digits before the usual three.</small></p>
+</div><button id=demo>Free rehearsal · temporary</button></section>
+<div id=desk hidden><select id=rooms aria-label=Room></select>
+<button id=add>+ Project</button> <button id=wake>Wake / sync</button> <button id=lock>Lock</button>
+<small id=stats></small><div id=log></div>
+<textarea rows=2 id=text placeholder="Say something…"></textarea>
+<button class=main id=send>Send · paid</button>
+<section><button id=stage>Stage for Sleep</button> <button class=main id=run>Run Asleep</button>
+<p id=progress></p><small id=budget></small></section>
+<details id=inspect><summary>Inspect memory · before / after</summary><div id=compare><pre id=before></pre><pre id=after></pre></div></details>
+<details><summary>Project catalog</summary><pre id=catalog></pre></details>
+<details><summary>Search this room</summary><input type=search id=query placeholder="A word or phrase"><pre id=hits></pre></details>
+<a id=folder hidden target=_blank rel=noopener>Private Drive folder</a>
+</div></fieldset>
+<script src="https://accounts.google.com/gsi/client" async></script><script type=module src="./app.mjs"></script></html>
