@@ -1,0 +1,72 @@
+import {skillHub} from './donor/community.mjs'
+import {calculator} from './donor/awake/core.mjs'
+
+const words=(id,label,extra={})=>({id,label,type:'text',required:true,...extra})
+const number=id=>words(id,id==='a'?'First whole number':'Second whole number',{type:'number'})
+const fieldOK=(f,v)=>!f.required&&!v || (f.type==='number'?Number.isSafeInteger(v):
+ typeof v==='string'&&v.trim().length>0&&v.length<=400&&(!f.options||f.options.includes(v)))
+
+export const cardSkill={
+ id:'card',title:'Project card',description:'Make a keepsake for the worktable.',
+ operations:[{id:'compose',label:'Compose a card',fields:[
+  words('title','Heading',{from:'room'}),words('text','Caption',{from:'continuation',acceptResult:true})],
+  returns:'A worktable card saved in this room’s tool history. It leaves the project summary and Home unchanged.',
+  run:({title,text})=>({title,text})}]
+}
+export const plugins=[
+ {id:'calculator',title:'Calculator',description:'Do a whole-number calculation.',operations:
+ ['add','subtract'].map(op=>({id:op,size:1,label:op==='add'?'Add':'Subtract',fields:[number('a'),number('b')],
+ returns:'Equation and whole-number result on the worktable.',
+ async run({a,b},scope){
+  const result=await calculator(scope).call('calculator@1',{a,b,op},scope)
+  return {title:String(result),text:a+(op==='add'?' + ':' − ')+b+' = '+result}
+ }}))},
+ cardSkill,
+ {id:'crawler',title:'Memory search',description:'Look for an exact phrase in this room.',operations:[
+ {id:'search',size:3,label:'Search originals',fields:[words('term','Word or phrase')],
+ returns:'Up to five matching exchanges with dates and IDs. Only this room is searched.',
+ run({term},s){
+  const matches=s.search(term.trim()).slice(-5)
+  return {title:matches.length?'Original exchanges':'No matches here',
+   text:matches.map(t=>[t.at,t.id,t.user,t.aida].join('\n')).join('\n\n')||'Try another phrase.'}
+ }}]},
+ {id:'lab',title:'AI Laboratory',description:'One gateway to the tools on Sparks.',
+ operations:[
+ {id:'image',label:'Create an image',fields:[words('prompt','Scene description')],returns:'Image and generation settings.'},
+ {id:'edit',label:'Edit an image',fields:[words('image','Source image reference'),words('change','Requested change')],returns:'Edited image and settings.'}
+ ]},
+ ...[
+ ['glasses','Glasses','Read a document','Image reference','Text, uncertainty and source reference.'],
+ ['snail','Snail','Locate a document','Document description','A recorded location, without opening the file.'],
+ ['notes','Post-its','Find a note','Search phrase','Authorized matching notes.'],
+ ['theater','Theater','Enter a scene','Story and role','Scene, role context and continuation.'],
+ ['consult','Ask Uncle Chatt','Consult','Question','Consultation for review.']
+ ].map(([id,title,label,field,returns])=>({id,title,description:label+'.',operations:[{id:'request',size:id==='glasses'?4:2,label,fields:[words('query',field)],returns}]}))
+]
+
+export function hopper(scope,list=plugins){
+ const entries=[],bindings=new Map(),menu=[]
+ for(const skill of list){
+  const operations=[]
+  for(const op of skill.operations){
+   const id=skill.id+'_'+op.id,key=id+'@1'
+   const allowed=s=>s===scope&&s.open&&(!op.allowed||op.allowed(s))
+   const available=!!op.run&&allowed(scope)
+   operations.push({key,size:op.size??2,label:op.label,fields:op.fields,returns:op.returns,available,
+    cost:op.cost??(available?'Free · on device':'Unknown'),approval:'Run explicitly',
+    reason:available?'':op.reason||'No authorized local connection in this rehearsal.'})
+   entries.push({id,title:op.label,version:1})
+   if(op.run)bindings.set(key,{allowed,
+    input:x=>!!x&&Object.keys(x).every(k=>op.fields.some(f=>f.id===k))&&op.fields.every(f=>fieldOK(f,x[f.id])),
+    run:x=>op.run(x,scope),output:r=>typeof r?.title==='string'&&typeof r?.text==='string'})
+  }
+  menu.push({id:skill.id,title:skill.title,description:skill.description,operations})
+ }
+ const hub=skillHub(entries,bindings)
+ return {menu,async invoke(key,input,approved){
+  const op=menu.flatMap(s=>s.operations).find(o=>o.key===key)
+  if(!approved||!op?.available)throw Error('Operation not approved or unavailable')
+  const result=await hub.call(key,input,scope)
+  return {operation:key,at:new Date().toISOString(),status:'completed',result:{title:result.title,text:result.text}}
+ }}
+}
