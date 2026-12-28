@@ -104,3 +104,66 @@ test('period boundaries and independent route cost summaries',()=>{
  const r=totals(book,'abc',new Date('2026-01-08T02:00Z'))
  assert.deepEqual(r.map(x=>x.cost),[0,1,2,3,1,2,1,2,3])
 })
+import {acceptBatch,stewardReview,prepare} from './library.mjs'
+import {room} from './cycle.mjs'
+const fact=(text,id,replaces='')=>({topic:'example',text,sources:[id],replaces,reason:'Explicit statement'})
+const changes=(facts=[])=>({facts,insights:[],proposals:[],decisions:[],long:'Origin',short:'Recent events',card:'Overview',open:[],continuation:''})
+test('omissions keep legacy records, explicit corrections preserve originals, invalid IDs fail atomically',()=>{
+ const r=room('Home')
+ r.facts=[fact('Silver fox','old'),fact('42 roses','first')]
+ r.pending=[{id:'t1'}]
+ acceptBatch(r,changes())
+ assert.equal(r.facts.length,2)
+ const target=r.facts[1].id
+ r.pending=[{id:'t2'}]
+ const prior=structuredClone(r)
+ assert.throws(()=>acceptBatch(r,changes([fact('48 roses','unknown',target)])))
+ assert.deepEqual(r,prior)
+ acceptBatch(r,changes([fact('48 roses','t2',target)]))
+ assert.deepEqual(r.facts.map(x=>x.text),['Silver fox','48 roses'])
+ assert.equal(r.history[0].text,'42 roses')
+ assert.equal(r.history[0].by,r.facts[1].id)
+})
+test('Steward flags scope, preserves evidence and cannot auto-promote a personal observation',()=>{
+ const r=room('Garden')
+ r.pending=[{id:'1'}]
+ acceptBatch(r,changes([fact('Morning habit','1')]))
+ const update={id:r.facts[0].id,lifecycle:'provisional',action:'suggest Home',reason:'Personal'}
+ stewardReview(r,{assessments:[update,update]})
+ assert.equal(r.queue.length,1)
+ assert.equal(r.receipts.length,0)
+ assert.equal(r.facts[0].status,'under review')
+})
+test('recover an omitted fact from the same room only, after explicit selection',async()=>{
+ const open=await create(),a=await open()
+ a.current.facts=[fact('Silver fox','old')]
+ await a.saveRoom(a.current,{})
+ await a.sleep()
+ const b=await open()
+ b.current.facts=[]
+ await b.saveRoom(b.current,{})
+ const [item]=await b.previousKnowledge()
+ assert.equal(item.x.text,'Silver fox')
+ assert.equal(b.current.facts.length,0)
+ await b.recover(item.g,item.x)
+ assert.equal((await open()).current.facts[0].text,'Silver fox')
+})
+test('owner-approved Home receipt files the edited observation and no garden details',async()=>{
+ const open=await create(),c=await open()
+ await c.write({...c.data,rooms:{...c.data.rooms,garden:{title:'Garden'}}})
+ await c.enter('garden')
+ const r=c.current
+ r.pending=[{id:'1'}]
+ acceptBatch(r,changes([fact('Hello with secret details','1'),fact('Hidden budget','1')]))
+ const id=r.facts[0].id
+ stewardReview(r,{assessments:[{id,action:'suggest Home',reason:'Personal'}]})
+ await c.saveRoom(r,{})
+ assert.equal(JSON.stringify((await open()).packet()).includes('secret'),false)
+ await c.resolveTicket(id,'filed at Home','Likes morning greetings')
+ const morning=await open()
+ assert.equal(morning.current.insights[0].text,'Likes morning greetings')
+ assert.doesNotMatch(JSON.stringify(morning.packet()),/secret|Hidden budget/)
+ await morning.enter('garden')
+ assert.equal(morning.current.history[0].status,'filed at Home')
+ assert.equal(morning.current.queue.length,0)
+})

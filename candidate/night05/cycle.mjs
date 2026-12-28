@@ -1,6 +1,7 @@
 import {check} from './drive.mjs?v=morning'
 import {hopper,plugins} from './skills.mjs'
-import {chat,consolidate,reflect,memory,conversational} from './intelligence.mjs?v=morning'
+import {groups,prepare,restore,resolve} from './library.mjs?v=library1'
+import {chat,consolidate,reflect,memory,conversational} from './intelligence.mjs?v=library1'
 import {day} from './model.mjs?v=morning'
 const uuid=()=>crypto.randomUUID(),now=()=>new Date().toISOString(),copy=structuredClone
 export function room(title){
@@ -79,6 +80,49 @@ export class Cycle{
    ref=v.prior
   }
   return hits.reverse()
+ }
+ async previousKnowledge(){
+  const k=this.k,known=new Set(),found=[]
+  for(const x of [...groups.flatMap(g=>this.current[g]),...this.current.history||[]])known.add(x.text.trim().toLowerCase())
+  let ref=this.data.rooms[k].ref
+  const seen=new Set()
+  while(ref&&found.length<30){
+   check(!seen.has(ref),'Invalid archive chain');seen.add(ref)
+   const rec=await this.drive.read(ref),v=rec.value
+   check(rec.id===ref&&v.owner===this.channel&&v.k===k,'Archive scope mismatch')
+   if(v.event.night){
+    const r=prepare(copy(v.state))
+    for(const g of ['facts','insights'])for(const x of r[g]){
+     const text=x.text.trim().toLowerCase()
+     if(!known.has(text)){known.add(text);found.push({g,x,at:v.event.night.at})}
+    }
+   }
+   ref=v.prior
+  }
+  return found
+ }
+ async recover(g,x){
+  const r=copy(this.current)
+  restore(r,g,x)
+  await this.saveRoom(r,{recovered:x.id})
+ }
+ async resolveTicket(id,action,text){
+  const r=copy(this.current),k=this.k
+  const item=resolve(r,id,action)
+  if(action!=='filed at Home')return this.saveRoom(r,{action,id})
+  check(k!=='home'&&text?.trim(),'Missing Home receipt')
+  const d=copy(this.data),home=copy(await this.state('home'))
+  const receipt={from:k,text:text.trim()}
+  home.receipts=[...home.receipts,receipt].slice(-6)
+  home.insights.push({id:uuid(),topic:'Approved receipt',text:receipt.text,reason:'Approved for Home',sources:[id],status:'candidate',origin:k})
+  if(!d.dirty.length)d.firstDirty=localMinute(new Date(),d.zone)
+  for(const ids of [r.sessions,home.sessions,d.sessions])if(!ids.includes(this.session))ids.push(this.session)
+  d.dirty=[...new Set([...d.dirty,k,'home'])]
+  d.rooms[k]=await this.put(k,r,{action,id:item.id})
+  d.rooms.home=await this.put('home',home,{receipt})
+  d.general={...memory(home),receipts:home.receipts}
+  d.lastActive=now()
+  await this.write(d);this.current=r
  }
  packet(){
   const d=this.data,r=this.current

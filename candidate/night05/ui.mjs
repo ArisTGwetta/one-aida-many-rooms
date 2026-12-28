@@ -1,8 +1,8 @@
 import {authorize,check} from './drive.mjs?v=morning'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
-import {Cycle,initial,due} from './cycle.mjs?v=morning'
+import {Cycle,initial,due} from './cycle.mjs?v=library1'
 import {provider,ledger,totals,dollars} from './model.mjs?v=morning'
-import {greet,prose} from './intelligence.mjs?v=morning'
+import {greet,prose} from './intelligence.mjs?v=library1'
 let c,drive,busy=false,attempted=false
 const $=id=>document.getElementById(id)
 const panel=$('panel'),tools=$('tools'),desk=$('desk')
@@ -252,6 +252,30 @@ bind('inspect',()=>{
  add(panel,'small','Live · GPT-5.4 mini · '+r.count+' exchanges · '+r.reviewed+' reviewed · '+r.committed+' committed')
  add(panel,'p','Long · '+prose(r.long));add(panel,'p','Short · '+prose(r.short))
  details('Decisions and proposals',{decisions:r.decisions,proposals:r.proposals})
+ details('Library · current records and sources',{facts:r.facts,insights:r.insights,history:r.history||[]})
+ details('Steward · items for review',r.queue||[])
+ for(const q of r.queue||[]){
+  const box=add(panel,'section','')
+  add(box,'b',q.action+' · '+q.text)
+  add(box,'p',q.reason)
+  button(box,'Keep here',async()=>{await c.resolveTicket(q.id,'keep');tools.close();draw()})
+  button(box,'Retire',async()=>{if(confirm('Move this item to history?')){await c.resolveTicket(q.id,'retired');tools.close();draw()}})
+  if(c.k!=='home'&&q.action==='suggest Home')button(box,'Review Home receipt',async()=>{
+   const text=prompt('Only this text will travel to Home. Edit or cancel.',q.text)
+   if(!text?.trim())return
+   await c.resolveTicket(q.id,'filed at Home',text);clear();draw()
+  })
+ }
+ button(panel,'Compare earlier nights in this room',async()=>{
+  const old=await c.previousKnowledge()
+  show('Earlier records · '+r.title)
+  add(panel,'p',old.length?'These may be older wordings or outdated. Restore only if still relevant.':'No additional facts or insights found.')
+  for(const {g,x,at} of old){
+   const box=add(panel,'section','')
+   add(box,'small',g+' · '+at);add(box,'p',x.text)
+   const b=button(box,'Restore for review',async()=>{await c.recover(g,x);b.disabled=true;b.textContent='Restored'})
+  }
+ })
  details('Bookmark and last exchange',{position:r.position,turn:r.recent.at(-1)})
  details('Next prompt · preview',c.packet())
  if(r.night)details('Last night · Diary, Journal and Steward',r.night)

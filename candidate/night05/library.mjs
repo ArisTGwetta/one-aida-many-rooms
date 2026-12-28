@@ -1,0 +1,81 @@
+import {check} from './drive.mjs?v=morning'
+export const groups=['facts','decisions','proposals','insights']
+const copy=structuredClone
+const key=x=>x.text.trim().toLowerCase().replace(/\s+/g,' ')
+export function prepare(r){
+ for(const k of groups)r[k].forEach((x,i)=>{
+  x.id??=k+'-'+i+'-'+x.sources[0]
+  x.status??='established'
+ })
+ r.history??=[]
+ r.queue??=[]
+ return r
+}
+export function acceptBatch(r,next){
+ const work=prepare(copy(r)),fresh=new Set(r.pending.map(t=>t.id))
+ const all=new Set([...fresh,...groups.flatMap(k=>work[k].flatMap(x=>x.sources))])
+ const old=new Set(groups.flatMap(k=>work[k].map(x=>x.id)))
+ const replaced=new Set()
+ for(const k of groups){
+  for(const item of next[k]){
+   check(item.text.trim()&&item.sources.length&&item.sources.every(id=>all.has(id)),'Unsupported memory reference. Review remains pending.')
+   const same=work[k].find(x=>key(x)===key(item))
+   if(same){
+    same.sources=[...new Set([...same.sources,...item.sources])]
+    continue
+   }
+   check(item.sources.some(id=>fresh.has(id)),'New knowledge needs current evidence.')
+   const x={...item,id:crypto.randomUUID(),status:'candidate',observedAt:new Date().toISOString()}
+   if(item.replaces){
+    const previous=work[k].find(v=>v.id===item.replaces)
+    check(previous&&old.has(previous.id)&&!replaced.has(previous.id)&&item.reason.trim(),'Invalid correction. Review remains pending.')
+    replaced.add(previous.id)
+    work.queue=work.queue.filter(q=>q.id!==previous.id)
+    work.history.push({...previous,status:'superseded',by:x.id})
+    work[k]=work[k].filter(v=>v!==previous)
+   }
+   work[k].push(x)
+  }
+ }
+ const {long,short,card,continuation,open}=next
+ Object.assign(work,{long,short,card,continuation,open,reviewed:r.count,pending:[]})
+ Object.assign(r,work)
+}
+export function stewardReview(r,report){
+ prepare(r)
+ for(const update of report.assessments||[]){
+  const x=groups.flatMap(k=>r[k]).find(v=>v.id===update.id)
+  if(!x)continue
+  x.lifecycle=update.lifecycle
+  x.assessment=update.reason
+  if(update.action==='retain'){
+   x.status='established'
+   r.queue=r.queue.filter(q=>q.id!==x.id)
+  }else{
+   x.status='under review'
+   const ticket={...update,text:x.text,sources:x.sources}
+   r.queue=r.queue.filter(q=>q.id!==x.id)
+   r.queue.push(ticket)
+  }
+ }
+}
+export function resolve(r,id,action){
+ prepare(r)
+ const group=groups.find(k=>r[k].some(x=>x.id===id))
+ check(group&&r.queue.some(q=>q.id===id),'Review no longer pending')
+ const item=r[group].find(x=>x.id===id)
+ if(action==='keep')item.status='established'
+ else{
+  check(['retired','filed at Home'].includes(action),'Unknown review action')
+  r.history.push({...item,status:action})
+  r[group]=r[group].filter(x=>x!==item)
+ }
+ r.queue=r.queue.filter(x=>x.id!==id)
+ return item
+}
+export function restore(r,k,record){
+ check(groups.includes(k)&&record.sources.length,'Missing source')
+ prepare(r)
+ check(![...r[k],...r.history].some(x=>x.id===record.id||key(x)===key(record)),'Already active or superseded')
+ r[k].push({...copy(record),status:'candidate',restored:true})
+}
