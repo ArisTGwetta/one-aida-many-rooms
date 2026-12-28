@@ -1,7 +1,7 @@
-import {authorize,check} from './drive.mjs?v=entry1'
+import {authorize,check} from './drive.mjs?v=entry2'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
 import {Cycle,initial,due} from './cycle.mjs?v=tomorrow1'
-import {provider,ledger,totals,dollars} from './model.mjs?v=tomorrow1'
+import {provider,ledger,totals,dollars,model} from './model.mjs?v=tomorrow1'
 import {greet,prose} from './intelligence.mjs?v=tomorrow1'
 let c,drive,busy=false,attempted=false
 const $=id=>document.getElementById(id)
@@ -143,10 +143,11 @@ function clear(){
  $('face').removeAttribute('src')
 }
 function lock(){
+ linked=null
  $('renew').hidden=true
  c?.lock();c=drive=null;clear();$('text').value=''
  $('session').hidden=true;$('gate').hidden=false;$('unlock').reset()
- $('setup').hidden=$('source').hidden=$('cancel').hidden=true
+ $('setup').hidden=$('source').hidden=$('cancel').hidden=$('change').hidden=true
  $('sky').removeAttribute('data-initial')
  $('status').textContent='Locked. Saved sessions stay available for Sleep.'
 }
@@ -180,6 +181,8 @@ function draw(){
  }
  log.scrollTop=log.scrollHeight
 }
+let linked=location.hash.match(/^#source=([A-Za-z0-9_-]{10,160})$/)?.[1]
+if(linked)history.replaceState(null,'',location.pathname+location.search)
 bind('cancel',lock)
 $('unlock').onsubmit=guard(async()=>{
  const digits=$('pin').value,file=$('file').files[0]
@@ -192,10 +195,26 @@ $('unlock').onsubmit=guard(async()=>{
  say('Opening private records…')
  const channel=digits.length===3?'room-a':'room-b'
  let tip=await drive.latest(channel)
- if(tip)check(await verifyShortcut(digits,tip.value)===tip.value.verifier,'Check PIN.')
- let config=file?null:await drive.fragments()
- if(!config&&!file){
-  $('source').hidden=false;say('No app-visible fragments yet. Choose your file below Enter, then press Enter again.');return
+ const changing=tip&&await verifyShortcut(digits,tip.value)!==tip.value.verifier
+ if(changing){
+  $('change').hidden=false
+  const old=$('previous').value
+  check(old.length===digits.length&&old.slice(0,-3)===digits.slice(0,-3)&&await verifyShortcut(old,tip.value)===tip.value.verifier,'Check PIN.')
+ }
+ const saved=file?null:await drive.latest('source')
+ const supplied=$('link').value.trim()
+ const ref=supplied?supplied.match(/^https:\/\/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/)?.[1]:linked||saved?.value.ref
+ let config
+ if(!file){
+  if(!ref){
+   $('source').hidden=false;say('Paste the private Drive file link below Enter or choose a file, then press Enter again.');return
+  }
+  try{config=await drive.fragments(ref)}
+  catch(err){
+   $('source').hidden=false
+   if(/^Drive (403|404)/.test(err.message))throw Error('Google has not made this file available to the app. Select the file from Drive for this session.')
+   throw err
+  }
  }
  let key
  try{
@@ -205,6 +224,14 @@ $('unlock').onsubmit=guard(async()=>{
   $('source').hidden=false
   throw Error('Check the private file and PIN. You can choose a file for this session.')
  }
+ if(changing){
+  say('Checking OpenAI access…')
+  const result=await fetch('https://api.openai.com/v1/models/'+model,{headers:{Authorization:'Bearer '+key},cache:'no-store',redirect:'error'})
+  check(result.ok&&(await result.json()).id===model,'OpenAI could not verify model access. PIN unchanged.')
+  check(confirm('Update the PIN for this profile on all devices? Your existing memories stay in place.'),'PIN unchanged.')
+  const salt=crypto.randomUUID(),verifier=await verifyShortcut(digits,{salt})
+  tip=await drive.append(channel,tip,{...tip.value,salt,verifier})
+ }
  if(!tip){
   if($('setup').hidden){$('setup').hidden=false;say('New route. Enter name, voice and relationship, then unlock again.');return}
   const identity=$('identity').value.trim(),relationship=$('relationship').value.trim()
@@ -212,16 +239,15 @@ $('unlock').onsubmit=guard(async()=>{
   const salt=crypto.randomUUID(),verifier=await verifyShortcut(digits,{salt})
   tip=await drive.append(channel,null,initial(identity,relationship,salt,verifier,Intl.DateTimeFormat().resolvedOptions().timeZone))
  }
- if(file&&$('remember').checked){
-  $('remember').checked=false
-  await drive.saveSegments(config)
- }
+ if(!file&&ref!==saved?.value.ref)await drive.append('source',saved,{ref})
+ linked=null
  const id=crypto.randomUUID(),trace=[]
  const next=new Cycle(drive,channel,tip,provider(drive,key,id,trace),id,!location.search.includes('withoutRecent'))
  await next.enter('home')
  c=next
  const greeting=$('greet').checked
  c.traces=trace;attempted=false;$('unlock').reset()
+ $('setup').hidden=$('source').hidden=$('cancel').hidden=$('change').hidden=true
  draw()
  $('sky').animate?.([{opacity:0,filter:'blur(22px) brightness(3)'},{opacity:1,filter:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:2300})
  if(due(c.data)){

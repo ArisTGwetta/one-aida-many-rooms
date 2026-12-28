@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aida · Night 05</title><link rel="stylesheet" href="style.css?v=entry1">
+<title>Aida · Night 05</title><link rel="stylesheet" href="style.css?v=entry2">
 <main>
 <section id="gate"><small>AIDA &nbsp; / &nbsp; NIGHT 05 · ENTRY</small><h1>Welcome back.</h1>
 <p>Private Drive · OpenAI GPT-5.4 mini</p>
@@ -8,10 +8,14 @@
 <input id="pin" aria-label="PIN" type="password" inputmode="numeric" maxlength="9" autocomplete="off" required placeholder="PIN">
 <div id="pad"></div>
 <button type="submit" id="enter">Enter</button>
+<fieldset id="change" hidden><legend>Changing the key order?</legend>
+<label>Previous full PIN<input id="previous" type="password" inputmode="numeric" autocomplete="off" maxlength="9"></label>
+<small>Keep the new PIN above. Enter verifies the old PIN and checks the new key with OpenAI before asking to update this profile.</small>
+</fieldset>
 <fieldset id="source" hidden><legend>Private fragments</legend>
-<label>Choose the fragments file <input type="file" id="file" accept=".json,application/json"></label>
-<label class="greet"><input type="checkbox" id="remember"> Save OpenAI segments in my private Night 05 Drive folder for future entry on all devices</label>
-<small>Anyone with access to that file could reconstruct the key. Leave unchecked for this session only.</small>
+<label>Private Drive file link<input type="password" autocomplete="off" id="link" placeholder="Paste Drive link"></label>
+<small>Enter saves only a verified file reference in your private Drive. Google may require separate file access.</small>
+<label>Or select a file for this session only<input type="file" id="file" accept=".json,application/json"></label>
 </fieldset>
 <label class="greet"><input type="checkbox" id="greet"> Personal greeting · one model call</label>
 <fieldset id="setup" hidden><legend>First visit · saved privately</legend>
@@ -33,4 +37,4 @@
 </section>
 <dialog id="tools"><div class="row"><b id="heading"></b><button id="done">Done</button></div><div id="panel"></div><p id="error" role="status"></p></dialog>
 <dialog id="desk" aria-label="Worktable"><div class="row"><button id="another">Choose skill</button><button hidden id="handy">At hand</button><button id="back">Done</button></div><div id="sizes" role="group" aria-label="Worktable size"></div><div id="table"></div><div id="artifact"></div></dialog>
-</main><script src="https://accounts.google.com/gsi/client" async></script><script type="module" src="ui.mjs?v=entry1"></script></html>
+</main><script src="https://accounts.google.com/gsi/client" async></script><script type="module" src="ui.mjs?v=entry2"></script></html>
