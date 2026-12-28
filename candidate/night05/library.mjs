@@ -19,7 +19,7 @@ export function acceptBatch(r,next){
  for(const k of groups){
   for(const item of next[k]){
    check(item.text.trim()&&item.sources.length&&item.sources.every(id=>all.has(id)),'Unsupported memory reference. Review remains pending.')
-   const same=work[k].find(x=>key(x)===key(item))
+   const same=work[k].find(x=>key(x)===key(item)&&(!x.value||!item.value||x.value===item.value))
    if(same){
     same.sources=[...new Set([...same.sources,...item.sources])]
     continue
@@ -29,6 +29,17 @@ export function acceptBatch(r,next){
     continue
    }
    const x={...item,id:crypto.randomUUID(),status:'candidate',observedAt:new Date().toISOString()}
+   if(k==='facts'&&!item.replaces&&item.who?.trim()&&item.value?.trim()){
+    const normalize=v=>v?.trim().toLowerCase()
+    const conflict=work.facts.find(y=>normalize(y.who)===normalize(x.who)&&normalize(y.topic)===normalize(x.topic)&&y.value&&normalize(y.value)!==normalize(x.value))
+    if(conflict){
+     for(const z of [conflict,x]){
+      z.status='under review'
+      work.queue=work.queue.filter(q=>q.id!==z.id)
+      work.queue.push({id:z.id,action:'conflict',text:z.text,sources:z.sources,reason:'Different values for '+x.who+' · '+x.topic+'. Confirm which applies.'})
+     }
+    }
+   }
    if(item.replaces){
     const previous=work[k].find(v=>v.id===item.replaces)
     check(previous&&old.has(previous.id)&&!replaced.has(previous.id)&&item.reason.trim(),'Invalid correction. Review remains pending.')
@@ -40,6 +51,7 @@ export function acceptBatch(r,next){
    work[k].push(x)
   }
  }
+ if(next.scope&&!work.isHome)work.scope=copy(next.scope)
  const {long,short,card,continuation,open}=next
  Object.assign(work,{long,short,card,continuation,open,reviewed:r.count,pending:[]})
  Object.assign(r,work)
@@ -49,6 +61,7 @@ export function stewardReview(r,report){
  for(const update of report.assessments||[]){
   const x=groups.flatMap(k=>r[k]).find(v=>v.id===update.id)
   if(!x)continue
+  if(r.queue.some(q=>q.id===x.id&&q.action==='conflict'))continue
   x.lifecycle=update.lifecycle
   x.assessment=update.reason
   if(update.action==='retain'){

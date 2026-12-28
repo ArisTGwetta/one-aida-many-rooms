@@ -178,3 +178,92 @@ test('Short combines ordered events and current situation while stale additions 
  assert.deepEqual(c.current.facts.map(x=>x.text),['Fox'])
  assert.equal(c.current.unverified.length,1)
 })
+import {planDay,planRoom,select,projectCard,knowledge} from './tomorrow.mjs?v=tomorrow1'
+test('confirmed declaration survives scope changes and only changes by explicit confirmation',async()=>{
+ const open=await create(),c=await open()
+ await c.write({...c.data,rooms:{...c.data.rooms,garden:{title:'Garden'}}})
+ await c.enter('garden')
+ await c.declare('A gift to lovers')
+ const r=c.current
+ r.pending=[{id:'t1'}]
+ acceptBatch(r,{...changes(),scope:{current:'Grow local flowers',change:'expanded',note:'Added Earth nursery'},declaration:'Replace the goal'})
+ assert.equal(r.declaration,'A gift to lovers')
+ await c.saveRoom(r,{})
+ const fresh=await open()
+ const card=fresh.packet().projects[0].card
+ assert.match(card,/gift to lovers/)
+ assert.match(card,/Added Earth nursery/)
+ await fresh.enter('garden')
+ await fresh.declare('A second goal')
+ assert.equal(fresh.current.declarations.at(-1).before,'A gift to lovers')
+})
+test('reference plans, twelve pins, temporary overrides and no mutation',async()=>{
+ const c=await (await create())(),r=c.current
+ r.facts=Array.from({length:15},(_,i)=>({...fact('Value '+i,'t'+i),id:'item'+i,quick:'Quick '+i}))
+ r.tomorrow=planRoom(r,c.k)
+ assert.doesNotMatch(JSON.stringify(r.tomorrow),/Value|Quick/)
+ await c.saveRoom(r,{})
+ const ref=c.data.rooms.home.ref,before=structuredClone(r)
+ const rows=c.workingSet().filter(x=>x.kind==='facts')
+ for(const x of rows)await c.pin(x.ref,'library')
+ assert.equal(c.packet().room.facts,undefined)
+ for(const x of rows.slice(0,12))await c.pin(x.ref,'prompt')
+ assert.equal(c.packet().room.facts.length,12)
+ assert.equal(c.packet().room.facts[0].text,'Quick 0')
+ assert.equal(c.data.rooms.home.ref,ref)
+ assert.deepEqual(r,before)
+ assert.equal(select(rows,r.tomorrow,{[rows[0].ref]:{tier:'handy',until:'2026-07-31'}},'2026-07-31')[0].tier,'handy')
+ assert.equal(select(rows,r.tomorrow,{[rows[0].ref]:{tier:'handy',until:'2026-07-31'}},'2026-08-01')[0].tier,'library')
+})
+test('upcoming dates, year rollover and stale reference removal',()=>{
+ const entry={ref:'home/facts/one',detail:{date:'--01-02'}}
+ const plan={picks:[{ref:entry.ref,tier:'library'}]}
+ assert.equal(select([entry],plan,{},'2026-12-27')[0].tier,'prompt')
+ assert.equal(select([entry],plan,{},'2026-08-01')[0].tier,'library')
+ assert.deepEqual(select([],plan,{},'2026-12-27'),[])
+})
+test('hotel address is handy, resolved only for a requested lookup, no project secrets',async()=>{
+ const c=await (await create())()
+ const r=c.current
+ r.facts=[{...fact('Hotel address','t1'),id:'hotel',where:'9 Example Plaza',quick:'Hotel booking'}]
+ await c.saveRoom(r,{})
+ await c.pin('home/facts/hotel','handy')
+ const calls=[]
+ c.ask=async(task,_,packet)=>{
+  calls.push(task)
+  if(task==='conversation'){
+   assert.doesNotMatch(JSON.stringify(packet),/Example Plaza/)
+   return {collection:'knowledge',query:'hotel',reply:''}
+  }
+  assert.equal(packet.lookup.matches[0].where,'9 Example Plaza')
+  return {reply:'9 Example Plaza',emotion:'happy'}
+ }
+ await c.send('Where are we staying?')
+ assert.deepEqual(calls,['conversation','recall'])
+ assert.equal(c.current.recent[0].aida,'9 Example Plaza')
+})
+test('Sleep publishes plans and re-resolves skills without executing them',async()=>{
+ const open=await create(),c=await open()
+ await c.invoke('calculator_add@1',{a:2,b:3},true)
+ await c.sleep()
+ const fresh=await open()
+ assert.ok(fresh.data.tomorrow.picks.find(x=>x.ref==='skill/calculator'&&x.tier==='prompt'))
+ assert.equal(fresh.data.general,undefined)
+ assert.ok(fresh.current.tomorrow)
+ const before=fresh.tip.id
+ await fresh.invoke('inventory_skill@1',{term:'calculator'},true)
+ assert.match(fresh.artifact.result.text,/calculator_add/)
+ assert.equal(fresh.tip.id,before)
+ assert.equal(fresh.lookup('skill','Theater')[0].available,false)
+ assert.equal(fresh.lookup('knowledge','unknown-vacation').length,0)
+})
+test('same subject and attribute with two values triggers clarification without erasure',()=>{
+ const r=room('Home')
+ r.facts=[{...fact('Birthday August 2','1'),who:'Example',topic:'birthday',value:'Aug 2'}]
+ r.pending=[{id:'2'}]
+ acceptBatch(r,changes([{...fact('Birthday May 2','2'),who:'Example',topic:'birthday',value:'May 2'}]))
+ assert.equal(r.queue.length,2)
+ assert.ok(knowledge(r,'home').every(x=>x.blocked))
+ stewardReview(r,{assessments:r.facts.map(x=>({id:x.id,action:'retain'}))})
+ assert.equal(r.queue.length,2)
+})

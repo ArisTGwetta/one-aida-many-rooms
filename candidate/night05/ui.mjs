@@ -1,8 +1,8 @@
 import {authorize,check} from './drive.mjs?v=morning'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
-import {Cycle,initial,due} from './cycle.mjs?v=library2'
-import {provider,ledger,totals,dollars} from './model.mjs?v=morning'
-import {greet,prose} from './intelligence.mjs?v=library2'
+import {Cycle,initial,due} from './cycle.mjs?v=tomorrow1'
+import {provider,ledger,totals,dollars} from './model.mjs?v=tomorrow1'
+import {greet,prose} from './intelligence.mjs?v=tomorrow1'
 let c,drive,busy=false,attempted=false
 const $=id=>document.getElementById(id)
 const panel=$('panel'),tools=$('tools'),desk=$('desk')
@@ -80,12 +80,14 @@ for(const [n,title] of ['0','¼','½','¾','Full'].entries()){
  b.value=n;b.title=n?'Use '+n*25+'% of screen':'Hide worktable'
 }
 function table(n=2){
- const item=c.current.lastTool
+ $('handy').hidden=!c.workingSet().some(x=>x.tier==='handy')
+ const item=c.artifact||c.current.lastTool
  $('table').textContent=item?.result.title||'Your worktable is clear'
  $('artifact').textContent=item?item.result.text+'\n\n'+item.operation+' · '+item.at:'Choose a skill to create something here.'
  size(n)
 }
 bind('deskOpen',()=>table());bind('another',()=>{desk.close();list()})
+bind('handy',()=>{desk.close();tomorrow('handy')})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&desk.open&&!tools.open)desk.close()})
 
 function say(text){$(tools.open?'error':$('session').hidden?'status':'notice').textContent=text}
@@ -213,6 +215,7 @@ $('chat').onsubmit=guard(async()=>{
  const active=c
  active.ask.preview=answer=>{
   if(c!==active)return
+  if(!answer.reply||answer.collection&&answer.collection!=='none'){say('Checking the inventory…');return}
   bubble('You',text);bubble('◆',answer.reply);portrait(answer.emotion)
   $('night').textContent='Saving…';say('Reply received · saving to Drive…')
  }
@@ -240,15 +243,76 @@ bind('projects',()=>{
   d.rooms[k]={title,card:'New project'}
   await c.write(d);await c.enter(k);clear();draw()
  })
- button(panel,'Edit current declaration',async()=>{
-  const x=structuredClone(c.current),v=prompt('Optional purpose or world premise',x.declaration)
-  if(v===null)return
-  x.declaration=v.slice(0,1500);await c.saveRoom(x,{declaration:x.declaration});clear();draw()
- })
+ if(c.k!=='home'){
+  const r=c.current,s=r.scope
+  const block=add(panel,'section','')
+  add(block,'h3','Purpose · '+r.title)
+  add(block,'p',r.declaration||'No confirmed declaration yet.')
+  add(block,'b','Current scope')
+  add(block,'p',s?.current||'Still taking shape.')
+  if(s?.note)add(block,'p',s.change+' · '+s.note)
+  if(r.continuation)add(block,'p','Next · '+r.continuation)
+  const suggestion=r.night?.report?.declarationSuggestion
+  if(suggestion)add(block,'p','Steward suggestion · '+suggestion)
+  const input=add(block,'textarea','')
+  input.maxLength=1500;input.value=r.declaration||''
+  input.placeholder='Optional objective or world premise'
+  if(suggestion)button(block,'Use suggestion as a draft',()=>{input.value=suggestion.slice(0,1500)})
+  button(block,'Confirm declaration',async()=>{
+   if(!confirm('Save this wording as the project declaration? Previous versions stay in history.'))return
+   await c.declare(input.value.trim());clear();draw()
+  })
+  if(r.declarations?.length)details('Declaration history',r.declarations)
+ }
 })
+function tomorrow(filter='all',query=''){
+ show('Tomorrow · '+c.current.title)
+ const rows=c.workingSet(),d=c.data
+ add(panel,'small',d.tomorrow?'Prepared '+d.tomorrow.on+' · night '+d.tomorrow.night:'Preview · a plan is saved at Sleep')
+ add(panel,'p','Prompt carries a brief. At hand keeps the full item in this unlocked session. Library stays searchable. A lookup may send a match to the model. Selections do not redact recent conversations or summaries.')
+ const bar=add(panel,'div','');bar.className='tiers'
+ const search=add(panel,'input','');search.type='search';search.placeholder='Find a fact, project or skill';search.value=query
+ const box=add(panel,'div','')
+ const labels={prompt:'Prompt',handy:'At hand',library:'Library'}
+ const tabs=[]
+ for(const tier of ['all',...Object.keys(labels)]){
+  const b=button(bar,(labels[tier]||'All')+' · '+rows.filter(x=>tier==='all'||tier===x.tier).length,()=>{filter=tier;render()})
+  b.value=tier;tabs.push(b)
+ }
+ function render(){
+  for(const t of tabs)t.setAttribute('aria-pressed',String(t.value===filter))
+  box.replaceChildren()
+  for(const row of rows){
+   if(filter!=='all'&&filter!==row.tier)continue
+   if(!JSON.stringify([row.label,row.brief,row.detail]).toLowerCase().includes(search.value.toLowerCase()))continue
+   const section=add(box,'section','')
+   const origin=row.ref.startsWith('home/')?'Home':row.ref.startsWith(c.k+'/')?c.current.title:'Inventory'
+   add(section,'small',origin+' · '+row.kind+' · '+labels[row.tier])
+   add(section,'h3',row.label)
+   add(section,'p',row.brief.text||row.brief.card||row.brief.description)
+   add(section,'small',row.reason+(row.until?' through '+row.until:''))
+   if(row.detail){
+    const fold=add(section,'details','');add(fold,'summary','Full entry')
+    for(const [k,v] of Object.entries(row.detail))add(fold,'p',k+' · '+(typeof v==='string'?v:JSON.stringify(v)))
+   }
+   if(row.blocked||row.unavailable)continue
+   const controls=add(section,'div','');controls.className='selection'
+   const tier=add(controls,'select','');tier.setAttribute('aria-label','Placement of '+row.label)
+   for(const [value,label] of Object.entries({auto:'Automatic',...labels}))add(tier,'option',label).value=value
+   tier.value=d.pins?.[row.ref]?.tier||'auto'
+   const until=add(controls,'input','');until.type='date';until.value=d.pins?.[row.ref]?.until||'';until.setAttribute('aria-label','Optional last day')
+   button(controls,'Apply',async()=>{await c.pin(row.ref,tier.value,until.value);tomorrow(filter,search.value)})
+  }
+  if(!box.children.length)add(box,'p','No matching items.')
+ }
+ search.oninput=render;render()
+ details('References · current plan',{global:d.tomorrow,room:c.current.tomorrow,overrides:d.pins})
+ details('Resolved conversation context',c.packet())
+}
 bind('inspect',()=>{
  show('Evidence · '+c.current.title)
  const r=c.current
+ button(panel,'Tomorrow · what I carry',()=>tomorrow())
  add(panel,'small','Live · GPT-5.4 mini · '+r.count+' exchanges · '+r.reviewed+' reviewed · '+r.committed+' committed')
  add(panel,'p','Long · '+prose(r.long));add(panel,'p','Short · '+prose(r.short))
  details('Decisions and proposals',{decisions:r.decisions,proposals:r.proposals})

@@ -1,7 +1,8 @@
+import {buildSet,lookup,planRoom,planDay,projectCard} from './tomorrow.mjs?v=tomorrow1'
 import {check} from './drive.mjs?v=morning'
-import {hopper,plugins} from './skills.mjs'
-import {groups,prepare,restore,resolve} from './library.mjs?v=library2'
-import {chat,consolidate,reflect,memory,conversational} from './intelligence.mjs?v=library2'
+import {hopper,plugins} from './skills.mjs?v=tomorrow1'
+import {groups,prepare,restore,resolve} from './library.mjs?v=tomorrow1'
+import {chat,consolidate,reflect,memory,conversational} from './intelligence.mjs?v=tomorrow1'
 import {day} from './model.mjs?v=morning'
 const uuid=()=>crypto.randomUUID(),now=()=>new Date().toISOString(),copy=structuredClone
 export function room(title){
@@ -34,8 +35,10 @@ export class Cycle{
   const r=await this.state(k)
   if(this.scope)this.scope.open=false
   const from=this.k
-  this.k=k;this.current=r;r.isHome=k==='home'
-  this.scope={open:true,search:term=>this.search(term)}
+  if(k==='home')this.home=r
+  else if(!this.home)this.home=await this.state('home')
+  this.artifact=null;this.k=k;this.current=r;r.isHome=k==='home'
+  this.scope={open:true,lookup:(kind,q)=>this.lookup(kind,q),search:term=>this.search(term)}
   this.hub=hopper(this.scope,plugins)
   if(note.trim()){
    check(from==='home'||k==='home','Travel via Home to share a note.')
@@ -46,9 +49,10 @@ export class Cycle{
   }
  }
  get menu(){return this.hub.menu}
- lock(){if(this.scope)this.scope.open=false;this.ask.lock?.();this.traces.length=0;this.closed=true}
+ lock(){if(this.scope)this.scope.open=false;this.ask.lock?.();this.traces.length=0;this.closed=true;this.current=this.home=this.data=this.tip=this.unsaved=this.artifact=null}
  async write(d){
   check(!this.closed,'Locked')
+  delete d.general // Home has an authoritative pointer. No duplicate knowledge in the profile head.
   this.tip=await this.drive.append(this.channel,this.tip,d)
   this.checked=Date.now()
   this.data=d
@@ -56,17 +60,17 @@ export class Cycle{
  async put(k,r,event){
   const key=this.channel+'-'+uuid()
   const rec=await this.drive.append(key,null,{owner:this.channel,k,prior:this.data.rooms[k].ref||null,state:r,event})
-  return {title:r.title,card:r.card,ref:rec.id}
+  return {title:r.title,card:projectCard(r),ref:rec.id,updated:now()}
  }
  async saveRoom(r,event){
   const d=copy(this.data),k=this.k
-  if(k==='home')d.general={...memory(r),receipts:r.receipts}
+  if(event.tool)d.activeTools=[...new Set([...(d.activeTools||[]),event.tool.operation])]
   if(!d.dirty.length)d.firstDirty=localMinute(new Date(),d.zone)
   if(!d.dirty.includes(k))d.dirty.push(k)
   for(const ids of [d.sessions,r.sessions])if(!ids.includes(this.session))ids.push(this.session)
   d.rooms[k]=await this.put(k,r,{...event,session:this.session,at:now()})
   d.lastActive=now()
-  await this.write(d);this.current=r
+  await this.write(d);this.current=r;if(this.k==='home')this.home=r
  }
  async search(term,diaries=false){
   const hits=[],needle=term.toLowerCase(),k=this.k
@@ -120,16 +124,51 @@ export class Cycle{
   d.dirty=[...new Set([...d.dirty,k,'home'])]
   d.rooms[k]=await this.put(k,r,{action,id:item.id})
   d.rooms.home=await this.put('home',home,{receipt})
-  d.general={...memory(home),receipts:home.receipts}
   d.lastActive=now()
-  await this.write(d);this.current=r
+  await this.write(d);this.current=r;this.home=home
+ }
+ workingSet(){return buildSet(this)}
+ lookup(kind,q){return lookup(this.workingSet(),kind,q)}
+ async pin(ref,tier,until=''){
+  check(this.workingSet().some(row=>row.ref===ref),'Record unavailable')
+  const d=copy(this.data)
+  d.pins??={}
+  if(tier==='auto')delete d.pins[ref]
+  else{
+   check(['prompt','handy','library'].includes(tier)&&(!until||/^\d{4}-\d{2}-\d{2}$/.test(until)),'Invalid selection')
+   d.pins[ref]={tier,until}
+  }
+  await this.write(d)
+ }
+ async declare(value){
+  const r=copy(this.current)
+  if(value===r.declaration)return
+  r.declarations=[...r.declarations||[],{before:r.declaration,after:value,at:now()}]
+  r.declaration=value
+  await this.saveRoom(r,{declaration:value})
  }
  packet(){
-  const d=this.data,r=this.current
-  return {identity:d.identity,relationship:d.relationship,home:this.k==='home'?undefined:conversational(d.general),
-   projects:Object.entries(d.rooms).filter(([k])=>k!=='home').map(([,r])=>({title:r.title,card:r.card})),room:conversational(memory(r)),handoff:r.handoff,receipts:r.receipts,
-   recent:this.recent?r.recent.map(({user,aida})=>({user,aida:aida.replace(/^(Agreement|Suggestion):\s*/gmi,'')})):[],skills:this.menu.flatMap(s=>s.operations.filter(o=>o.available).map(o=>o.key)),
-   lastTool:r.lastTool,overnight:r.night?.report}
+  const d=this.data,r=this.current,rows=this.workingSet()
+  const selected=rows.filter(row=>row.tier==='prompt')
+  const take=kind=>selected.filter(x=>x.kind===kind).map(x=>x.brief)
+  function scoped(source,key){
+   const {title,declaration,scope,long,short,continuation,open}=conversational(memory(source))
+   const knowledge={}
+   for(const group of groups){
+    const values=selected.filter(x=>x.kind===group&&x.ref.startsWith(key+'/')).map(x=>x.brief)
+    if(values.length)knowledge[group]=values
+   }
+   return {title,declaration,scope,long,short,continuation,open,...knowledge}
+  }
+  const projects=take('project'),skills=take('skill')
+  const last=r.lastTool
+  return {identity:d.identity,relationship:d.relationship,home:this.k==='home'?undefined:scoped(this.home,'home'),
+   catalog:'Search authorized project cards, skill descriptions or scoped knowledge on demand. Other inventories can exist beyond the highlighted entries.',
+   ...(projects.length?{projects}:{}),room:scoped(r,this.k),handoff:r.handoff,receipts:r.receipts,
+   recent:this.recent?r.recent.map(({user,aida})=>({user,aida:aida.replace(/^(Agreement|Suggestion):\s*/gmi,'')})):[],
+   ...(skills.length?{skills}:{}),
+   lastTool:last?.operation.startsWith('inventory_')?undefined:last,
+   overnight:r.night?.report?.questions?.slice(0,2)}
  }
  async review(){
   const r=copy(this.current)
@@ -147,7 +186,7 @@ export class Cycle{
   }
   if(this.current.pending.length>=3)await this.review()
   const r=copy(this.current),id=uuid()
-  const answer=this.unsaved?.user===user&&this.unsaved.k===this.k?this.unsaved.answer:await chat(this.ask,{...this.packet(),message:user})
+  const answer=this.unsaved?.user===user&&this.unsaved.k===this.k?this.unsaved.answer:await chat(this.ask,{...this.packet(),message:user},(kind,q)=>this.lookup(kind,q))
   this.unsaved={user,k:this.k,answer}
   check(answer.reply.trim(),'No reply')
   const turn={id,at:now(),session:this.session,user,aida:answer.reply,emotion:answer.emotion}
@@ -161,6 +200,8 @@ export class Cycle{
  }
  async invoke(key,input,approved,sourceId){
   const result=await this.hub.invoke(key,input,approved),r=copy(this.current)
+  if(key.startsWith('inventory_')){this.artifact=result;return result}
+  this.artifact=null
   r.lastTool={...result,id:uuid(),sourceId,origin:r.position?.exchange,session:this.session}
   r.operations[key]=(r.operations[key]||0)+1
   await this.saveRoom(r,{tool:r.lastTool})
@@ -170,7 +211,7 @@ export class Cycle{
   check(d.dirty.length,'Nothing pending.')
   check((await this.drive.latest(this.channel))?.id===this.tip.id,'stale session. Reconnect before Sleep.')
   // Claims are single-writer. A newer working head always wins over an older night.
-  const changed=[...d.dirty]
+  let nextHome=this.home;const changed=[...d.dirty]
   const checkpoint=this.channel+'-checkpoint'
   let saved=await this.drive.latest(checkpoint)
   const done=saved?.value.base===this.tip.id?copy(saved.value.done):{}
@@ -180,18 +221,22 @@ export class Cycle{
     const r=copy(await this.state(k))
     r.isHome=k==='home'
     const night=await reflect(this.ask,r,d.identity)
+    r.tomorrow=planRoom(r,k)
     done[k]=await this.put(k,r,{night})
     saved=await this.drive.append(checkpoint,saved,{base:this.tip.id,done:copy(done)})
    }
    d.rooms[k]=done[k]
    if(k==='home'){
     const r=(await this.drive.read(done[k].ref)).value.state
-    d.general={...memory(r),receipts:r.receipts}
+    nextHome=r
    }
   }
   d.lastRooms=changed
   d.night++;d.lastBatch=d.sessions;d.sessions=[];d.dirty=[]
+  const menu=this.hub?.menu||hopper({open:true},plugins).menu
+  d.tomorrow=planDay(d,menu)
+  d.activeTools=[]
   d.lastSleep=day(new Date(),d.zone)
-  await this.write(d)
+  await this.write(d);this.home=nextHome
  }
 }

@@ -109,3 +109,10 @@ main:has(#desk[open][data-size="4"]) #session{visibility:hidden}
 #gate #greet{width:20px;min-height:20px;accent-color:#125c56}
 #renew{background:#fff4cb;color:#654612}
 @media(max-height:740px){#gate h1{margin:8px}#gate{padding:12px}#gate p{margin:4px}}
+.tiers,.selection{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0}
+.tiers button,.selection button{font-size:14px;padding:6px 10px;margin:0}
+.tiers button[aria-pressed=true]{color:white;background:#125c56}
+#panel .selection input{flex:1;min-width:126px;width:auto}
+#panel .selection select{max-width:44%}
+#panel textarea{min-height:92px}
+#panel details p{margin:6px 0;font-size:14px;overflow-wrap:anywhere}

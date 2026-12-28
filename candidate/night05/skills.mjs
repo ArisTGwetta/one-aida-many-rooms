@@ -22,6 +22,15 @@ export const plugins=[
   return {title:String(result),text:a+(op==='add'?' + ':' − ')+b+' = '+result}
  }}))},
  cardSkill,
+ {id:'inventory',title:'Inventories',description:'Look up project cards, skills or knowledge in this room and Home.',
+ operations:[['knowledge','Knowledge'],['project','Projects'],['skill','Toybox']].map(([kind,label])=>({
+  id:kind,label,size:3,fields:[words('term','Keywords')],
+  returns:'Up to five matching entries. This lookup does not open a project, invoke a skill or change memory.',
+  run({term},s){
+   const rows=s.lookup(kind,term)
+   return {title:label,text:rows.length?rows.map(x=>JSON.stringify(x,null,2)).join('\n\n'):'No match. Try a different keyword.'}
+  }
+ }))},
  {id:'crawler',title:'Memory search',description:'Look for an exact phrase in this room.',operations:[
  {id:'search',size:3,label:'Search originals',fields:[words('term','Word or phrase')],
  returns:'Up to five matching exchanges with dates and IDs. Only this room is searched.',

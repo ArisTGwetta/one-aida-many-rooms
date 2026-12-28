@@ -64,7 +64,7 @@ export function provider(drive,key,session,trace=[],request=fetch){
   const cost=price(i,o)
   const raw=result.output?.flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text
   waiting={task,input,finish}
-  if(enabled&&task==='conversation'&&result.status==='completed'&&raw)call.preview?.(JSON.parse(raw))
+  if(enabled&&['conversation','recall'].includes(task)&&result.status==='completed'&&raw)call.preview?.(JSON.parse(raw))
   return finish()
   async function finish(){
   const tip=await ledger(drive),book=structuredClone(tip.value)
