@@ -14,7 +14,7 @@ export function fixture(){
 }
 const fake=async(task,_,p)=>{
  if(task==='conversation')return {reply:'Acknowledged',emotion:'happy'}
- if(task==='review')return {...p.prior,long:'Roses',short:p.pending.at(-1).user,card:'Lunar roses',continuation:'Sketch',decisions:[{topic:'test',text:p.pending[0].user,sources:[p.pending[0].id]}]}
+ if(task==='review')return {...p.previousContext,long:'Roses',developments:[p.newExchanges.at(-1).user],situation:'',card:'Lunar roses',continuation:'Sketch',decisions:[{topic:'test',text:p.newExchanges[0].user,sources:[p.newExchanges[0].id]}]}
  if(task==='diary')return {entry:'A day.'}
  return {questions:['Why?'],observations:[],investigations:[],declarationSuggestion:''}
 }
@@ -166,4 +166,15 @@ test('owner-approved Home receipt files the edited observation and no garden det
  await morning.enter('garden')
  assert.equal(morning.current.history[0].status,'filed at Home')
  assert.equal(morning.current.queue.length,0)
+})
+test('Short combines ordered events and current situation while stale additions stay out of active knowledge',async()=>{
+ const c=await (await create())()
+ const r=c.current
+ r.facts=[fact('Fox','old')]
+ r.pending=[{id:'new'}]
+ c.ask=async()=>({...changes([fact('Unsupported reinterpretation','old')]),developments:['First gift offered.','An alternative proposed.'],situation:'Neither selected.'})
+ await c.review()
+ assert.equal(c.current.short,'First gift offered. An alternative proposed. Neither selected.')
+ assert.deepEqual(c.current.facts.map(x=>x.text),['Fox'])
+ assert.equal(c.current.unverified.length,1)
 })

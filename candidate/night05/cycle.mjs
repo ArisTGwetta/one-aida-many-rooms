@@ -1,7 +1,7 @@
 import {check} from './drive.mjs?v=morning'
 import {hopper,plugins} from './skills.mjs'
-import {groups,prepare,restore,resolve} from './library.mjs?v=library1'
-import {chat,consolidate,reflect,memory,conversational} from './intelligence.mjs?v=library1'
+import {groups,prepare,restore,resolve} from './library.mjs?v=library2'
+import {chat,consolidate,reflect,memory,conversational} from './intelligence.mjs?v=library2'
 import {day} from './model.mjs?v=morning'
 const uuid=()=>crypto.randomUUID(),now=()=>new Date().toISOString(),copy=structuredClone
 export function room(title){

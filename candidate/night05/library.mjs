@@ -24,7 +24,10 @@ export function acceptBatch(r,next){
     same.sources=[...new Set([...same.sources,...item.sources])]
     continue
    }
-   check(item.sources.some(id=>fresh.has(id)),'New knowledge needs current evidence.')
+   if(!item.sources.some(id=>fresh.has(id))){
+    work.unverified=[...(work.unverified||[]),{...item,group:k,issue:'No current exchange cited'}].slice(-30)
+    continue
+   }
    const x={...item,id:crypto.randomUUID(),status:'candidate',observedAt:new Date().toISOString()}
    if(item.replaces){
     const previous=work[k].find(v=>v.id===item.replaces)

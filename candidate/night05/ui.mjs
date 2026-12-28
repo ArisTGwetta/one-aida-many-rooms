@@ -1,8 +1,8 @@
 import {authorize,check} from './drive.mjs?v=morning'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
-import {Cycle,initial,due} from './cycle.mjs?v=library1'
+import {Cycle,initial,due} from './cycle.mjs?v=library2'
 import {provider,ledger,totals,dollars} from './model.mjs?v=morning'
-import {greet,prose} from './intelligence.mjs?v=library1'
+import {greet,prose} from './intelligence.mjs?v=library2'
 let c,drive,busy=false,attempted=false
 const $=id=>document.getElementById(id)
 const panel=$('panel'),tools=$('tools'),desk=$('desk')
@@ -252,7 +252,7 @@ bind('inspect',()=>{
  add(panel,'small','Live · GPT-5.4 mini · '+r.count+' exchanges · '+r.reviewed+' reviewed · '+r.committed+' committed')
  add(panel,'p','Long · '+prose(r.long));add(panel,'p','Short · '+prose(r.short))
  details('Decisions and proposals',{decisions:r.decisions,proposals:r.proposals})
- details('Library · current records and sources',{facts:r.facts,insights:r.insights,history:r.history||[]})
+ details('Library · current records and sources',{facts:r.facts,insights:r.insights,history:r.history||[],unverified:r.unverified||[]})
  details('Steward · items for review',r.queue||[])
  for(const q of r.queue||[]){
   const box=add(panel,'section','')
