@@ -19,10 +19,10 @@ export async function authorize(){
 export async function connect(token,interactive=false){
  const auth={access_token:token}
  const headers={Authorization:'Bearer '+auth.access_token}
- async function request(path,opts={}){
+ async function request(path,opts={},raw=false){
   const r=await fetch('https://www.googleapis.com/'+path,{cache:'no-store',redirect:'error',...opts,headers})
   check(r.ok,r.status===409?'Another device saved first. Wake and retry.':'Drive '+r.status+' · reconnect or Wake before retrying')
-  return r.json()
+  return raw?r.text():r.json()
  }
  const u=await request('oauth2/v3/userinfo')
  check(u.email_verified===true&&await digest(u.email.toLowerCase())==='7735c4dbd477f153149fc75eaa74f4dfffb5df2ecff478ab174c506dd8f49f1a','Wrong account. No storage opened.')
@@ -90,11 +90,13 @@ export async function connect(token,interactive=false){
   if(channel!=='meter'&&!value.owner)check(JSON.stringify(await read(id,true))===JSON.stringify(record),'Save unconfirmed. Wake to verify.')
   return record
  }
- async function fragments(id){
+ async function fragments(id,ready=()=>{}){
   check(/^[a-zA-Z0-9_-]{10,160}$/.test(id),'Check the private Drive link.')
   const meta=await request(api+'/'+id+'?fields='+fields+',size')
-  check(guard(meta)===id&&Number(meta.size)<65536,'Check private fragments in Drive.')
-  return read(id,true)
+  check(guard(meta)===id,'Check private fragments in Drive.')
+  ready()
+  check(Number(meta.size)>0&&Number(meta.size)<65536,'Choose a nonempty fragments file under 64 KiB.')
+  return request(api+'/'+id+'?alt=media',{},true)
  }
  return {latest,append,root,read,fragments,async previous(record){
   const prior=await read(record.parent)

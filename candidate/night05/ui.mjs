@@ -1,4 +1,4 @@
-import {authorize,check} from './drive.mjs?v=entry2'
+import {authorize,check} from './drive.mjs?v=green17'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
 import {Cycle,initial,due} from './cycle.mjs?v=tomorrow1'
 import {provider,ledger,totals,dollars,model} from './model.mjs?v=tomorrow1'
@@ -119,6 +119,21 @@ for(const digit of '123456789×0⌫'){
   pin.value=digit==='×'?'':digit==='⌫'?pin.value.slice(0,-1):(pin.value+digit).slice(0,9)
  })
 }
+const stages=['PIN format','Google and Drive','Profile lookup','Profile PIN','File selection','File access','Read fragments','Parse JSON','File structure','OpenAI route','Provider','Required segments','Key prefix','Assemble credential','OpenAI model access','Profile update','Restore Home']
+let stage=0
+function advance(n,label){
+ if(n===1){
+  $('checks').replaceChildren()
+  for(const name of stages)add($('checks'),'li',name)
+  $('audit').hidden=false
+ }else{
+  const prior=$('checks').children[n-2]
+  prior.className=label?'skip':'pass'
+  if(label)prior.textContent+=' · '+label
+ }
+ stage=n
+ $('step').textContent=n<=17?'Check '+n+'/17 · '+stages[n-1]:'Entry complete'
+}
 function guard(fn){return async e=>{
  e?.preventDefault()
  if(busy)return
@@ -128,6 +143,12 @@ function guard(fn){return async e=>{
  say('Working…')
  try{await fn();for(const id of ['status','notice','error'])if($(id).textContent==='Working…')$(id).textContent=''}
  catch(err){
+  if(!c&&stage&&stage<=17){
+   $('checks').children[stage-1].className='stop'
+   $('step').textContent='Stopped at '+stage+'/17 · '+stages[stage-1]
+   if(stage>=5&&stage<=14)$('source').hidden=false
+   $('audit').scrollIntoView({block:'nearest'})
+  }
   if(!c&&err.message.startsWith('Drive 401')){drive=null;say('Drive expired. Press Enter to reconnect.')}
   else if(c&&err.message.startsWith('Drive 401'))offerRenew()
   else{
@@ -143,6 +164,7 @@ function clear(){
  $('face').removeAttribute('src')
 }
 function lock(){
+ stage=0;$('audit').hidden=true;$('checks').replaceChildren();$('step').textContent=''
  linked=null
  $('renew').hidden=true
  c?.lock();c=drive=null;clear();$('text').value=''
@@ -185,53 +207,77 @@ let linked=location.hash.match(/^#source=([A-Za-z0-9_-]{10,160})$/)?.[1]
 if(linked)history.replaceState(null,'',location.pathname+location.search)
 bind('cancel',lock)
 $('unlock').onsubmit=guard(async()=>{
+ advance(1)
  const digits=$('pin').value,file=$('file').files[0]
  check(/^(\d{3}|\d{9})$/.test(digits),'Check PIN.')
+ advance(2)
  if(!drive||Date.now()>=drive.refreshAt){
   say('Connecting to Google Drive…')
   drive=await authorize()
  }
  $('cancel').hidden=false
+ advance(3)
  say('Opening private records…')
  const channel=digits.length===3?'room-a':'room-b'
  let tip=await drive.latest(channel)
+ advance(4)
  const changing=tip&&await verifyShortcut(digits,tip.value)!==tip.value.verifier
  if(changing){
   $('change').hidden=false
   const old=$('previous').value
   check(old.length===digits.length&&old.slice(0,-3)===digits.slice(0,-3)&&await verifyShortcut(old,tip.value)===tip.value.verifier,'Check PIN.')
  }
+ advance(5,tip?'':'New profile')
  const saved=file?null:await drive.latest('source')
  const supplied=$('link').value.trim()
  const ref=supplied?supplied.match(/^https:\/\/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)(?:\/|$)/)?.[1]:linked||saved?.value.ref
- let config
+ let config,raw
  if(!file){
   if(!ref){
    $('source').hidden=false;say('Paste the private Drive file link below Enter or choose a file, then press Enter again.');return
   }
-  try{config=await drive.fragments(ref)}
+  advance(6)
+  try{raw=await drive.fragments(ref,()=>advance(7))}
   catch(err){
    $('source').hidden=false
    if(/^Drive (403|404)/.test(err.message))throw Error('Google has not made this file available to the app. Select the file from Drive for this session.')
    throw err
   }
+ }else{
+  advance(6)
+  check(file.size>0&&file.size<65536,'Choose a nonempty fragments file under 64 KiB.')
+  advance(7)
+  try{raw=await file.text()}catch{throw Error('Could not read the selected file. Download a local copy and select it again.')}
  }
+ advance(8)
+ try{config=JSON.parse(raw.replace(/^\uFEFF/,''))}catch{throw Error('Invalid JSON. Choose the original UTF-8 fragments file.')}
+ advance(9)
+ check(config&&typeof (config.routes??config.openai)==='object'&&(config.routes||config.openai),'Missing routes or openai section. Check the file version.')
+ advance(10)
+ const order=digits.slice(-3),route=config.routes?.[order]??config.openai
+ check(route,'The keypad order has no matching route in this file. Clear the top keypad and enter the new order again.')
+ advance(11)
+ check(!route.provider||route.provider==='openai','This route does not specify OpenAI.')
+ advance(12)
+ check([...order].every(d=>typeof route.segments?.[d]==='string'&&route.segments[d]),'A required segment is absent or empty. Check the file version.')
+ advance(13)
+ check(typeof route.prefix==='string','The prefix field is missing.')
+ const start=route.prefix+route.segments[order[0]]
+ check(start.startsWith('sk-')&&!/^sk-(?:proj-)?sk-|^sk-proj-proj-/.test(start),'The key prefix is missing or repeated.')
+ advance(14)
  let key
- try{
-  if(file&&file.size<65536)config=JSON.parse(await file.text())
-  key=assemble(config,digits.slice(-3))
- }catch{
-  $('source').hidden=false
-  throw Error('Check the private file and PIN. You can choose a file for this session.')
- }
+ try{key=assemble(config,order)}catch{throw Error('Unexpected key length or characters. Check for spaces or line breaks in the fragments.')}
+ advance(15)
  if(changing){
   say('Checking OpenAI access…')
   const result=await fetch('https://api.openai.com/v1/models/'+model,{headers:{Authorization:'Bearer '+key},cache:'no-store',redirect:'error'})
-  check(result.ok&&(await result.json()).id===model,'OpenAI could not verify model access. PIN unchanged.')
+  check(result.ok&&(await result.json()).id===model,'OpenAI model access check failed (HTTP '+result.status+'). PIN unchanged.')
+  advance(16)
   check(confirm('Update the PIN for this profile on all devices? Your existing memories stay in place.'),'PIN unchanged.')
   const salt=crypto.randomUUID(),verifier=await verifyShortcut(digits,{salt})
   tip=await drive.append(channel,tip,{...tip.value,salt,verifier})
  }
+ if(!changing)advance(16,'Skipped · unchanged order')
  if(!tip){
   if($('setup').hidden){$('setup').hidden=false;say('New route. Enter name, voice and relationship, then unlock again.');return}
   const identity=$('identity').value.trim(),relationship=$('relationship').value.trim()
@@ -240,10 +286,12 @@ $('unlock').onsubmit=guard(async()=>{
   tip=await drive.append(channel,null,initial(identity,relationship,salt,verifier,Intl.DateTimeFormat().resolvedOptions().timeZone))
  }
  if(!file&&ref!==saved?.value.ref)await drive.append('source',saved,{ref})
+ advance(17)
  linked=null
  const id=crypto.randomUUID(),trace=[]
  const next=new Cycle(drive,channel,tip,provider(drive,key,id,trace),id,!location.search.includes('withoutRecent'))
  await next.enter('home')
+ advance(18)
  c=next
  const greeting=$('greet').checked
  c.traces=trace;attempted=false;$('unlock').reset()
@@ -365,6 +413,8 @@ function tomorrow(filter='all',query=''){
 }
 bind('inspect',()=>{
  show('Evidence · '+c.current.title)
+ const audit=add(panel,'details','');add(audit,'summary','Entry checks · 17')
+ const report=$('checks').cloneNode(true);report.removeAttribute('id');audit.append(report)
  const r=c.current
  button(panel,'Tomorrow · what I carry',()=>tomorrow())
  add(panel,'small','Live · GPT-5.4 mini · '+r.count+' exchanges · '+r.reviewed+' reviewed · '+r.committed+' committed')

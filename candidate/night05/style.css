@@ -124,3 +124,10 @@ main:has(#desk[open][data-size="4"]) #session{visibility:hidden}
 #sky[data-initial] img{display:none}
 #gate #file{min-width:0;max-width:100%}
 #source label{min-width:0}
+#audit{margin:12px auto;text-align:left;background:#f0f6f2;border-radius:14px;padding:10px 15px}
+#step{font-weight:650;margin:4px 0}
+#audit summary{cursor:pointer}
+#audit li,#panel li.pass,#panel li.skip{line-height:1.65;font-size:14px}
+li.pass::after{content:" ✓";color:#08704e;font-weight:bold}
+li.skip{color:#526464}
+li.stop{font-weight:bold;color:#905112}
