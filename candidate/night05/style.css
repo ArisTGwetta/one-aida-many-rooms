@@ -116,3 +116,11 @@ main:has(#desk[open][data-size="4"]) #session{visibility:hidden}
 #panel .selection select{max-width:44%}
 #panel textarea{min-height:92px}
 #panel details p{margin:6px 0;font-size:14px;overflow-wrap:anywhere}
+#gate #pin{width:min(235px,100%);margin:auto;text-align:center;letter-spacing:.25em}
+#gate #enter{width:min(235px,100%);margin:0 auto;min-height:48px;font-size:18px}
+#gate #remember{width:22px;flex:none}
+#gate #pad button{min-height:44px}
+#sky[data-initial]::before{content:attr(data-initial);display:grid;place-items:center;height:100%;color:#f5e6ce;font:italic 64px Georgia}
+#sky[data-initial] img{display:none}
+#gate #file{min-width:0;max-width:100%}
+#source label{min-width:0}

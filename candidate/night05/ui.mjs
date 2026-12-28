@@ -1,4 +1,4 @@
-import {authorize,check} from './drive.mjs?v=morning'
+import {authorize,check} from './drive.mjs?v=entry1'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
 import {Cycle,initial,due} from './cycle.mjs?v=tomorrow1'
 import {provider,ledger,totals,dollars} from './model.mjs?v=tomorrow1'
@@ -128,7 +128,8 @@ function guard(fn){return async e=>{
  say('Working…')
  try{await fn();for(const id of ['status','notice','error'])if($(id).textContent==='Working…')$(id).textContent=''}
  catch(err){
-  if(c&&err.message.startsWith('Drive 401'))offerRenew()
+  if(!c&&err.message.startsWith('Drive 401')){drive=null;say('Drive expired. Press Enter to reconnect.')}
+  else if(c&&err.message.startsWith('Drive 401'))offerRenew()
   else{
    if(c&&/stale|reconnect|newer|another device|fetch/i.test(err.message))$('renew').hidden=false
    say(err instanceof SyntaxError?'Invalid data. Reconnect and check the last save.':err.message)
@@ -144,10 +145,17 @@ function clear(){
 function lock(){
  $('renew').hidden=true
  c?.lock();c=drive=null;clear();$('text').value=''
- $('session').hidden=true;$('gate').hidden=false;$('unlock').reset();$('unlock').hidden=true;$('setup').hidden=true;$('a').hidden=false
+ $('session').hidden=true;$('gate').hidden=false;$('unlock').reset()
+ $('setup').hidden=$('source').hidden=$('cancel').hidden=true
+ $('sky').removeAttribute('data-initial')
  $('status').textContent='Locked. Saved sessions stay available for Sleep.'
 }
 function portrait(label){
+ if(c.channel!=='room-a'){
+  $('face').removeAttribute('src')
+  $('sky').dataset.initial=c.data.identity.trim().slice(0,1).toUpperCase()
+  return
+ }
  const faces={happy:'happy1',curious:'curious',playful:'mischievous1',calm:'calm1',sad:'sad1',concerned:'concerned1',surprised:'surprised1',warm:'happy1',excited:'excited1',focused:'focused1'}
  const key=label?.toLowerCase()
  $('face').src='../portraits/'+(Object.hasOwn(faces,key)?faces[key]:'hello')+'.png'
@@ -172,16 +180,31 @@ function draw(){
  }
  log.scrollTop=log.scrollHeight
 }
-bind('a',async()=>{
- drive=await authorize();$('a').hidden=true;$('unlock').hidden=false;say('Drive connected.')
-})
+bind('cancel',lock)
 $('unlock').onsubmit=guard(async()=>{
  const digits=$('pin').value,file=$('file').files[0]
- check(/^(\d{3}|\d{9})$/.test(digits)&&file?.size<65536,'Check route and file.')
- let key
- try{key=assemble(JSON.parse(await file.text()),digits.slice(-3))}catch{throw Error('Check the private file and route.')}
+ check(/^(\d{3}|\d{9})$/.test(digits),'Check PIN.')
+ if(!drive||Date.now()>=drive.refreshAt){
+  say('Connecting to Google Drive…')
+  drive=await authorize()
+ }
+ $('cancel').hidden=false
+ say('Opening private records…')
  const channel=digits.length===3?'room-a':'room-b'
  let tip=await drive.latest(channel)
+ if(tip)check(await verifyShortcut(digits,tip.value)===tip.value.verifier,'Check PIN.')
+ let config=file?null:await drive.fragments()
+ if(!config&&!file){
+  $('source').hidden=false;say('No app-visible fragments yet. Choose your file below Enter, then press Enter again.');return
+ }
+ let key
+ try{
+  if(file&&file.size<65536)config=JSON.parse(await file.text())
+  key=assemble(config,digits.slice(-3))
+ }catch{
+  $('source').hidden=false
+  throw Error('Check the private file and PIN. You can choose a file for this session.')
+ }
  if(!tip){
   if($('setup').hidden){$('setup').hidden=false;say('New route. Enter name, voice and relationship, then unlock again.');return}
   const identity=$('identity').value.trim(),relationship=$('relationship').value.trim()
@@ -189,13 +212,18 @@ $('unlock').onsubmit=guard(async()=>{
   const salt=crypto.randomUUID(),verifier=await verifyShortcut(digits,{salt})
   tip=await drive.append(channel,null,initial(identity,relationship,salt,verifier,Intl.DateTimeFormat().resolvedOptions().timeZone))
  }
- check(await verifyShortcut(digits,tip.value)===tip.value.verifier,'Check route.')
+ if(file&&$('remember').checked){
+  $('remember').checked=false
+  await drive.saveSegments(config)
+ }
  const id=crypto.randomUUID(),trace=[]
- c=new Cycle(drive,channel,tip,provider(drive,key,id,trace),id,!location.search.includes('withoutRecent'))
+ const next=new Cycle(drive,channel,tip,provider(drive,key,id,trace),id,!location.search.includes('withoutRecent'))
+ await next.enter('home')
+ c=next
  const greeting=$('greet').checked
  c.traces=trace;attempted=false;$('unlock').reset()
- await c.enter('home');draw()
- $('face').animate?.([{opacity:0,filter:'blur(22px) brightness(3)'},{opacity:1,filter:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:2300})
+ draw()
+ $('sky').animate?.([{opacity:0,filter:'blur(22px) brightness(3)'},{opacity:1,filter:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:2300})
  if(due(c.data)){
   attempted=true
   await c.sleep(say);await c.enter('home');draw();say('Missed night reviewed. Ready.')

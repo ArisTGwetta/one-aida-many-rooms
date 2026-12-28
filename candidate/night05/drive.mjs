@@ -90,7 +90,26 @@ export async function connect(token,interactive=false){
   if(channel!=='meter'&&!value.owner)check(JSON.stringify(await read(id,true))===JSON.stringify(record),'Save unconfirmed. Wake to verify.')
   return record
  }
- return {latest,append,root,read,async previous(record){
+ async function fragments(){
+  await verify(root)
+  const id=await find(root,"name='fragments.json'")
+  if(!id)return null
+  const meta=await request(api+'/'+id+'?fields='+fields+',size')
+  check(guard(meta)===id&&meta.parents?.includes(root)&&Number(meta.size)<65536,'Check private fragments in Drive.')
+  return read(id,true)
+ }
+ async function saveSegments(config){
+  check(!await fragments(),'Fragments already present. Cancel and retry.')
+  const {prefix,segments}=config.openai||{}
+  check(!config.routes&&typeof prefix==='string'&&segments&&typeof segments==='object'&&Object.values(segments).every(s=>s==null||typeof s==='string'),'Only shared OpenAI segments can be saved. Uncheck Save for session use.')
+  const payload={openai:{prefix,segments:Object.fromEntries(Object.entries(segments).filter(([k,v])=>/^\d$/.test(k)&&v))}}
+  const boundary='part'+crypto.randomUUID()
+  const part=x=>'--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(x)+'\r\n'
+  const body=new Blob([part({name:'fragments.json',parents:[root]})+part(payload)+'--'+boundary+'--'],{type:'multipart/related; boundary='+boundary})
+  guard(await request('upload/'+api+'?uploadType=multipart&fields='+fields,{method:'POST',body}))
+  check(JSON.stringify(await fragments())===JSON.stringify(payload),'Could not confirm saved fragments.')
+ }
+ return {latest,append,root,read,fragments,saveSegments,async previous(record){
   const prior=await read(record.parent)
   check(prior.id===record.parent&&prior.channel===record.channel&&prior.next===record.id)
   return prior
