@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aida · Night 05</title><link rel="stylesheet" href="style.css">
+<main>
+<section id="gate"><small>AIDA &nbsp; / &nbsp; NIGHT 05</small><h1>Welcome back.</h1>
+<p>Private Drive · OpenAI GPT-5.4 mini</p>
+<button id="a">Connect Google Drive</button>
+<form id="unlock" hidden>
+<label>Route <input id="pin" type="password" inputmode="numeric" maxlength="9" autocomplete="off" required placeholder="3 or 9 digits"></label>
+<label>Private fragments <input type="file" id="file" required accept=".json,application/json"></label>
+<fieldset id="setup" hidden><legend>First visit · saved privately</legend>
+<input id="identity" placeholder="Companion name and voice" maxlength="300">
+<textarea id="relationship" placeholder="What should I know about us?" maxlength="700"></textarea></fieldset>
+<small>Live model. Conversation and memory reviews send selected context to OpenAI. Estimated $2 daily app allowance across profiles. No automatic top-ups.</small>
+<button type="submit">Unlock &amp; wake</button></form>
+<p id="status" role="status">Use one device at a time. Wait for Saved before switching.</p>
+<a href="../night04/">Night 04 · scripted test</a></section>
+<section id="session" hidden>
+<header><button id="projects">Projects</button><button id="deskOpen">Worktable</button></header>
+<div id="sky"><img id="face" alt=""></div>
+<div class="strip"><strong id="place"></strong><small id="night"></small></div>
+<div id="body"><div id="log" role="log" aria-label="Conversation"></div>
+<form id="chat">
+<textarea id="text" rows="2" required maxlength="2400" aria-label="Message" placeholder="Say something…"></textarea><button type="submit" aria-label="Send">↑</button></form></div>
+<div id="notice" role="status"></div>
+<footer><button id="inspect">Evidence</button><button id="sleep">Sleep</button><button id="lock">End session</button></footer>
+</section>
+<dialog id="tools"><div class="row"><b id="heading"></b><button id="done">Done</button></div><div id="panel"></div><p id="error" role="status"></p></dialog>
+<dialog id="desk" aria-label="Worktable"><div class="row"><button id="another">Choose skill</button><button id="back">Done</button></div><div id="sizes" role="group" aria-label="Worktable size"></div><div id="table"></div><div id="artifact"></div></dialog>
+</main><script src="https://accounts.google.com/gsi/client" async></script><script type="module" src="ui.mjs"></script></html>

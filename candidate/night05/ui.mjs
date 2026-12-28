@@ -1,0 +1,242 @@
+import {authorize,check} from './drive.mjs'
+import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
+import {Cycle,initial,due} from './cycle.mjs'
+import {provider,ledger,totals,dollars} from './model.mjs'
+let c,drive,busy=false,attempted=false
+const $=id=>document.getElementById(id)
+const panel=$('panel'),tools=$('tools'),desk=$('desk')
+function add(parent,tag,text){
+ const el=document.createElement(tag);el.textContent=text;parent.append(el);return el
+}
+function button(p,text,fn){
+ const b=add(p,'button',text);b.type='button';b.onclick=guard(fn);return b
+}
+function bind(id,fn){$(id).onclick=guard(fn)}
+function show(title){
+ panel.replaceChildren();$('heading').textContent=title
+ if(!tools.open)tools.showModal()
+ tools.scrollTop=0
+}
+function details(title,object){
+ const d=add(panel,'details','');add(d,'summary',title);add(d,'pre',JSON.stringify(object,null,2))
+}
+
+function list(){
+ show('Skills')
+ add(panel,'small','Choose a skill to inspect its operations. Nothing runs on selection.')
+ for(const s of c.menu){
+  const box=add(panel,'section','')
+  button(box,s.title,()=>hopper(s,s.operations[0]))
+  add(box,'p',s.description+' · '+(s.operations.some(o=>o.available)?'Available':'Offline'))
+ }
+}
+function hopper(s,op){
+ show('Skill hopper · '+s.title)
+ button(panel,'‹ All skills',list)
+ const nav=add(panel,'nav','')
+ for(const option of s.operations)button(nav,option.label,()=>hopper(s,option)).setAttribute('aria-pressed',option===op)
+ add(panel,'b','What you’ll receive');add(panel,'p',op.returns)
+ add(panel,'small',op.cost+' · '+op.approval+' · '+c.current.title)
+ const form=add(panel,'form','')
+ add(form,'b','Inputs')
+ let sourceId=null
+ const inputs=op.fields.map(f=>{
+  const label=add(form,'label',f.label+(f.required?' · required':' · optional'))
+  const field=add(label,'input','');field.type=f.type;field.required=f.required;field.name=f.id;field.maxLength=400
+  if(f.from)field.value=({room:c.current.title,continuation:c.current.continuation})[f.from]||''
+  if(f.from)add(form,'small',f.from==='room'?'From the room title':'From the current continuation')
+  if(f.acceptResult){
+   const prior=c.current.lastTool,id=prior?.id
+   if(prior?.result.text&&prior.result.text.length<=400){
+    const hint=add(form,'small','')
+    button(form,'Use last result',()=>{
+     field.value=prior.result.text;sourceId=id
+     hint.textContent='Linked to '+prior.operation
+    })
+    field.oninput=()=>{sourceId=null;hint.textContent='Edited caption · independent copy'}
+   }
+  }
+  field.disabled=!op.available
+  return [f,field]
+ })
+ if(!op.available)add(form,'p',op.reason)
+ const run=add(form,'button','Run '+op.label);run.type='submit';run.disabled=!op.available
+ form.onsubmit=guard(async()=>{
+  const values=Object.fromEntries(inputs.map(([f,x])=>[f.id,f.type==='number'?x.valueAsNumber:x.value.trim()]))
+  await c.invoke(op.key,values,true,sourceId)
+  tools.close();draw();table(op.size)
+ })
+}
+function size(n){
+ if(!n){desk.close();return}
+ desk.dataset.size=n
+ for(const b of $('sizes').children)b.setAttribute('aria-pressed',Number(b.value)===n)
+ if(!desk.open)desk.show()
+ desk.scrollTop=0
+}
+for(const [n,title] of ['0','¼','½','¾','Full'].entries()){
+ const b=button($('sizes'),title,()=>size(n))
+ b.value=n;b.title=n?'Use '+n*25+'% of screen':'Hide worktable'
+}
+function table(n=2){
+ const item=c.current.lastTool
+ $('table').textContent=item?.result.title||'Your worktable is clear'
+ $('artifact').textContent=item?item.result.text+'\n\n'+item.operation+' · '+item.at:'Choose a skill to create something here.'
+ size(n)
+}
+bind('deskOpen',()=>table());bind('another',()=>{desk.close();list()})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&desk.open&&!tools.open)desk.close()})
+
+function say(text){$(tools.open?'error':$('session').hidden?'status':'notice').textContent=text}
+function guard(fn){return async e=>{
+ e?.preventDefault()
+ if(busy)return
+ busy=true
+ document.body.setAttribute('aria-busy','true')
+ const input=$('text');input.readOnly=true
+ say('Working…')
+ try{await fn();for(const id of ['status','notice','error'])if($(id).textContent==='Working…')$(id).textContent=''}
+ catch(err){say(err instanceof SyntaxError?'Invalid data. Reconnect and check the last save.':err.message)}
+ finally{busy=false;input.readOnly=false;document.body.removeAttribute('aria-busy')}
+}}
+function clear(){
+ tools.close();desk.close()
+ for(const id of ['panel','log','table','artifact','place','night','notice','error','heading'])$(id).replaceChildren()
+ $('face').removeAttribute('src')
+}
+function lock(){
+ c?.lock();c=drive=null;clear();$('text').value=''
+ $('session').hidden=true;$('gate').hidden=false;$('unlock').reset();$('unlock').hidden=true;$('setup').hidden=true;$('a').hidden=false
+ $('status').textContent='Locked. Saved sessions stay available for Sleep.'
+}
+function draw(){
+ const r=c.current
+ $('session').hidden=false;$('gate').hidden=true
+ $('place').textContent=c.data.identity.split(/[.,\n]/)[0].slice(0,24)+' · '+r.title
+ $('night').textContent='Saved · '+c.data.sessions.length+' sessions pending'
+ $('face').src='../portraits/hello.png'
+ const log=$('log');log.replaceChildren()
+ if(r.continuation)add(log,'small','NEXT · '+r.continuation)
+ if(c.k==='home'&&c.data.lastRooms?.length)add(log,'small','Last Sleep · '+c.data.lastRooms.map(k=>c.data.rooms[k].title).join(' · '))
+ if(r.night?.report.questions.length)add(log,'p','From Sleep · '+r.night.report.questions[0])
+ for(const t of r.recent){
+  for(const [label,line] of [['You',t.user],['◆',t.aida]]){
+   const a=add(log,'article','');if(label==='You')a.className='francisco'
+   add(a,'b',label);add(a,'span',line)
+  }
+ }
+ log.scrollTop=log.scrollHeight
+}
+bind('a',async()=>{
+ drive=await authorize();$('a').hidden=true;$('unlock').hidden=false;say('Drive connected.')
+})
+$('unlock').onsubmit=guard(async()=>{
+ const digits=$('pin').value,file=$('file').files[0]
+ check(/^(\d{3}|\d{9})$/.test(digits)&&file?.size<65536,'Check route and file.')
+ let key
+ try{key=assemble(JSON.parse(await file.text()),digits.slice(-3))}catch{throw Error('Check the private file and route.')}
+ const channel=digits.length===3?'room-a':'room-b'
+ let tip=await drive.latest(channel)
+ if(!tip){
+  if($('setup').hidden){$('setup').hidden=false;say('New route. Enter name, voice and relationship, then unlock again.');return}
+  const identity=$('identity').value.trim(),relationship=$('relationship').value.trim()
+  check(identity&&relationship,'Complete both fields.')
+  const salt=crypto.randomUUID(),verifier=await verifyShortcut(digits,{salt})
+  tip=await drive.append(channel,null,initial(identity,relationship,salt,verifier,Intl.DateTimeFormat().resolvedOptions().timeZone))
+ }
+ check(await verifyShortcut(digits,tip.value)===tip.value.verifier,'Check route.')
+ const id=crypto.randomUUID(),trace=[]
+ c=new Cycle(drive,channel,tip,provider(drive,key,id,trace),id,!location.search.includes('withoutRecent'))
+ c.traces=trace;attempted=false;$('unlock').reset()
+ await c.enter('home');draw()
+ if(due(c.data)){
+  attempted=true
+  await c.sleep(say);await c.enter('home');draw();say('Missed night reviewed. Ready.')
+ }
+})
+bind('lock',lock);bind('done',()=>tools.close());bind('back',()=>desk.close())
+window.addEventListener('pagehide',lock)
+$('chat').onsubmit=guard(async()=>{
+ const text=$('text').value
+ say('Thinking…')
+ await c.send(text);$('text').value='';draw();attempted=false
+ if(c.current.pending.length>=3){
+  say('Saved · reviewing memory…');await c.review();draw()
+ }
+ say('')
+})
+$('text').onkeydown=e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('chat').requestSubmit()}}
+bind('projects',()=>{
+ show('Projects')
+ const note=add(panel,'textarea','');note.placeholder='Optional purpose from Home or receipt back to Home';note.maxLength=240
+ for(const [id,r] of Object.entries(c.data.rooms)){
+  const box=add(panel,'section','')
+  button(box,r.title,async()=>{await c.enter(id,note.value);clear();draw()}).disabled=id===c.k
+  add(box,'p',r.card)
+ }
+ button(panel,'New project',async()=>{
+  const title=prompt('Project title')?.trim().slice(0,80)
+  if(!title)return
+  const d=structuredClone(c.data),k=crypto.randomUUID()
+  d.rooms[k]={title,card:'New project'}
+  await c.write(d);await c.enter(k);clear();draw()
+ })
+ button(panel,'Edit current declaration',async()=>{
+  const x=structuredClone(c.current),v=prompt('Optional purpose or world premise',x.declaration)
+  if(v===null)return
+  x.declaration=v.slice(0,1500);await c.saveRoom(x,{declaration:x.declaration});clear();draw()
+ })
+})
+bind('inspect',()=>{
+ show('Evidence · '+c.current.title)
+ const r=c.current
+ add(panel,'small','Live · GPT-5.4 mini · '+r.count+' exchanges · '+r.reviewed+' reviewed · '+r.committed+' committed')
+ add(panel,'p','Long · '+r.long);add(panel,'p','Short · '+r.short)
+ details('Decisions and proposals',{decisions:r.decisions,proposals:r.proposals})
+ details('Bookmark and last exchange',{position:r.position,turn:r.recent.at(-1)})
+ details('Next prompt · preview',c.packet())
+ if(r.night)details('Last night · Diary, Journal and Steward',r.night)
+ if(r.lastTool)details('Latest tool receipt',r.lastTool)
+ button(panel,'Search this diary',async()=>{const term=prompt('Search diary and snapshots');if(term)details('Matches',await c.search(term,true))})
+ button(panel,'Usage & expenses',usage)
+ button(panel,'Review pending now',async()=>{await c.review();tools.close();draw()}).disabled=!r.pending.length
+ for(const t of [...c.traces].reverse())details(t.task+' · '+dollars(t.receipt.cost),t)
+})
+async function usage(){
+ const b=(await ledger(drive)).value
+ show('Operating expenses')
+ add(panel,'p','Estimated USD · all routes · '+b.zone+' · $2 daily app allowance. Held includes unresolved requests. Cached input counted at full price.')
+ const rows=totals(b,c.session)
+ add(panel,'h3',dollars(Math.max(0,2000000-rows[1].cost-rows[1].held))+' available today')
+ for(const r of rows){
+  const box=add(panel,'section','')
+  add(box,'b',r.label+' · '+dollars(r.cost));add(box,'p',r.calls+' calls · '+dollars(r.held)+' held')
+  if(r.label==='Last 30 days')add(box,'small','30-day average '+dollars(r.cost/30)+' · target '+dollars(20000000/31)+' per day. Days without records count as zero.')
+  add(box,'small',Object.entries(r.byTask).map(([k,v])=>k+' '+dollars(v)).join(' · '))
+ }
+}
+async function runSleep(){
+ await c.sleep(say);lock();say('Sleep published. Your next wake will load the new state.')
+}
+async function auto(){
+ if(!c?.current||attempted||!due(c.data)||$('text').value||tools.open||desk.open)return
+ attempted=true;await runSleep()
+}
+setInterval(()=>{if(c?.current&&!busy&&due(c.data)&&!attempted)guard(auto)()},60000)
+bind('sleep',()=>{
+ show('Sleep · '+c.data.sessions.length+' pending sessions')
+ const d=c.data
+ add(panel,'p',d.dirty.map(k=>d.rooms[k].title).join(' · ')||'Everything reviewed.')
+ add(panel,'p','End session saves without running Sleep. Run Sleep reviews all pending sessions and locks.')
+ button(panel,'End session',lock)
+ button(panel,'Run Sleep now',runSleep).disabled=!d.dirty.length
+ add(panel,'h3','Automatic Sleep')
+ add(panel,'p','After 45 minutes idle. Requires an unlocked connected page or the Sparks runner. Missed nights catch up on unlock. '+d.zone)
+ const hour=add(panel,'select','')
+ for(let i=0;i<24;i++){const o=add(hour,'option',String(i).padStart(2,'0')+':00');o.value=i}
+ hour.value=d.hour
+ button(panel,'Enable / update',async()=>{await c.write({...d,hour:Number(hour.value),automatic:true});attempted=false;tools.close();say('Automatic Sleep enabled.')})
+ button(panel,'Disable',async()=>{await c.write({...d,automatic:false});tools.close();say('Automatic Sleep off.')}).disabled=!d.automatic
+ add(panel,'p',d.automatic?'Enabled · '+d.hour+':00':'Off')
+ details('Pinned references',d.dirty.map(k=>d.rooms[k]))
+})
