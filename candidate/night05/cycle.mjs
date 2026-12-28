@@ -1,7 +1,7 @@
-import {check} from './drive.mjs'
+import {check} from './drive.mjs?v=morning'
 import {hopper,plugins} from './skills.mjs'
-import {chat,consolidate,reflect,memory} from './intelligence.mjs'
-import {day} from './model.mjs'
+import {chat,consolidate,reflect,memory,conversational} from './intelligence.mjs?v=morning'
+import {day} from './model.mjs?v=morning'
 const uuid=()=>crypto.randomUUID(),now=()=>new Date().toISOString(),copy=structuredClone
 export function room(title){
  return {title,long:'',short:'',continuation:'',card:'New project',declaration:'',decisions:[],facts:[],proposals:[],insights:[],open:[],recent:[],pending:[],sessions:[],notes:[],count:0,reviewed:0,committed:0,operations:{},emotions:{},receipts:[]}
@@ -33,7 +33,7 @@ export class Cycle{
   const r=await this.state(k)
   if(this.scope)this.scope.open=false
   const from=this.k
-  this.k=k;this.current=r
+  this.k=k;this.current=r;r.isHome=k==='home'
   this.scope={open:true,search:term=>this.search(term)}
   this.hub=hopper(this.scope,plugins)
   if(note.trim()){
@@ -49,6 +49,7 @@ export class Cycle{
  async write(d){
   check(!this.closed,'Locked')
   this.tip=await this.drive.append(this.channel,this.tip,d)
+  this.checked=Date.now()
   this.data=d
  }
  async put(k,r,event){
@@ -81,9 +82,9 @@ export class Cycle{
  }
  packet(){
   const d=this.data,r=this.current
-  return {identity:d.identity,relationship:d.relationship,home:this.k==='home'?undefined:d.general,
-   projects:Object.values(d.rooms).map(({title,card})=>({title,card})),room:memory(r),handoff:r.handoff,receipts:r.receipts,
-   recent:this.recent?r.recent:[],skills:this.menu.flatMap(s=>s.operations.filter(o=>o.available).map(o=>o.key)),
+  return {identity:d.identity,relationship:d.relationship,home:this.k==='home'?undefined:conversational(d.general),
+   projects:Object.entries(d.rooms).filter(([k])=>k!=='home').map(([,r])=>({title:r.title,card:r.card})),room:conversational(memory(r)),handoff:r.handoff,receipts:r.receipts,
+   recent:this.recent?r.recent.map(({user,aida})=>({user,aida:aida.replace(/^(Agreement|Suggestion):\s*/gmi,'')})):[],skills:this.menu.flatMap(s=>s.operations.filter(o=>o.available).map(o=>o.key)),
    lastTool:r.lastTool,overnight:r.night?.report}
  }
  async review(){
@@ -96,10 +97,14 @@ export class Cycle{
  async send(user){
   user=user.trim()
   check(user&&!/sk-[\w-]{12,}|Bearer\s+\S+|^(\d{3}|\d{9})$/.test(user),'Keep credentials out of chat.')
-  check((await this.drive.latest(this.channel))?.id===this.tip.id,'Another session saved. Reconnect before sending.')
+  if(!this.checked||Date.now()-this.checked>90000){
+   check((await this.drive.latest(this.channel))?.id===this.tip.id,'Another session saved. Reconnect before sending.')
+   this.checked=Date.now()
+  }
   if(this.current.pending.length>=3)await this.review()
   const r=copy(this.current),id=uuid()
-  const answer=await chat(this.ask,{...this.packet(),message:user})
+  const answer=this.unsaved?.user===user&&this.unsaved.k===this.k?this.unsaved.answer:await chat(this.ask,{...this.packet(),message:user})
+  this.unsaved={user,k:this.k,answer}
   check(answer.reply.trim(),'No reply')
   const turn={id,at:now(),session:this.session,user,aida:answer.reply,emotion:answer.emotion}
   r.count++;r.position={exchange:id,at:turn.at,user:id+'/user',aida:id+'/aida'}
@@ -107,6 +112,7 @@ export class Cycle{
   const label=answer.emotion.toLowerCase().replace(/[^a-z]/g,'').slice(0,30)||'other'
   r.emotions[label]=(Object.hasOwn(r.emotions,label)?r.emotions[label]:0)+1
   await this.saveRoom(r,{turn})
+  this.unsaved=null
   return turn
  }
  async invoke(key,input,approved,sourceId){
@@ -128,6 +134,7 @@ export class Cycle{
    progress('Reviewing '+d.rooms[k].title+'…')
    if(!done[k]){
     const r=copy(await this.state(k))
+    r.isHome=k==='home'
     const night=await reflect(this.ask,r,d.identity)
     done[k]=await this.put(k,r,{night})
     saved=await this.drive.append(checkpoint,saved,{base:this.tip.id,done:copy(done)})

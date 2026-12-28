@@ -103,3 +103,9 @@ main:has(#desk[open][data-size="4"]) #session{visibility:hidden}
 #log article span{white-space:pre-wrap}
 #panel button{margin:3px}
 #panel h3{margin-bottom:4px}
+#pad{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:min(100%,235px);margin:auto}
+#gate #pad button{margin:0;background:#e2efeb;color:#194d49;border-color:#bdd6cc;border-radius:14px}
+#gate .greet{display:flex;align-items:center;font-size:14px}
+#gate #greet{width:20px;min-height:20px;accent-color:#125c56}
+#renew{background:#fff4cb;color:#654612}
+@media(max-height:740px){#gate h1{margin:8px}#gate{padding:12px}#gate p{margin:4px}}

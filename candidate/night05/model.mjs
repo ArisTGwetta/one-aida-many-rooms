@@ -1,4 +1,4 @@
-import {check} from './drive.mjs'
+import {check} from './drive.mjs?v=morning'
 export const model='gpt-5.4-mini'
 const json=JSON.stringify
 // USD millionths per token. Cached input is conservatively counted at full price.
@@ -33,9 +33,14 @@ export async function ledger(drive){
  return tip
 }
 export function provider(drive,key,session,trace=[],request=fetch){
- let enabled=true
+ let enabled=true,waiting=null
  async function call(task,instructions,data,schema,max=1500){
   const input=json(data)
+  if(waiting){
+   const same=waiting.task===task&&waiting.input===input
+   const output=await waiting.finish()
+   if(same)return output
+  }
   const body={model,store:false,service_tier:'default',reasoning:{effort:'none'},instructions,input,max_output_tokens:max,
    text:{format:{type:'json_schema',name:task,strict:true,schema}}}
   const bound=new TextEncoder().encode(json(body)).length+2048
@@ -57,20 +62,28 @@ export function provider(drive,key,session,trace=[],request=fetch){
   const result=await response.json(),{input_tokens:i,output_tokens:o}=result.usage||{}
   check(Number.isSafeInteger(i)&&Number.isSafeInteger(o)&&i>=0&&o>=0,'Usage unknown. Reservation retained.')
   const cost=price(i,o)
+  const raw=result.output?.flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text
+  waiting={task,input,finish}
+  if(enabled&&task==='conversation'&&result.status==='completed'&&raw)call.preview?.(JSON.parse(raw))
+  return finish()
+  async function finish(){
   const tip=await ledger(drive),book=structuredClone(tip.value)
-  check(book.holds[id],'Usage conflict. Reconnect.')
+  if(book.holds[id]){
   for(const row of [book.days[date],book.sessions[session]]){
    row.held-=hold;row.cost+=cost;row.byTask[task]=(row.byTask[task]||0)+cost
   }
   delete book.holds[id]
   book.last={...receipt,cost,input:i,output:o,providerId:result.id}
   await drive.append('meter',tip,book)
+  }
+  waiting=null
   check(enabled,'Locked')
   check(result.status==='completed','Incomplete response. Usage saved.')
-  const output=JSON.parse(result.output.flatMap(x=>x.content||[]).find(x=>x.type==='output_text')?.text)
-  trace.push({task,input:data,output,receipt:book.last})
+  const output=JSON.parse(raw)
+  trace.push({task,input:data,output,receipt:{...receipt,cost,input:i,output:o,providerId:result.id}})
   return output
+  }
  }
- call.lock=()=>{enabled=false;key=null}
+ call.lock=()=>{enabled=false;key=null;waiting=null;call.preview=null}
  return call
 }

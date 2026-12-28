@@ -1,7 +1,8 @@
-import {authorize,check} from './drive.mjs'
+import {authorize,check} from './drive.mjs?v=morning'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
-import {Cycle,initial,due} from './cycle.mjs'
-import {provider,ledger,totals,dollars} from './model.mjs'
+import {Cycle,initial,due} from './cycle.mjs?v=morning'
+import {provider,ledger,totals,dollars} from './model.mjs?v=morning'
+import {greet,prose} from './intelligence.mjs?v=morning'
 let c,drive,busy=false,attempted=false
 const $=id=>document.getElementById(id)
 const panel=$('panel'),tools=$('tools'),desk=$('desk')
@@ -88,16 +89,50 @@ bind('deskOpen',()=>table());bind('another',()=>{desk.close();list()})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&desk.open&&!tools.open)desk.close()})
 
 function say(text){$(tools.open?'error':$('session').hidden?'status':'notice').textContent=text}
+function refreshNeeded(){
+ return drive&&Date.now()>=drive.refreshAt
+}
+function offerRenew(){
+ tools.close();desk.close();$('renew').hidden=false
+ say('Reconnect Drive here. Your draft stays in this tab. Check the last save before sending.')
+}
+bind('renew',async()=>{
+ const fresh=await authorize()
+ check(fresh.root===drive.root,'Wrong folder. Check account.')
+ Object.assign(drive,fresh)
+ const head=await drive.latest(c.channel)
+ if(head?.id!==c.tip.id){
+  const room=c.k
+  check(head?.value.verifier===c.data.verifier,'Profile changed. Lock and unlock again.')
+  const next=new Cycle(drive,c.channel,head,c.ask,c.session,c.recent)
+  next.traces=c.traces;await next.enter(room)
+  c=next
+ }
+ $('renew').hidden=true;draw()
+ say('Reconnected. Check the last line, then send any missing draft or retry Sleep.')
+})
+for(const digit of '123456789×0⌫'){
+ button($('pad'),digit,()=>{
+  const pin=$('pin')
+  pin.value=digit==='×'?'':digit==='⌫'?pin.value.slice(0,-1):(pin.value+digit).slice(0,9)
+ })
+}
 function guard(fn){return async e=>{
  e?.preventDefault()
  if(busy)return
  busy=true
  document.body.setAttribute('aria-busy','true')
- const input=$('text');input.readOnly=true
+ const input=$('text');input.readOnly=true;chat.querySelector('button').disabled=true
  say('Working…')
  try{await fn();for(const id of ['status','notice','error'])if($(id).textContent==='Working…')$(id).textContent=''}
- catch(err){say(err instanceof SyntaxError?'Invalid data. Reconnect and check the last save.':err.message)}
- finally{busy=false;input.readOnly=false;document.body.removeAttribute('aria-busy')}
+ catch(err){
+  if(c&&err.message.startsWith('Drive 401'))offerRenew()
+  else{
+   if(c&&/stale|reconnect|newer|another device|fetch/i.test(err.message))$('renew').hidden=false
+   say(err instanceof SyntaxError?'Invalid data. Reconnect and check the last save.':err.message)
+  }
+ }
+ finally{busy=false;input.readOnly=false;chat.querySelector('button').disabled=false;document.body.removeAttribute('aria-busy')}
 }}
 function clear(){
  tools.close();desk.close()
@@ -105,25 +140,33 @@ function clear(){
  $('face').removeAttribute('src')
 }
 function lock(){
+ $('renew').hidden=true
  c?.lock();c=drive=null;clear();$('text').value=''
  $('session').hidden=true;$('gate').hidden=false;$('unlock').reset();$('unlock').hidden=true;$('setup').hidden=true;$('a').hidden=false
  $('status').textContent='Locked. Saved sessions stay available for Sleep.'
+}
+function portrait(label){
+ const faces={happy:'happy1',curious:'curious',playful:'mischievous1',calm:'calm1',sad:'sad1',concerned:'concerned1',surprised:'surprised1',warm:'happy1',excited:'excited1',focused:'focused1'}
+ const key=label?.toLowerCase()
+ $('face').src='../portraits/'+(Object.hasOwn(faces,key)?faces[key]:'hello')+'.png'
+}
+function bubble(label,line){
+ const a=add($('log'),'article','');if(label==='You')a.className='francisco'
+ add(a,'b',label);add(a,'span',line)
+ $('log').scrollTop=$('log').scrollHeight
 }
 function draw(){
  const r=c.current
  $('session').hidden=false;$('gate').hidden=true
  $('place').textContent=c.data.identity.split(/[.,\n]/)[0].slice(0,24)+' · '+r.title
  $('night').textContent='Saved · '+c.data.sessions.length+' sessions pending'
- $('face').src='../portraits/hello.png'
+ portrait(r.recent.at(-1)?.emotion)
  const log=$('log');log.replaceChildren()
  if(r.continuation)add(log,'small','NEXT · '+r.continuation)
  if(c.k==='home'&&c.data.lastRooms?.length)add(log,'small','Last Sleep · '+c.data.lastRooms.map(k=>c.data.rooms[k].title).join(' · '))
  if(r.night?.report.questions.length)add(log,'p','From Sleep · '+r.night.report.questions[0])
  for(const t of r.recent){
-  for(const [label,line] of [['You',t.user],['◆',t.aida]]){
-   const a=add(log,'article','');if(label==='You')a.className='francisco'
-   add(a,'b',label);add(a,'span',line)
-  }
+  bubble('You',t.user);bubble('◆',t.aida)
  }
  log.scrollTop=log.scrollHeight
 }
@@ -147,19 +190,35 @@ $('unlock').onsubmit=guard(async()=>{
  check(await verifyShortcut(digits,tip.value)===tip.value.verifier,'Check route.')
  const id=crypto.randomUUID(),trace=[]
  c=new Cycle(drive,channel,tip,provider(drive,key,id,trace),id,!location.search.includes('withoutRecent'))
+ const greeting=$('greet').checked
  c.traces=trace;attempted=false;$('unlock').reset()
  await c.enter('home');draw()
+ $('face').animate?.([{opacity:0,filter:'blur(22px) brightness(3)'},{opacity:1,filter:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:2300})
  if(due(c.data)){
   attempted=true
   await c.sleep(say);await c.enter('home');draw();say('Missed night reviewed. Ready.')
+ }
+ if(greeting){
+  say('Waking up…')
+  const answer=await greet(c.ask,c.packet())
+  portrait(answer.emotion);bubble('◆',answer.reply);say('')
  }
 })
 bind('lock',lock);bind('done',()=>tools.close());bind('back',()=>desk.close())
 window.addEventListener('pagehide',lock)
 $('chat').onsubmit=guard(async()=>{
+ if(refreshNeeded()||!$('renew').hidden){offerRenew();return}
  const text=$('text').value
  say('Thinking…')
- await c.send(text);$('text').value='';draw();attempted=false
+ const active=c
+ active.ask.preview=answer=>{
+  if(c!==active)return
+  bubble('You',text);bubble('◆',answer.reply);portrait(answer.emotion)
+  $('night').textContent='Saving…';say('Reply received · saving to Drive…')
+ }
+ try{await active.send(text)}finally{active.ask.preview=null}
+ $('text').value='';draw();attempted=false
+ $('text').readOnly=false
  if(c.current.pending.length>=3){
   say('Saved · reviewing memory…');await c.review();draw()
  }
@@ -191,7 +250,7 @@ bind('inspect',()=>{
  show('Evidence · '+c.current.title)
  const r=c.current
  add(panel,'small','Live · GPT-5.4 mini · '+r.count+' exchanges · '+r.reviewed+' reviewed · '+r.committed+' committed')
- add(panel,'p','Long · '+r.long);add(panel,'p','Short · '+r.short)
+ add(panel,'p','Long · '+prose(r.long));add(panel,'p','Short · '+prose(r.short))
  details('Decisions and proposals',{decisions:r.decisions,proposals:r.proposals})
  details('Bookmark and last exchange',{position:r.position,turn:r.recent.at(-1)})
  details('Next prompt · preview',c.packet())
@@ -222,6 +281,7 @@ async function auto(){
  if(!c?.current||attempted||!due(c.data)||$('text').value||tools.open||desk.open)return
  attempted=true;await runSleep()
 }
+setInterval(()=>{if(c?.current&&!busy&&refreshNeeded())$('renew').hidden=false},15000)
 setInterval(()=>{if(c?.current&&!busy&&due(c.data)&&!attempted)guard(auto)()},60000)
 bind('sleep',()=>{
  show('Sleep · '+c.data.sessions.length+' pending sessions')

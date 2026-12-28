@@ -1,13 +1,15 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Aida · Night 05</title><link rel="stylesheet" href="style.css">
+<title>Aida · Night 05</title><link rel="stylesheet" href="style.css?v=morning">
 <main>
-<section id="gate"><small>AIDA &nbsp; / &nbsp; NIGHT 05</small><h1>Welcome back.</h1>
+<section id="gate"><small>AIDA &nbsp; / &nbsp; NIGHT 05 · MORNING</small><h1>Welcome back.</h1>
 <p>Private Drive · OpenAI GPT-5.4 mini</p>
 <button id="a">Connect Google Drive</button>
 <form id="unlock" hidden>
 <label>Route <input id="pin" type="password" inputmode="numeric" maxlength="9" autocomplete="off" required placeholder="3 or 9 digits"></label>
+<div id="pad"></div>
 <label>Private fragments <input type="file" id="file" required accept=".json,application/json"></label>
+<label class="greet"><input type="checkbox" id="greet"> Personal greeting · one model call</label>
 <fieldset id="setup" hidden><legend>First visit · saved privately</legend>
 <input id="identity" placeholder="Companion name and voice" maxlength="300">
 <textarea id="relationship" placeholder="What should I know about us?" maxlength="700"></textarea></fieldset>
@@ -22,9 +24,9 @@
 <div id="body"><div id="log" role="log" aria-label="Conversation"></div>
 <form id="chat">
 <textarea id="text" rows="2" required maxlength="2400" aria-label="Message" placeholder="Say something…"></textarea><button type="submit" aria-label="Send">↑</button></form></div>
-<div id="notice" role="status"></div>
+<div id="notice" role="status"></div><button id="renew" hidden>Reconnect Drive · keep draft</button>
 <footer><button id="inspect">Evidence</button><button id="sleep">Sleep</button><button id="lock">End session</button></footer>
 </section>
 <dialog id="tools"><div class="row"><b id="heading"></b><button id="done">Done</button></div><div id="panel"></div><p id="error" role="status"></p></dialog>
 <dialog id="desk" aria-label="Worktable"><div class="row"><button id="another">Choose skill</button><button id="back">Done</button></div><div id="sizes" role="group" aria-label="Worktable size"></div><div id="table"></div><div id="artifact"></div></dialog>
-</main><script src="https://accounts.google.com/gsi/client" async></script><script type="module" src="ui.mjs"></script></html>
+</main><script src="https://accounts.google.com/gsi/client" async></script><script type="module" src="ui.mjs?v=morning"></script></html>

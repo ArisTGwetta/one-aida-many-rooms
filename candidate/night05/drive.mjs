@@ -12,7 +12,9 @@ export async function authorize(){
  }).requestAccessToken({prompt:'select_account'}))
  const granted=new Set((auth.scope||'').split(/\s+/).map(s=>s==='email'?scopes[1]:s))
  check(auth.access_token&&granted.size===3&&scopes.every(x=>granted.has(x)),'Check Google permissions')
- return connect(auth.access_token,true)
+ const drive=await connect(auth.access_token,true)
+ drive.refreshAt=Date.now()+Math.max(0,Number(auth.expires_in||3600)-180)*1000
+ return drive
 }
 export async function connect(token,interactive=false){
  const auth={access_token:token}
@@ -51,30 +53,41 @@ export async function connect(token,interactive=false){
   }
   root=existing||await find(root,"name='"+name+"'")
  }
- async function read(id){
-  await verify(id)
+ let verifiedUntil=0
+ async function verifyRoot(){
+  if(Date.now()<verifiedUntil)return
+  await verify(root);verifiedUntil=Date.now()+30000
+ }
+ async function read(id,listed=false){
+  check(/^[\w-]+$/.test(id),'Invalid record ID')
+  if(!listed)await verify(id)
   return request(api+'/'+id+'?alt=media')
  }
  async function latest(channel){
   check(/^[a-z0-9-]+$/.test(channel))
-  await verify(root)
+  await verifyRoot()
   const id=await find(root,"name='"+channel+".json'",true)
   if(!id)return null
-  const record=await read(id)
+  const record=await read(id,true)
   check(record.channel===channel&&record.id===id&&/^[\w-]+$/.test(record.next))
   return record
  }
+ const pool=[]
  async function append(channel,prior,value){
-  check((await latest(channel))?.id===prior?.id,'Newer save found. Wake to merge.')
-  const ids=(await request(api+'/generateIds?count=2&space=drive')).ids
-  const id=prior?.next||ids[0]
-  const record={channel,id,next:ids[1],parent:prior?.id??null,value}
+  // Every writer to a given head must create the same preallocated successor.
+  // Drive rejects a second creation with 409, including a stale tab.
+  if(prior)check(prior.channel===channel&&prior.next,'Invalid parent')
+  else if(!channel.match(/^room-[ab]-[a-f0-9-]{36}$/))check(!await latest(channel),'Already created. Reconnect.')
+  if(pool.length<2)pool.push(...(await request(api+'/generateIds?count=32&space=drive')).ids)
+  const id=prior?.next||pool.pop()
+  const record={channel,id,next:pool.pop(),parent:prior?.id??null,value}
   const boundary='part'+crypto.randomUUID()
   const part=x=>'--'+boundary+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify(x)+'\r\n'
   const body=new Blob([part({id,name:channel+'.json',parents:[root],mimeType:'application/json'})+part(record)+'--'+boundary+'--'],{type:'multipart/related; boundary='+boundary})
-  await verify(root)
+  await verifyRoot()
   const created=await request('upload/'+api+'?uploadType=multipart&fields='+fields,{method:'POST',body})
-  check(guard(created)===id&&JSON.stringify(await read(id))===JSON.stringify(record),'Save unconfirmed. Wake to verify.')
+  check(guard(created)===id&&created.parents?.includes(root),'Save unconfirmed. Wake to verify.')
+  if(channel!=='meter'&&!value.owner)check(JSON.stringify(await read(id,true))===JSON.stringify(record),'Save unconfirmed. Wake to verify.')
   return record
  }
  return {latest,append,root,read,async previous(record){
