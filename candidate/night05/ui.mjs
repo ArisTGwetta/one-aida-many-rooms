@@ -1,4 +1,5 @@
 import {authorize,check} from './drive.mjs?v=green17'
+import {fileOrder} from './file-order.mjs?v=17b'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
 import {Cycle,initial,due} from './cycle.mjs?v=tomorrow1'
 import {provider,ledger,totals,dollars,model} from './model.mjs?v=tomorrow1'
@@ -254,8 +255,9 @@ $('unlock').onsubmit=guard(async()=>{
  advance(9)
  check(config&&typeof (config.routes??config.openai)==='object'&&(config.routes||config.openai),'Missing routes or openai section. Check the file version.')
  advance(10)
- const order=digits.slice(-3),route=config.routes?.[order]??config.openai
- check(route,'The keypad order has no matching route in this file. Clear the top keypad and enter the new order again.')
+ const order=fileOrder(config,digits),route=config.routes?.[order]??config.openai
+ check(route,'No unique OpenAI route. Choose a file with one OpenAI route or a matching profile order.')
+ if(order!==digits.slice(-3))$('checks').children[9].textContent='OpenAI route · selected from file'
  advance(11)
  check(!route.provider||route.provider==='openai','This route does not specify OpenAI.')
  advance(12)
@@ -277,7 +279,7 @@ $('unlock').onsubmit=guard(async()=>{
   const salt=crypto.randomUUID(),verifier=await verifyShortcut(digits,{salt})
   tip=await drive.append(channel,tip,{...tip.value,salt,verifier})
  }
- if(!changing)advance(16,'Skipped · unchanged order')
+ if(!changing)advance(16,'Skipped · no profile PIN change')
  if(!tip){
   if($('setup').hidden){$('setup').hidden=false;say('New route. Enter name, voice and relationship, then unlock again.');return}
   const identity=$('identity').value.trim(),relationship=$('relationship').value.trim()
