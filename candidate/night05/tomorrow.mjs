@@ -1,4 +1,4 @@
-import {groups,prepare} from './library.mjs?v=tomorrow1'
+import {groups,prepare} from './library.mjs?v=rooms1'
 import {day} from './model.mjs?v=morning'
 
 const copy=structuredClone
@@ -16,7 +16,7 @@ export function knowledge(r,k){
  const ready=prepare(copy(r))
  return groups.flatMap(group=>ready[group].map(x=>({
   ref:k+'/'+group+'/'+x.id,kind:group,label:x.topic||group,
-  brief:{topic:x.topic,text:x.quick||x.text,status:x.status,lifecycle:x.lifecycle},
+  brief:{topic:x.topic,text:x.quick||x.text,status:x.status,lifecycle:x.lifecycle,confidence:x.confidence,basis:x.basis,commitment:x.commitment},
   detail:Object.fromEntries(['text',...fields,'reason','status','lifecycle'].filter(f=>x[f]).map(f=>[f,x[f]])),
   sources:x.sources,id:x.id,blocked:x.status==='under review'
  })))
@@ -79,7 +79,7 @@ export function select(rows,plan,pins={},today,limit=12){
 }
 export function buildSet(c,date=new Date()){
  const {data:d,current:r,k}=c,today=day(date,d.zone)
- const list=inventory(d,c.menu)
+ const list=inventory(d,c.menu).filter(x=>k==='home'||x.kind!=='project')
  const take=(rows,plan,limit)=>select(rows,plan,d.pins,today,limit)
  return [...take(list.filter(x=>x.kind==='project'),d.tomorrow,5),
   ...take(list.filter(x=>x.kind==='skill'),d.tomorrow,6),

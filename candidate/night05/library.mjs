@@ -21,6 +21,9 @@ export function acceptBatch(r,next){
    check(item.text.trim()&&item.sources.length&&item.sources.every(id=>all.has(id)),'Unsupported memory reference. Review remains pending.')
    const same=work[k].find(x=>key(x)===key(item)&&(!x.value||!item.value||x.value===item.value))
    if(same){
+    if(k==='decisions'&&item.commitment==='confirmed'&&item.basis==='user'&&item.sources.some(id=>fresh.has(id))){
+     Object.assign(same,{commitment:'confirmed',basis:'user',reason:item.reason})
+    }
     same.sources=[...new Set([...same.sources,...item.sources])]
     continue
    }
@@ -29,6 +32,10 @@ export function acceptBatch(r,next){
     continue
    }
    const x={...item,id:crypto.randomUUID(),status:'candidate',observedAt:new Date().toISOString()}
+   if(k==='facts'&&x.basis==='assistant'){
+    work.unverified=[...(work.unverified||[]),{...x,group:k,issue:'Only the assistant asserted this'}].slice(-30)
+    continue
+   }
    if(k==='facts'&&!item.replaces&&item.who?.trim()&&item.value?.trim()){
     const normalize=v=>v?.trim().toLowerCase()
     const conflict=work.facts.find(y=>normalize(y.who)===normalize(x.who)&&normalize(y.topic)===normalize(x.topic)&&y.value&&normalize(y.value)!==normalize(x.value))
@@ -51,6 +58,7 @@ export function acceptBatch(r,next){
    work[k].push(x)
   }
  }
+ if(!work.isHome)work.originalIntent ||= work.declaration||work.scope?.current||work.long||next.origin||next.scope?.current||work.title
  if(next.scope&&!work.isHome)work.scope=copy(next.scope)
  const {long,short,card,continuation,open}=next
  Object.assign(work,{long,short,card,continuation,open,reviewed:r.count,pending:[]})
@@ -62,6 +70,8 @@ export function stewardReview(r,report){
   const x=groups.flatMap(k=>r[k]).find(v=>v.id===update.id)
   if(!x)continue
   if(r.queue.some(q=>q.id===x.id&&q.action==='conflict'))continue
+  if(update.action==='retain'&&(['preliminary','inferred'].includes(x.commitment)||x.basis==='assistant'))continue
+  if(x.confidence==='explicit'&&x.lifecycle==='enduring'&&update.action!=='suggest Home'&&update.action!=='conflict'&&!update.conflictEvidence)continue
   x.lifecycle=update.lifecycle
   x.assessment=update.reason
   if(update.action==='retain'){
@@ -80,7 +90,10 @@ export function resolve(r,id,action){
  const group=groups.find(k=>r[k].some(x=>x.id===id))
  check(group&&r.queue.some(q=>q.id===id),'Review no longer pending')
  const item=r[group].find(x=>x.id===id)
- if(action==='keep')item.status='established'
+ if(action==='keep'){
+  item.status='established';item.confidence='explicit'
+  if(item.lifecycle==='provisional')item.lifecycle='enduring'
+ }
  else{
   check(['retired','filed at Home'].includes(action),'Unknown review action')
   r.history.push({...item,status:action})

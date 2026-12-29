@@ -1,8 +1,8 @@
-import {buildSet,lookup,planRoom,planDay,projectCard} from './tomorrow.mjs?v=tomorrow1'
+import {buildSet,lookup,planRoom,planDay,projectCard} from './tomorrow.mjs?v=rooms1'
 import {check} from './drive.mjs?v=morning'
-import {hopper,plugins} from './skills.mjs?v=tomorrow1'
-import {groups,prepare,restore,resolve} from './library.mjs?v=tomorrow1'
-import {chat,consolidate,reflect,memory,conversational} from './intelligence.mjs?v=tomorrow1'
+import {hopper,plugins} from './skills.mjs?v=rooms1'
+import {groups,prepare,restore,resolve} from './library.mjs?v=rooms1'
+import {chat,consolidate,reflect,memory,conversational,exclude} from './intelligence.mjs?v=rooms1'
 import {day} from './model.mjs?v=morning'
 const uuid=()=>crypto.randomUUID(),now=()=>new Date().toISOString(),copy=structuredClone
 export function room(title){
@@ -29,9 +29,10 @@ export class Cycle{
   if(!meta.ref)return room(meta.title)
   const rec=await this.drive.read(meta.ref)
   check(rec.id===meta.ref&&rec.value.owner===this.channel&&rec.value.k===k,'Wrong room')
-  return rec.value.state
+  return {...rec.value.state,isHome:k==='home'}
  }
  async enter(k,note=''){
+  check(!note.trim()||this.k==='home'||k==='home','Travel via Home to share a note.')
   const r=await this.state(k)
   if(this.scope)this.scope.open=false
   const from=this.k
@@ -110,10 +111,85 @@ export class Cycle{
   restore(r,g,x)
   await this.saveRoom(r,{recovered:x.id})
  }
+ async ignorePending(id){
+  const r=copy(this.current)
+  check(r.pending.some(t=>t.id===id),'This turn was already reviewed.')
+  exclude(r,[id],'Excluded by user')
+  await this.saveRoom(r,{excluded:id})
+ }
+ async confirmDecision(id,reason){
+  const r=prepare(copy(this.current))
+  const source=[...r.facts,...r.proposals].find(x=>x.id===id)
+  check(source&&reason.trim()&&!r.decisions.some(x=>x.confirmedFrom===id),'Choose an active choice and a reason.')
+  const decision={id:uuid(),topic:source.topic,text:source.text,reason:reason.trim(),sources:copy(source.sources),
+   confirmedFrom:id,commitment:'confirmed',basis:'user',confidence:'explicit',status:'established',observedAt:now()}
+  r.decisions.push(decision)
+  await this.saveRoom(r,{confirmedDecision:decision.id,from:id})
+ }
+ async previewRecovery(n){
+  const k=this.k,r=this.current,target=r.count-n
+  check(k!=='home'&&Number.isInteger(n)&&n>=1&&n<=r.recent.length&&target>=1,'Choose a recent project detour.')
+  const meta=this.data.rooms[k],seen=new Set()
+  let ref=meta.ref
+  while(ref&&seen.size<48){
+   check(!seen.has(ref),'Invalid archive chain');seen.add(ref)
+   const rec=await this.drive.read(ref),v=rec.value
+   check(rec.id===ref&&v.owner===this.channel&&v.k===k,'Archive scope mismatch')
+   const old=v.state
+   if(old.count===target&&old.reviewed===target&&!old.pending.length){
+    check(old.title===r.title&&old.declaration===r.declaration,'Project definition changed. Manual review needed.')
+    const skipped=r.recent.slice(-n)
+    check(skipped.every(t=>t.id)&&skipped.at(-1).id===r.position?.exchange,'Recent turns are not contiguous.')
+    check(!r.excluded?.some(x=>!old.excluded?.some(y=>y.id===x.id)),'A prior exclusion overlaps. Review the archive first.')
+    const clean=copy(r)
+    for(const key of ['originalIntent','scope','long','short','continuation','open','card','facts','proposals','decisions','insights','queue','history','unverified','recent','position','lastTool','handoff']){
+     if(key in old)clean[key]=copy(old[key]);else delete clean[key]
+    }
+    clean.originalIntent ||= clean.declaration||old.scope?.current||old.long||old.title
+    prepare(clean)
+    for(const item of clean.insights){
+     if(/\b(honesty|kindness|personal value|personal routine)\b/i.test(item.topic+' '+item.text)&&!clean.queue.some(x=>x.id===item.id))
+      clean.queue.push({id:item.id,action:'suggest Home',text:item.text,sources:item.sources,reason:'This may apply across rooms. Review before sharing.'})
+    }
+    clean.pending=[];clean.reviewed=r.count
+    clean.excluded=[...r.excluded||[],...skipped.map(t=>({id:t.id,reason:'User marked wrong-room detour'}))]
+    clean.notes=clean.committed===r.count?[]:copy(old.notes||[])
+    clean.correction={from:ref,through:target,at:now(),excluded:skipped.map(t=>t.id)}
+    if(r.committed===r.count&&r.night){
+     clean.night={at:now(),correction:clean.correction,
+      journal:{...r.night.journal,bookmark:clean.position,originalBookmark:r.position},
+      entry:'Corrected room record · '+old.short,
+      snapshot:copy({...memory(clean),recentRefs:clean.recent.map(t=>t.id)}),
+      report:{questions:[],observations:['Wrong-room detour excluded. Prior diary retained in history.'],assessments:[]}}
+    }else{
+     check(target>=r.committed,'Cannot cross a Sleep boundary in an active session.')
+     clean.night=copy(old.night)
+    }
+    clean.tomorrow=planRoom(clean,k)
+    return {k,head:meta.ref,clean,skipped}
+   }
+   ref=v.prior
+  }
+  throw Error('No fully reviewed checkpoint at this boundary. Try a different turn count.')
+ }
+ async applyRecovery(preview){
+  const {k,head,clean}=preview
+  check(k===this.k&&this.data.rooms[k].ref===head&&(await this.drive.latest(this.channel))?.id===this.tip.id,'Room changed. Reopen the preview.')
+  const d=copy(this.data)
+  d.rooms[k]=await this.put(k,clean,{correction:clean.correction,night:clean.committed===clean.count?clean.night:undefined})
+  d.tomorrow=planDay(d,this.menu)
+  await this.write(d);this.current=clean
+ }
  async resolveTicket(id,action,text){
   const r=copy(this.current),k=this.k
   const item=resolve(r,id,action)
-  if(action!=='filed at Home')return this.saveRoom(r,{action,id})
+  if(action!=='filed at Home'){
+   if(action==='keep'){
+    const pick=r.tomorrow?.picks?.find(x=>x.ref.endsWith('/'+id))
+    if(pick)Object.assign(pick,{tier:'prompt',reason:'Confirmed by user'})
+   }
+   return this.saveRoom(r,{action,id})
+  }
   check(k!=='home'&&text?.trim(),'Missing Home receipt')
   const d=copy(this.data),home=copy(await this.state('home'))
   const receipt={from:k,text:text.trim()}
@@ -158,12 +234,13 @@ export class Cycle{
     const values=selected.filter(x=>x.kind===group&&x.ref.startsWith(key+'/')).map(x=>x.brief)
     if(values.length)knowledge[group]=values
    }
-   return {title,declaration,scope,long,short,continuation,open,...knowledge}
+   if(key==='home'&&thisRoom!=='home')return {title,facts:knowledge.facts,insights:knowledge.insights}
+   return {title,declaration,originalIntent:source.originalIntent,scope,long,short,continuation,open,...knowledge}
   }
-  const projects=take('project'),skills=take('skill')
+  const thisRoom=this.k,projects=take('project'),skills=take('skill')
   const last=r.lastTool
-  return {identity:d.identity,relationship:d.relationship,home:this.k==='home'?undefined:scoped(this.home,'home'),
-   catalog:'Search authorized project cards, skill descriptions or scoped knowledge on demand. Other inventories can exist beyond the highlighted entries.',
+  return {activeRoom:r.title,displayName:d.displayName,identity:d.identity,relationship:d.relationship,home:this.k==='home'?undefined:scoped(this.home,'home'),
+   catalog:this.k!=='home'?'Only this room and shared personal knowledge. Return to Home for project inventory.':'Search authorized project cards, skill descriptions or scoped knowledge on demand. Other inventories can exist beyond the highlighted entries.',
    ...(projects.length?{projects}:{}),room:scoped(r,this.k),handoff:r.handoff,receipts:r.receipts,
    recent:this.recent?r.recent.map(({user,aida})=>({user,aida:aida.replace(/^(Agreement|Suggestion):\s*/gmi,'')})):[],
    ...(skills.length?{skills}:{}),
@@ -186,12 +263,14 @@ export class Cycle{
   }
   if(this.current.pending.length>=3)await this.review()
   const r=copy(this.current),id=uuid()
-  const answer=this.unsaved?.user===user&&this.unsaved.k===this.k?this.unsaved.answer:await chat(this.ask,{...this.packet(),message:user},(kind,q)=>this.lookup(kind,q))
+  const mistaken=this.k!=='home'&&/\b(?:wrong (?:room|project|chat|thread)|meant (?:the )?other (?:room|project))\b/i.test(user)
+  const answer=mistaken?{reply:'We’re still in '+r.title+'. Open Projects to switch. I’ll leave this detour out of the room summary.',emotion:'warm'}:this.unsaved?.user===user&&this.unsaved.k===this.k?this.unsaved.answer:await chat(this.ask,{...this.packet(),message:user},(kind,q)=>this.lookup(kind,q))
   this.unsaved={user,k:this.k,answer}
   check(answer.reply.trim(),'No reply')
   const turn={id,at:now(),session:this.session,user,aida:answer.reply,emotion:answer.emotion}
   r.count++;r.position={exchange:id,at:turn.at,user:id+'/user',aida:id+'/aida'}
   r.recent=[...r.recent,turn].slice(-4);r.pending.push(turn)
+  if(mistaken)exclude(r,[id],'Wrong room · navigation was not performed')
   const label=answer.emotion.toLowerCase().replace(/[^a-z]/g,'').slice(0,30)||'other'
   r.emotions[label]=(Object.hasOwn(r.emotions,label)?r.emotions[label]:0)+1
   await this.saveRoom(r,{turn})

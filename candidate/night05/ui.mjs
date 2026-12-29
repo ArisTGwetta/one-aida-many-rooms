@@ -1,9 +1,9 @@
 import {authorize,check} from './drive.mjs?v=green17'
 import {fileOrder} from './file-order.mjs?v=17b'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
-import {Cycle,initial,due} from './cycle.mjs?v=tomorrow1'
-import {provider,ledger,totals,dollars,model} from './model.mjs?v=tomorrow1'
-import {greet,prose} from './intelligence.mjs?v=tomorrow1'
+import {Cycle,initial,due} from './cycle.mjs?v=rooms1'
+import {provider,ledger,totals,dollars,model} from './model.mjs?v=rooms1'
+import {greet,prose} from './intelligence.mjs?v=rooms1'
 let c,drive,busy=false,attempted=false
 const $=id=>document.getElementById(id)
 const panel=$('panel'),tools=$('tools'),desk=$('desk')
@@ -177,7 +177,7 @@ function lock(){
 function portrait(label){
  if(c.channel!=='room-a'){
   $('face').removeAttribute('src')
-  $('sky').dataset.initial=c.data.identity.trim().slice(0,1).toUpperCase()
+  $('sky').dataset.initial=displayName().trim().slice(0,1).toUpperCase()
   return
  }
  const faces={happy:'happy1',curious:'curious',playful:'mischievous1',calm:'calm1',sad:'sad1',concerned:'concerned1',surprised:'surprised1',warm:'happy1',excited:'excited1',focused:'focused1'}
@@ -189,10 +189,14 @@ function bubble(label,line){
  add(a,'b',label);add(a,'span',line)
  $('log').scrollTop=$('log').scrollHeight
 }
+function displayName(){
+ const raw=c.data.identity
+ return c.data.displayName||raw.match(/^#\s*(.+?)(?:['’]s Operating Narrative|\n)/i)?.[1]?.slice(0,24)||raw.split(/[.,\n]/)[0].slice(0,24)
+}
 function draw(){
  const r=c.current
  $('session').hidden=false;$('gate').hidden=true
- $('place').textContent=c.data.identity.split(/[.,\n]/)[0].slice(0,24)+' · '+r.title
+ $('place').textContent=displayName()+' · '+r.title
  $('night').textContent='Saved · '+c.data.sessions.length+' sessions pending'
  portrait(r.recent.at(-1)?.emotion)
  const log=$('log');log.replaceChildren()
@@ -366,6 +370,7 @@ bind('projects',()=>{
   const block=add(panel,'section','')
   add(block,'h3','Purpose · '+r.title)
   add(block,'p',r.declaration||'No confirmed declaration yet.')
+  if(r.originalIntent)add(block,'p','Initial direction · '+r.originalIntent)
   add(block,'b','Current scope')
   add(block,'p',s?.current||'Still taking shape.')
   if(s?.note)add(block,'p',s.change+' · '+s.note)
@@ -433,9 +438,64 @@ bind('inspect',()=>{
  const report=$('checks').cloneNode(true);report.removeAttribute('id');audit.append(report)
  const r=c.current
  button(panel,'Tomorrow · what I carry',()=>tomorrow())
+ if(c.k==='home')button(panel,'Name, identity and relationship',()=>{
+  show('Private profile')
+  const name=add(panel,'input','');name.value=displayName();name.maxLength=48;name.setAttribute('aria-label','Display name')
+  const edit=(label,value,max)=>{
+   add(panel,'p',label)
+   const input=add(panel,'textarea','');input.value=value;input.rows=7;input.maxLength=max;input.style.width='100%';return input
+  }
+  if(c.data.identity.length===300)add(panel,'p','The old setup limited identity to 300 characters. Check for missing text before saving.')
+  const identity=edit('Identity and voice',c.data.identity,10000)
+  const relationship=edit('Relationship',c.data.relationship,3000)
+  button(panel,'Save profile',async()=>{
+   check(name.value.trim()&&identity.value.trim()&&relationship.value.trim(),'Complete all three fields.')
+   await c.write({...c.data,displayName:name.value.trim(),identity:identity.value.trim(),relationship:relationship.value.trim()})
+   clear();draw()
+  })
+ })
+ if(c.k!=='home'){
+  details('Original intent and current scope',{confirmed:r.declaration,original:r.originalIntent||'Unconfirmed',current:r.scope})
+  if(r.recent.length&&r.count>1)button(panel,'Review a wrong-room detour',()=>{
+   show('Restore a reviewed checkpoint')
+   add(panel,'p','Choose the first misplaced exchange. Everything from there to the end stays searchable in history and leaves working memory. Preview before saving.')
+   for(const [i,t] of r.recent.entries()){
+    const n=r.recent.length-i
+    if(n>=r.count)continue
+    button(panel,'Exclude last '+n+' · '+t.user.slice(0,90),async()=>{
+     const preview=await c.previewRecovery(n)
+     show('Preview · '+r.title)
+     add(panel,'p','Restore through exchange '+preview.clean.correction.through+'. Keep all '+r.count+' exchanges in history. Later reviewed knowledge and tool changes from this detour will leave active memory.')
+     add(panel,'p',preview.clean.long);add(panel,'p',preview.clean.short)
+     add(panel,'p','Next · '+preview.clean.continuation)
+     details('Excluded exchanges',preview.skipped)
+     button(panel,'Apply correction',async()=>{
+      if(!confirm('Append this corrected state and preserve the old version in history?'))return
+      await c.applyRecovery(preview);clear();draw();say('Corrected checkpoint saved.')
+     })
+    })
+   }
+  })
+ }
+ for(const t of r.pending)button(panel,'Ignore pending · '+t.user.slice(0,60),async()=>{
+  if(confirm('Leave this exchange in the log but exclude it from current memory?')){await c.ignorePending(t.id);clear();draw()}
+ })
+ if(r.excluded?.length)details('Excluded from active memory',r.excluded)
+ if(r.night?.report?.routing)details('Steward · where information belongs',r.night.report.routing)
  add(panel,'small','Live · GPT-5.4 mini · '+r.count+' exchanges · '+r.reviewed+' reviewed · '+r.committed+' committed')
  add(panel,'p','Long · '+prose(r.long));add(panel,'p','Short · '+prose(r.short))
  details('Decisions and proposals',{decisions:r.decisions,proposals:r.proposals})
+ if(c.k!=='home'){
+  const choices=add(panel,'details','')
+  add(choices,'summary','Confirm a decision from an existing record')
+  for(const item of [...r.facts,...r.proposals]){
+   if(!item.id||item.status==='under review'||item.lifecycle==='historical'||r.decisions.some(x=>x.confirmedFrom===item.id))continue
+   button(choices,'Confirm · '+item.text,async()=>{
+    const reason=prompt('Why are we choosing this? Cancel to leave unchanged.')
+    if(reason?.trim()){await c.confirmDecision(item.id,reason);clear();draw()}
+   })
+  }
+ }
  details('Library · current records and sources',{facts:r.facts,insights:r.insights,history:r.history||[],unverified:r.unverified||[]})
  details('Steward · items for review',r.queue||[])
  for(const q of r.queue||[]){

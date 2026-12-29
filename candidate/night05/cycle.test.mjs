@@ -13,6 +13,7 @@ export function fixture(){
  }}
 }
 const fake=async(task,_,p)=>{
+ if(task==='scope_check')return {verdict:'accept',exclude:[],reason:''}
  if(task==='conversation')return {reply:'Acknowledged',emotion:'happy'}
  if(task==='review')return {...p.previousContext,long:'Roses',developments:[p.newExchanges.at(-1).user],situation:'',card:'Lunar roses',continuation:'Sketch',decisions:[{topic:'test',text:p.newExchanges[0].user,sources:[p.newExchanges[0].id]}]}
  if(task==='diary')return {entry:'A day.'}
@@ -178,7 +179,7 @@ test('Short combines ordered events and current situation while stale additions 
  assert.deepEqual(c.current.facts.map(x=>x.text),['Fox'])
  assert.equal(c.current.unverified.length,1)
 })
-import {planDay,planRoom,select,projectCard,knowledge} from './tomorrow.mjs?v=tomorrow1'
+import {planDay,planRoom,select,projectCard,knowledge} from './tomorrow.mjs?v=rooms1'
 test('confirmed declaration survives scope changes and only changes by explicit confirmation',async()=>{
  const open=await create(),c=await open()
  await c.write({...c.data,rooms:{...c.data.rooms,garden:{title:'Garden'}}})
@@ -266,4 +267,76 @@ test('same subject and attribute with two values triggers clarification without 
  assert.ok(knowledge(r,'home').every(x=>x.blocked))
  stewardReview(r,{assessments:r.facts.map(x=>({id:x.id,action:'retain'}))})
  assert.equal(r.queue.length,2)
+})
+test('child prompts and lookups never load sibling cards or Home work summaries',async()=>{
+ const c=await (await create())()
+ c.current.long='sibling work 5200'
+ await c.saveRoom(c.current,{})
+ await c.write({...c.data,rooms:{...c.data.rooms,g:{title:'Garden'},b:{title:'Cafe',card:'5200'}}})
+ assert.match(JSON.stringify(c.packet()),/5200/)
+ await c.enter('g')
+ assert.doesNotMatch(JSON.stringify(c.packet()),/5200|Cafe/)
+ assert.deepEqual(c.lookup('project','Cafe'),[])
+ await assert.rejects(c.enter('b','copy this'),/Home/)
+ assert.equal(c.k,'g')
+ await c.send('oops, wrong project!')
+ assert.equal(c.current.pending.length,0)
+ assert.equal((await c.search('oops')).length,1)
+ assert.equal(c.k,'g')
+})
+test('a silent tangent cannot overwrite a project when the reviewer flags it',async()=>{
+ const c=await (await create())()
+ await c.write({...c.data,rooms:{...c.data.rooms,g:{title:'Garden'}}})
+ await c.enter('g')
+ await c.send('Roses');await c.review()
+ const anchor=c.current.originalIntent
+ await c.send('eight benches')
+ c.ask=async(task,ins,p)=>task==='scope_check'?{verdict:'hold',reason:'unrelated',exclude:[]}:task==='review'?{...changes(),long:'Coffee',short:'Coffee'}:fake(task,ins,p)
+ await c.sleep()
+ await c.enter('g')
+ assert.equal(c.current.long,'Roses')
+ assert.equal(c.current.originalIntent,anchor)
+ assert.equal(c.current.excluded.length,1)
+ assert.doesNotMatch(JSON.stringify(c.packet()),/eight benches/)
+ assert.equal((await c.search('eight benches')).length,1)
+})
+test('repair last two committed turns without losing history or changing session counts',async()=>{
+ const open=await create(),c=await open()
+ await c.write({...c.data,rooms:{...c.data.rooms,g:{title:'Garden'}}})
+ await c.enter('g');await c.send('Roses');await c.review()
+ await c.send('benches');await c.send('cafe')
+ await c.sleep();await c.enter('g')
+ const preview=await c.previewRecovery(2)
+ await c.applyRecovery(preview)
+ const morning=await open();await morning.enter('g')
+ assert.equal(morning.current.committed,3)
+ assert.equal(morning.current.count,3)
+ assert.equal(morning.data.sessions.length,0)
+ assert.equal(morning.current.recent.length,1)
+ assert.equal(morning.current.night.journal.bookmark.exchange,morning.current.recent[0].id)
+ assert.equal((await morning.search('benches')).length,1)
+ assert.doesNotMatch(JSON.stringify(morning.packet()),/benches|cafe/)
+ await assert.rejects(c.applyRecovery(preview),/changed/)
+})
+test('shared voice, diary attribution and independent filing assessment survive',async()=>{
+ const c=await (await create())()
+ let heard=0
+ c.ask=async(task,ins,p,s)=>{
+  if(task==='conversation'){assert.match(ins,/Protect life and dignity/);assert.match(ins,/Never claim to remember/);heard++}
+  if(task==='diary'){assert.match(ins,/genuinely shared/);heard++}
+  if(task==='steward'){assert(s.required.includes('routing'));heard++}
+  return fake(task,ins,p)
+ }
+ await c.send('hello');await c.sleep();assert.equal(heard,3)
+})
+test('assistant-only claims stay out, decisions retain uncertainty, enduring facts need counterevidence',()=>{
+ const r=room('Home');r.pending=[{id:'t'}]
+ const choice={...fact('8 benches','t'),commitment:'preliminary',basis:'user'}
+ acceptBatch(r,{...changes([{...fact('Batman','t'),basis:'assistant'},{...fact('Francisco','t'),confidence:'explicit',lifecycle:'enduring'}]),decisions:[choice]})
+ stewardReview(r,{assessments:[{id:r.facts[0].id,action:'clarify',lifecycle:'provisional'},{id:r.decisions[0].id,action:'retain'}]})
+ assert.equal(r.facts.length,1);assert.equal(r.facts[0].lifecycle,'enduring')
+ assert.equal(r.decisions[0].commitment,'preliminary')
+ r.pending=[{id:'u'}]
+ acceptBatch(r,{...changes(),decisions:[{...choice,commitment:'confirmed',sources:['u']}]})
+ assert.equal(r.decisions[0].commitment,'confirmed')
 })
