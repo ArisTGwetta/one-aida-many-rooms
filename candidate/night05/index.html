@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aida · Night 05</title><link rel="stylesheet" href="style.css?v=green17">
 <main>
-<section id="gate"><small>AIDA &nbsp; / &nbsp; NIGHT 05 · GREEN 17B</small><h1>Welcome back.</h1>
+<section id="gate"><small>AIDA &nbsp; / &nbsp; NIGHT 05 · GREEN 17C</small><h1>Welcome back.</h1>
 <p>Private Drive · OpenAI GPT-5.4 mini</p>
 <form id="unlock">
 <input id="pin" aria-label="PIN" type="password" inputmode="numeric" maxlength="9" autocomplete="off" required placeholder="Profile PIN">
@@ -12,10 +12,15 @@
 <label>Previous full PIN<input id="previous" type="password" inputmode="numeric" autocomplete="off" maxlength="9"></label>
 <small>For a new file alone, clear the top keypad and enter your existing PIN there. To change the profile PIN, keep the new PIN above. Enter verifies the old PIN and checks the new key with OpenAI before asking to update this profile.</small>
 </fieldset>
+<button type="button" id="choose">Choose LLM file</button>
 <fieldset id="source" hidden><legend>Private fragments</legend>
+<label>Use a file for this session<input type="file" id="file" accept=".json,application/json"></label>
+<small>Pick from either Drive or this device. This takes priority over a link. Sign in with the usual memory account.</small>
+<label class="greet"><input type="checkbox" id="probe" style="width:20px;flex:none"> Test OpenAI access only</label>
+<small>Press Enter to check model access without starting chat, changing the PIN or saving a file reference.</small>
+<button type="button" id="clearFile">Use default source</button>
 <label>Private Drive file link<input type="password" autocomplete="off" id="link" placeholder="Paste Drive link"></label>
-<small>Enter saves only a verified file reference in your private Drive. Google may require separate file access.</small>
-<label>Or select a file for this session only<input type="file" id="file" accept=".json,application/json"></label>
+<small>A link uses the signed-in Drive account. Normal entry saves the reference when using a link. Testing leaves it unchanged.</small>
 </fieldset>
 <label class="greet"><input type="checkbox" id="greet"> Personal greeting · one model call</label>
 <fieldset id="setup" hidden><legend>First visit · saved privately</legend>
@@ -38,4 +43,4 @@
 </section>
 <dialog id="tools"><div class="row"><b id="heading"></b><button id="done">Done</button></div><div id="panel"></div><p id="error" role="status"></p></dialog>
 <dialog id="desk" aria-label="Worktable"><div class="row"><button id="another">Choose skill</button><button hidden id="handy">At hand</button><button id="back">Done</button></div><div id="sizes" role="group" aria-label="Worktable size"></div><div id="table"></div><div id="artifact"></div></dialog>
-</main><script src="https://accounts.google.com/gsi/client" async></script><script type="module" src="ui.mjs?v=17b"></script></html>
+</main><script src="https://accounts.google.com/gsi/client" async></script><script type="module" src="ui.mjs?v=17c"></script></html>

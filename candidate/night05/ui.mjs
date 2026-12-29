@@ -207,7 +207,13 @@ function draw(){
 let linked=location.hash.match(/^#source=([A-Za-z0-9_-]{10,160})$/)?.[1]
 if(linked)history.replaceState(null,'',location.pathname+location.search)
 bind('cancel',lock)
+bind('choose',()=>{$('source').hidden=false;$('source').scrollIntoView({block:'nearest'})})
+bind('clearFile',()=>{
+ $('file').value=$('link').value='';$('probe').checked=false;$('source').hidden=true
+ linked=null;$('audit').hidden=true;stage=0
+})
 $('unlock').onsubmit=guard(async()=>{
+ const probe=$('probe').checked
  advance(1)
  const digits=$('pin').value,file=$('file').files[0]
  check(/^(\d{3}|\d{9})$/.test(digits),'Check PIN.')
@@ -270,11 +276,19 @@ $('unlock').onsubmit=guard(async()=>{
  let key
  try{key=assemble(config,order)}catch{throw Error('Unexpected key length or characters. Check for spaces or line breaks in the fragments.')}
  advance(15)
- if(changing){
+ if(changing||probe){
   say('Checking OpenAI access…')
   const result=await fetch('https://api.openai.com/v1/models/'+model,{headers:{Authorization:'Bearer '+key},cache:'no-store',redirect:'error'})
   check(result.ok&&(await result.json()).id===model,'OpenAI model access check failed (HTTP '+result.status+'). PIN unchanged.')
   advance(16)
+  if(probe){
+   $('step').textContent='15/17 · OpenAI model access verified'
+   say('Test passed. Uncheck Test and press Enter to continue, or choose another file to test.')
+   $('status').scrollIntoView({block:'nearest'})
+   return
+  }
+ }
+ if(changing){
   check(confirm('Update the PIN for this profile on all devices? Your existing memories stay in place.'),'PIN unchanged.')
   const salt=crypto.randomUUID(),verifier=await verifyShortcut(digits,{salt})
   tip=await drive.append(channel,tip,{...tip.value,salt,verifier})
