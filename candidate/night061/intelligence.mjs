@@ -1,7 +1,7 @@
 import {attention,signals} from './attention.mjs'
 import {active,settle} from './threads.mjs'
 import {fields} from './tomorrow.mjs?v=rooms1'
-import {prepare,acceptBatch,stewardReview} from './library.mjs?v=rooms1'
+import {prepare,acceptBatch,stewardReview} from './library.mjs?v=refs2'
 import {check} from './drive.mjs?v=morning'
 import {voice} from '../night04/donor/mind.mjs'
 const str={type:'string'},list=items=>({type:'array',items})
@@ -16,6 +16,19 @@ const scope=obj({current:str,change:{type:'string',enum:['unchanged','expanded',
 const voiceType={type:"string",enum:["user","character","quoted","uncertain"]}
 const evidence={source:str,quote:str,text:str,voice:voiceType,kind:{type:"string",enum:["work","follow-up"]}}
 const review=obj({origin:str,scope,developments:list(str),situation:str,long:str,continuation:str,card:str,decisions:list(decision),proposals:list(item),facts:list(fact),insights:list(item),priority:str,reviewSources:list(str),threadChanges:list(obj({id:str,...evidence,action:{type:"string",enum:["add","continue","resolved","cancelled","superseded"]}}))})
+// Bind every new citation to this review, including after scope exclusions.
+export function reviewFormat(batch){
+ const schema=structuredClone(review)
+ const source={type:'string',enum:batch.map(t=>t.id)}
+ for(const name of ['facts','decisions','proposals','insights']){
+  const fields=schema.properties[name].items.properties
+  fields.sources={...list(source),minItems:1}
+  fields.text={type:'string',pattern:'\\S'}
+ }
+ schema.properties.reviewSources=list(source)
+ schema.properties.threadChanges.items.properties.source=source
+ return schema
+}
 const diary=obj({entry:str})
 const assessment=obj({id:str,conflictEvidence:str,carry:{type:"string",enum:["prompt","handy","library"]},lifecycle:{type:'string',enum:['historical','enduring','changeable','time-sensitive','situational','provisional']},action:{type:'string',enum:['retain','clarify','check age','conflict','suggest Home','retire candidate']},reason:str})
 const stewardship=obj({verdict:{type:'string',enum:['accept','separate','hold']},exclude:list(str),reason:str})
@@ -73,8 +86,8 @@ Continuation describes actual unfinished substantive work, never optional follow
 Return ONLY new knowledge or explicit corrections in facts, decisions, proposals and insights. Empty arrays preserve all previous items. Keep exact expansions, values, units, names and motivations. A proposal is not a decision. Preserve each distinct alternative as a proposal. Personal observations inside a project can be flagged for Home by Steward. Do not infer agreement from encouragement.
 For facts give quick (brief useful answer), topic (stable attribute), who, what, value (precise answer, preserve units), when, where, why and how only where explicitly supported. Use empty strings for unknown or irrelevant fields. date is YYYY-MM-DD or --MM-DD for an explicitly recurring date, otherwise empty. Do not infer motives or invent missing dates. Compare same subject and attribute. For unresolved differences retain both values for clarification.
 Scope.current is what the project encompasses today. Compare with the approved declaration and previous scope. Treat a consuming task as work, not a scope change. Preserve prior changes still in force. Only flag genuine changes, explain in one sentence in note, never enact a new aim or spin-off. If no declaration, infer no confirmed objective. For Home use unchanged and empty scope text.
-For every added item cite exact IDs of supporting pending exchanges in sources. Use replaces="" unless the user explicitly corrected a prior item, then supply the exact prior id in the same category, explaining why. Never use IDs in prose.`
- const next=await ask('review',instructions,{newExchanges:batch.map(t=>({...t,attention:signals(t.user)})),previousContext:prior,tool:r.lastTool},review,3500)
+Omit any item without directly supporting new evidence. Cite only exact newExchanges IDs in sources. Never cite a stored item ID, an older turn, or a thread ID as a source. Use replaces="" unless the user explicitly corrected a prior item, then supply the exact prior id in the same category, explaining why. Never use IDs in prose.`
+ const next=await ask('review',instructions,{newExchanges:batch.map(t=>({...t,attention:signals(t.user)})),previousContext:prior,tool:r.lastTool},reviewFormat(batch),3500)
  if(next.developments){
   const lines=[...next.developments,next.situation].map(x=>x.trim()).filter(Boolean)
   check(lines.length,'Missing developments')

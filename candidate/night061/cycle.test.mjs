@@ -179,7 +179,7 @@ test('Short combines ordered events and current situation while stale additions 
  assert.deepEqual(c.current.facts.map(x=>x.text),['Fox'])
  assert.equal(c.current.unverified.length,1)
 })
-import {planDay,planRoom,select,projectCard,knowledge} from './tomorrow.mjs?v=rooms1'
+import {planDay,planRoom,select,projectCard,knowledge} from './tomorrow.mjs?v=refs2'
 test('confirmed declaration survives scope changes and only changes by explicit confirmation',async()=>{
  const open=await create(),c=await open()
  await c.write({...c.data,rooms:{...c.data.rooms,garden:{title:'Garden'}}})
@@ -528,4 +528,43 @@ test('a cue late in a long turn remains available for review',()=>{
  rememberExcerpts(r,[{id:'t',user:'A long discussion. '.repeat(120)+'Ask me again tomorrow.'}])
  assert.match(r.reviewExcerpts[0].user,/Ask me again/)
  assert.equal(r.reviewExcerpts[0].user.length,900)
+})
+import {reviewFormat} from './intelligence.mjs?v=refs2'
+test('a review can cite only its pending turns, including after a detour is excluded',()=>{
+ const before=reviewFormat([{id:'one'},{id:'two'}])
+ const after=reviewFormat([{id:'two'}])
+ for(const k of ['facts','decisions','proposals','insights']){
+  const fields=after.properties[k].items.properties
+  assert.deepEqual(fields.sources.items.enum,['two'])
+  assert.equal(fields.sources.minItems,1)
+  assert.ok(!new RegExp(fields.text.pattern).test('   '))
+  assert.deepEqual(before.properties[k].items.properties.sources.items.enum,['one','two'])
+ }
+ assert.deepEqual(after.properties.threadChanges.items.properties.source.enum,['two'])
+ assert.deepEqual(after.properties.reviewSources.items.enum,['two'])
+})
+test('bad source leaves theatrical dialogue intact, then Sleep retries once without replaying chat',async()=>{
+ const open=await create(),c=await open()
+ await c.send('A clock stops on Tuesdays.')
+ await c.send('She whispers "<this is the end>"')
+ const original=c.current.pending.map(t=>t.id)
+ let bad=true
+ c.ask=async(task,ins,p,s)=>{
+  const out=await fake(task,ins,p)
+  if(task==='review'){
+   assert.deepEqual(s.properties.facts.items.properties.sources.items.enum,original)
+   out.facts=[fact('Clock stops Tuesdays',bad?'old-id':original[0])]
+  }
+  return out
+ }
+ await assert.rejects(c.sleep(),/facts, unknown exchange/)
+ const fresh=await open()
+ assert.deepEqual(fresh.current.pending.map(t=>t.id),original)
+ bad=false
+ fresh.ask=c.ask
+ await fresh.sleep()
+ const final=await open()
+ assert.equal(final.current.committed,2)
+ assert.equal(final.current.pending.length,0)
+ assert.equal(final.current.recent[1].user,'She whispers "<this is the end>"')
 })

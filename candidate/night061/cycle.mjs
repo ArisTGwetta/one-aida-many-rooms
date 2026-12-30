@@ -1,9 +1,9 @@
 import {rememberExcerpts} from './attention.mjs'
-import {buildSet,lookup,planRoom,planDay,projectCard} from './tomorrow.mjs?v=rooms1'
+import {buildSet,lookup,planRoom,planDay,projectCard} from './tomorrow.mjs?v=refs2'
 import {check} from './drive.mjs?v=morning'
 import {hopper,plugins} from './skills.mjs?v=rooms1'
-import {groups,prepare,restore,resolve} from './library.mjs?v=rooms1'
-import {chat,consolidate,reflect,memory,conversational,exclude} from './intelligence.mjs?v=rooms1'
+import {groups,prepare,restore,resolve} from './library.mjs?v=refs2'
+import {chat,consolidate,reflect,memory,conversational,exclude} from './intelligence.mjs?v=refs2'
 import {day} from './model.mjs?v=morning'
 const uuid=()=>crypto.randomUUID(),now=()=>new Date().toISOString(),copy=structuredClone
 export function room(title){

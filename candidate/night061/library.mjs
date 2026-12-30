@@ -19,7 +19,8 @@ export function acceptBatch(r,next){
  const replaced=new Set()
  for(const k of groups){
   for(const item of next[k]){
-   check(item.text.trim()&&item.sources.length&&item.sources.every(id=>all.has(id)),'Unsupported memory reference. Review remains pending.')
+   const issue=!item.text?.trim()?'empty text':!item.sources?.length?'missing exchange':!item.sources.every(id=>all.has(id))?'unknown exchange':''
+   check(!issue,'Unsupported memory reference ('+k+', '+issue+'). Review remains pending.')
    const same=work[k].find(x=>key(x)===key(item)&&(!x.value||!item.value||x.value===item.value))
    if(same){
     if(k==='decisions'&&item.commitment==='confirmed'&&item.basis==='user'&&item.sources.some(id=>fresh.has(id))){

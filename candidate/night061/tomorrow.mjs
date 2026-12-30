@@ -1,4 +1,4 @@
-import {groups,prepare} from './library.mjs?v=rooms1'
+import {groups,prepare} from './library.mjs?v=refs2'
 import {day} from './model.mjs?v=morning'
 
 const copy=structuredClone

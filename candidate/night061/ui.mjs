@@ -1,9 +1,9 @@
 import {authorize,check} from './drive.mjs?v=green17'
 import {fileOrder} from './file-order.mjs?v=17b'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
-import {Cycle,initial,due} from './cycle.mjs?v=rooms1'
+import {Cycle,initial,due} from './cycle.mjs?v=refs2'
 import {provider,ledger,totals,dollars,model} from './model.mjs?v=rooms1'
-import {greet,prose} from './intelligence.mjs?v=rooms1'
+import {greet,prose} from './intelligence.mjs?v=refs2'
 let c,drive,busy=false,attempted=false
 const $=id=>document.getElementById(id)
 const panel=$('panel'),tools=$('tools'),desk=$('desk')
