@@ -601,3 +601,23 @@ test('configured store cannot publish into the primary channel',async()=>{
 test('private image package rejects external URLs',()=>{
  assert.throws(()=>unpack({frames:Array(7).fill('https://example.invalid'),faces:{hello:'image'}}))
 })
+import {series} from './drive.mjs?v=dev53'
+test('configured heads, checkpoints and immutable records have distinct numbered families',()=>{
+ assert.deepEqual([space,space+'-checkpoint',space+'-'+id()].map(series),['000001-','000002-','000003-'])
+})
+test('shared billing, source and existing primary channels retain original names',()=>{
+ for(const k of ['meter','source','room-a','room-a-checkpoint','room-a-'+id(),'room-b'])assert.equal(series(k),'')
+})
+import {nextFilename} from './drive.mjs?v=dev53'
+test('numbering starts at one in an empty folder',()=>{
+ assert.equal(nextFilename('000001-',null),'000001-0000000001.json')
+})
+test('numbering advances across digit boundaries',()=>{
+ assert.equal(nextFilename('000002-','000002-0000000099.json'),'000002-0000000100.json')
+})
+test('wrong series cannot supply a file counter',()=>{
+ assert.throws(()=>nextFilename('000003-','000002-0000000007.json'))
+})
+test('malformed or full counters fail without wrapping',()=>{
+ for(const name of ['000003-foo.json','000003-9999999999.json'])assert.throws(()=>nextFilename('000003-',name))
+})
