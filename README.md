@@ -1,3 +1,13 @@
+# oneAIDA byCody
+
+[Open the live app](https://aristgwetta.github.io/one-aida-many-rooms/) · [Open the isolated Playground](https://aristgwetta.github.io/one-aida-many-rooms/candidate/playground/) · [Production source](https://github.com/ArisTGwetta/one-aida-many-rooms/tree/pages-preview-7827a28/candidate/night071)
+
+The accepted line is Night 07.1. The Pages source branch is pages-preview-7827a28. Develop changes on bycody-playground, test them without real accounts, and promote reviewed changes explicitly. The hosted Playground uses simulated replies and resets on reload. Pushing a development branch does not publish it.
+
+This default branch preserves older designs, contracts and evidence. Its original instructions below describe a historical implementation. Do not use them as the production deployment guide.
+
+---
+
 # One Aida, Many Rooms
 
 **Authoritative development home:** `C:/Users/arist/Documents/Codex/One-Aida-Many-Rooms-Canonical`,
