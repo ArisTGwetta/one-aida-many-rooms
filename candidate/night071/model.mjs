@@ -2,7 +2,7 @@ import {check} from './drive.mjs?v=morning'
 export const model='gpt-5.4-mini'
 const json=JSON.stringify
 // USD millionths per token. Cached input is conservatively counted at full price.
-const price=(i,o)=>Math.ceil(i*.75+o*4.5)
+export const price=(i,o)=>Math.ceil(i*.75+o*4.5)
 const limit=2000000
 export function day(date,zone){
  const parts=new Intl.DateTimeFormat('sv-SE',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit'})
@@ -61,6 +61,7 @@ export function provider(drive,key,session,trace=[],request=fetch){
   b.holds[id]=receipt;b.last=receipt
   check(enabled,'Locked')
   await drive.append('meter',head,b)
+  if(enabled)call.onMeter?.(b)
   check(enabled,'Locked')
   const response=await request('https://api.openai.com/v1/responses',{method:'POST',redirect:'error',cache:'no-store',
    headers:{Authorization:'Bearer '+key,'Content-Type':'application/json'},body:json(body),signal:AbortSignal.timeout(90000)})
@@ -76,11 +77,12 @@ export function provider(drive,key,session,trace=[],request=fetch){
   const tip=await ledger(drive),book=structuredClone(tip.value)
   if(book.holds[id]){
   for(const row of [book.days[date],book.sessions[session]]){
-   row.held-=hold;row.cost+=cost;row.byTask[task]=(row.byTask[task]||0)+cost
+   row.tokens=(row.tokens||0)+i+o;row.held-=hold;row.cost+=cost;row.byTask[task]=(row.byTask[task]||0)+cost
   }
   delete book.holds[id]
   book.last={...receipt,cost,input:i,output:o,providerId:result.id}
   await drive.append('meter',tip,book)
+  if(enabled)call.onMeter?.(book)
   }
   waiting=null
   check(enabled,'Locked')
@@ -90,6 +92,6 @@ export function provider(drive,key,session,trace=[],request=fetch){
   return output
   }
  }
- call.lock=()=>{enabled=false;key=null;waiting=null;call.preview=null}
+ call.lock=()=>{enabled=false;key=null;call.onMeter=null;waiting=null;call.preview=null}
  return call
 }

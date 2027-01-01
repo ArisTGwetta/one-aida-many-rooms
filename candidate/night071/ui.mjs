@@ -1,9 +1,10 @@
+import {wakeAida} from './arrival.mjs'
 import {authorize,check} from './drive.mjs?v=dev53'
 import {fileOrder} from './file-order.mjs?v=17b'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
 import {Cycle,initial,due} from './cycle.mjs?v=refs2'
-import {provider,ledger,totals,dollars,model} from './model.mjs?v=rooms1'
-import {greet,prose} from './intelligence.mjs?v=refs2'
+import {price,provider,ledger,totals,dollars,model} from './model.mjs?v=night08'
+import {conversationInstructions,greet,prose} from './intelligence.mjs?v=night08'
 import {space,privateStore,unpack,arrive} from './config.mjs'
 let art=null,epoch=0
 function configuration(show){
@@ -180,7 +181,8 @@ function clear(){
  $('face').removeAttribute('src')
 }
 function lock(){
- epoch++;art=null
+ epoch++;art=null;$('arrival').classList.remove('aida')
+ $('meter').hidden=true;$('meter').textContent=''
  $('arrival').replaceChildren();$('arrival').hidden=true
  $('sky').classList.remove('configured')
  $('settings').checked=false;configuration(false)
@@ -380,16 +382,26 @@ $('unlock').onsubmit=guard(async()=>{
  if(run!==epoch){next.lock();return}
  advance(18)
  c=next;art=visuals
+ next.ask.onMeter=book=>{
+  if(c!==next)return
+  const today=totals(book,id)[1],tokens=book.sessions[id]?.tokens||0
+  $('meter').textContent='API today ≈ '+dollars(today.cost)+' · '+dollars(today.held)+' held · '+tokens.toLocaleString()+' tokens this session'
+  $('meter').hidden=false
+ }
+ drive.latest('meter').then(head=>{if(head&&c===next&&$('meter').hidden)next.ask.onMeter(head.value)}).catch(()=>{})
  const greeting=$('greet').checked
  c.traces=trace;attempted=false;$('unlock').reset();configuration(false)
  $('setup').hidden=$('source').hidden=$('cancel').hidden=$('change').hidden=true
- if(configured){
+ if(channel==='room-a'){
+  await wakeAida($('arrival'),()=>c===next)
+  if(c!==next)return
+ }else if(configured){
   try{await arrive($('arrival'),art.frames,()=>c===next)}
   catch{lock();throw Error('Could not load configuration images.')}
   if(c!==next)return
  }
  draw()
- if(!configured)$('sky').animate?.([{opacity:0,filter:'blur(22px) brightness(3)'},{opacity:1,filter:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:2300})
+ if(channel==='room-b')$('sky').animate?.([{opacity:0,filter:'blur(22px) brightness(3)'},{opacity:1,filter:'none'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:2300})
  if(due(c.data)&&!c.data.pages&&c.channel===space){
   attempted=true;say('Sleep pending. You can save a memory first, then run Sleep manually.')
  }else if(due(c.data)){
@@ -615,7 +627,10 @@ bind('inspect',()=>{
  details('Review cues · transcript excerpts',r.reviewExcerpts||[])
  details('Open work and resolutions',{open:r.open,optional:r.followUps,threads:r.threads,closed:r.closedThreads})
  details('Bookmark and last exchange',{recorded:r.logPosition||r.position,reviewed:r.reviewPosition||(r.reviewed===r.count?r.position:undefined),sleep:r.night?.journal?.bookmark,resume:r.position,turn:r.recent.at(-1)})
- details('Next prompt · preview',c.packet())
+ const preview={instructions:conversationInstructions(),input:{...c.packet(),message:$('text').value.trim()}}
+ const tokens=Math.ceil((preview.instructions.length+JSON.stringify(preview.input).length)/4)
+ details('Next prompt · preview',preview)
+ add(panel,'small','Draft chat ≈ '+tokens.toLocaleString()+' input tokens · '+dollars(price(tokens,0))+' input only. Rough text estimate before review, lookup, schema and reply. API usage is separate from developer credits.')
  if(r.night)details('Last night · Diary, Journal and Steward',r.night)
  if(r.lastTool)details('Latest tool receipt',r.lastTool)
  button(panel,'Search this diary',()=>book(true))
