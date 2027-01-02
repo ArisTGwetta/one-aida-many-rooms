@@ -44,6 +44,11 @@ function list(){
  add(panel,'small','Choose a skill to inspect its operations. Nothing runs on selection.')
  for(const s of c.menu){
   const box=add(panel,'section','')
+  if(s.id==='notes'){
+   button(box,s.title,()=>postIts())
+   add(box,'p','Create, find and update dated notes in this room.')
+   continue
+  }
   if(s.id==='snail'){
    button(box,s.title,()=>{
     show('Snail · Private search')
@@ -724,15 +729,58 @@ function compose(turn,side,type='Keepsake',diary=type!=='Post-it',proposal=false
  add(panel,'small','Original wording is preserved. No profile edits or model call on save. Post-its here have no additional PIN.')
  button(panel,'Save memory',async()=>{
   const item=await remember(c,{turn,side,type,title:title.value,reason:reason.value,text:body.value,diary:include.checked,searchable:search.checked,carry:carry.checked,proposal:suggest?.checked||false})
-  readPage(item)
+  readPage(type==='Post-it'?{...item,ref:catalog(c).find(p=>p.id===item.id).ref}:item)
   say('Saved in this room.')
  })
+}
+import {notes,updateNote,earlierNote} from './postits.mjs'
+async function postIts(term=''){
+ show('Post-its')
+ button(panel,'‹ All skills',list)
+ add(panel,'small',displayName()+' · '+c.current.title+' · Searches all Post-its here, including ones hidden from model lookup. No extra PIN.')
+ button(panel,'New Post-it',()=>compose(null,null,'Post-it'))
+ const query=lineField('Search title, text or reason',term)
+ const find=button(panel,'Find Post-its',()=>postIts(query.value))
+ query.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();find.click()}}
+ if(term.trim())button(panel,'Show all',()=>postIts())
+ const holder=add(panel,'div','')
+ const hits=await notes(c,term)
+ if(!hits.length)add(holder,'p',term.trim()?'No matching Post-its here.':'No Post-its in this room yet.')
+ for(const p of hits){
+  const row=add(holder,'section','')
+  button(row,p.title,async()=>readPage(await page(c,p.id)))
+  add(row,'p',new Date(p.saved).toLocaleString()+' · '+(p.carry?'In every prompt':p.searchable?'Model lookup on':'Model lookup off')+(p.diary?' · Diary':''))
+ }
+}
+function editNote(item){
+ show('Update Post-it')
+ add(panel,'small','Keeps previous versions and current visibility. Only the latest version appears in note searches.')
+ const title=lineField('Title',item.title);title.maxLength=160
+ const body=lineField('Entry',item.text,true);body.maxLength=16000
+ const reason=lineField('Why is this important?',item.reason,true);reason.maxLength=1000
+ button(panel,'Save update',async()=>readPage(await updateNote(c,item,title.value,body.value,reason.value)))
+ button(panel,'Cancel',()=>readPage(item))
+}
+async function pastNote(current,item){
+ const prior=await earlierNote(c,item)
+ show('Earlier Post-it')
+ add(panel,'small',new Date(prior.saved).toLocaleString())
+ add(panel,'b',prior.title);add(panel,'pre',prior.text)
+ if(prior.reason)add(panel,'p',prior.reason)
+ if(prior.previous)button(panel,'Previous version',()=>pastNote(current,prior))
+ button(panel,'Current version',()=>readPage(current))
 }
 function readPage(item){
  show(item.title)
  add(panel,'small',item.type+' · '+new Date(item.at).toLocaleString()+(item.diary?' · '+bookName():''))
  add(panel,'pre',item.text)
  if(item.reason)add(panel,'p',item.reason)
+ if(item.type==='Post-it'){
+  button(panel,'All Post-its',()=>postIts())
+  if(!item.source)button(panel,'Update Post-it',()=>editNote(item))
+  else add(panel,'small','Saved message · original wording preserved.')
+  if(item.previous)button(panel,'Previous version',()=>pastNote(item,item))
+ }
  const carry=tick('Include full text in every prompt for this room',item.carry)
  const searchable=tick('Available to memory search and model lookup',item.searchable)
  const included=tick('Include in '+bookName(),item.diary)
@@ -741,7 +789,7 @@ function readPage(item){
   await c.write({...c.data,pages})
   c.carried=c.carried.filter(x=>x.id!==item.id)
   if(carry.checked)c.carried.push(item)
-  say('Visibility updated.')
+  readPage({...item,carry:carry.checked,diary:included.checked,searchable:searchable.checked});say('Visibility updated.')
  })
  if(item.source)add(panel,'small','Source · '+item.source+' / '+item.side)
  if(item.proposal)add(panel,'p','Proposed for profile review. No automatic identity change.')
@@ -752,6 +800,7 @@ function book(diary=false){
  show(diary?bookName():'Remember')
  add(panel,'small',displayName()+' · '+c.current.title)
  if(diary&&c.current.night)details('Latest reflection',c.current.night.entry)
+ if(!diary)button(panel,'Post-its',()=>postIts())
  button(panel,'New personal entry',()=>compose(null,null,'Personal entry'))
  button(panel,'Find original exchange',async()=>{
   const term=prompt('A phrase from the exchange')
