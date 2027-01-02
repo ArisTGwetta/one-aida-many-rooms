@@ -1,3 +1,4 @@
+import {snailPanel} from './snail.mjs'
 import {wakeAida} from './arrival.mjs'
 import {authorize,check} from './drive.mjs?v=dev53'
 import {fileOrder} from './file-order.mjs?v=17b'
@@ -43,6 +44,15 @@ function list(){
  add(panel,'small','Choose a skill to inspect its operations. Nothing runs on selection.')
  for(const s of c.menu){
   const box=add(panel,'section','')
+  if(s.id==='snail'){
+   button(box,s.title,()=>{
+    show('Snail · Private search')
+    button(panel,'‹ All skills',list)
+    snailPanel(panel,add)
+   })
+   add(box,'p','Find recorded locations · Private search on this device')
+   continue
+  }
   button(box,s.title,()=>s.id==='glasses'?glasses():s.id==='register'?littleFacts():hopper(s,s.operations[0]))
   add(box,'p',s.description+' · '+(s.operations.some(o=>o.available)?'Available':'Offline'))
  }
