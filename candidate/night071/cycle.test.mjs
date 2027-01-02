@@ -701,6 +701,8 @@ test('memory lookup only provides the selected matching passages',async()=>{
 import {csv,fromCSV,searchRows,rowsFor,saveRows} from './register.mjs'
 const sample=[['Certification','1998','audit CIA','Binder 4'],['Clock','04:17','watch','Book']]
 test('keyword search spans cells without opening references',()=>{
+ assert.deepEqual(searchRows(sample,''),[])
+ assert.deepEqual(searchRows(sample,'   '),[])
  assert.deepEqual(searchRows(sample,'cia 1998'),[sample[0]])
  assert.deepEqual(searchRows(sample,'1998 watch'),[])
 })

@@ -799,7 +799,7 @@ function reviewWithCody(){
  preview.className='primary'
 }
 import {createGlassesState} from '../glasses.mjs'
-import {columns,csv,fromCSV,rowsFor,searchRows,saveRows} from './register.mjs'
+import {columns,csv,fromCSV,rowsFor,searchRows,saveRows} from './register.mjs?v=search'
 let viewer
 function removePreview(){
  const image=panel.querySelector('img.preview')
@@ -876,7 +876,7 @@ async function littleFacts(){
  function render(){
   const matches=searchRows(rows,search.value)
   if(offset>=matches.length)offset=0
-  status.textContent=matches.length+' matches · '+rows.length+' rows'
+  status.textContent=search.value.trim()?matches.length+' matches · '+rows.length+' rows':rows.length+' rows · Search to show matching facts.'
   list.replaceChildren()
   if(matches.length>20){
    button(list,'Earlier',()=>{offset-=20;render()}).disabled=offset===0
@@ -919,7 +919,7 @@ async function littleFacts(){
   check(file.size<=3000000,'Choose a smaller CSV.')
   const replacement=fromCSV(await file.text())
   if(!confirm('Replace the draft with '+replacement.length+' imported rows?'))return
-  rows=replacement;search.value='';offset=0;render()
+  rows=replacement;search.value='';offset=0;render();status.textContent+=' Imported draft · Save table to keep changes.'
  })
  render()
 }

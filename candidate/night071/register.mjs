@@ -1,6 +1,7 @@
 import {check} from './drive.mjs?v=morning'
 export const columns=['Topic','Value','Keywords','Source']
 export function searchRows(rows,term){
+ if(!term.trim())return []
  const words=term.toLowerCase().trim().split(/\s+/)
  return rows.filter(row=>words.every(word=>row.join(' ').toLowerCase().includes(word)))
 }
