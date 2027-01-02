@@ -3,9 +3,9 @@ import {catalog,findPages,page} from './keepsakes.mjs'
 import {rememberExcerpts} from './attention.mjs'
 import {buildSet,lookup,planRoom,planDay,projectCard} from './tomorrow.mjs?v=refs2'
 import {check} from './drive.mjs?v=morning'
-import {hopper,plugins} from './skills.mjs?v=rooms1'
+import {hopper,plugins} from './skills.mjs?v=math1'
 import {groups,prepare,restore,resolve} from './library.mjs?v=refs2'
-import {inspectImage,chat,consolidate,reflect,memory,conversational,exclude} from './intelligence.mjs?v=refs2'
+import {inspectImage,chat,consolidate,reflect,memory,conversational,exclude} from './intelligence.mjs?v=math1'
 import {day} from './model.mjs?v=morning'
 const uuid=()=>crypto.randomUUID(),now=()=>new Date().toISOString(),copy=structuredClone
 export function room(title){
@@ -275,10 +275,23 @@ export class Cycle{
   if(this.current.pending.length>=3)await this.review()
   const r=copy(this.current),id=uuid()
   const mistaken=!visual&&this.k!=='home'&&/\b(?:wrong (?:room|project|chat|thread)|meant (?:the )?other (?:room|project))\b/i.test(user)
-  const answer=mistaken?{reply:'We’re still in '+r.title+'. Open Projects to switch. I’ll leave this detour out of the room summary.',emotion:'warm'}:this.unsaved?.user===user&&this.unsaved.k===this.k&&this.unsaved.imageId===visual?.id?this.unsaved.answer:visual?await inspectImage(this.ask,{...this.packet(),message:user,page:visual.page},visual.image):await chat(this.ask,{...this.packet(),message:user},(kind,q)=>kind==="remember"?findPages(this,q).then(items=>items.map(({title,text,reason,at})=>({title,text,reason,at}))):this.lookup(kind,q))
+  const activeHub=this.hub
+  const compute=async input=>{
+   check(!this.closed&&activeHub===this.hub,'Room changed')
+   const result=await activeHub.invoke('calculator_sympy@1',input,true)
+   check(!this.closed&&activeHub===this.hub,'Room changed')
+   return result
+  }
+  const answer=mistaken?{reply:'We’re still in '+r.title+'. Open Projects to switch. I’ll leave this detour out of the room summary.',emotion:'warm'}:this.unsaved?.user===user&&this.unsaved.k===this.k&&this.unsaved.imageId===visual?.id?this.unsaved.answer:visual?await inspectImage(this.ask,{...this.packet(),message:user,page:visual.page},visual.image):await chat(this.ask,{...this.packet(),message:user},(kind,q)=>kind==="remember"?findPages(this,q).then(items=>items.map(({title,text,reason,at})=>({title,text,reason,at}))):this.lookup(kind,q),compute)
+  check(!this.closed&&activeHub===this.hub,'Room changed')
   this.unsaved={user,k:this.k,answer,imageId:visual?.id}
   check(answer.reply.trim(),'No reply')
   const turn={id,at:now(),session:this.session,user,aida:answer.reply,emotion:answer.emotion}
+  if(answer.calculation){
+   turn.calculation=answer.calculation.result.text
+   r.lastTool={...answer.calculation,id:uuid(),origin:id,session:this.session}
+   r.operations.calculator_sympy=(r.operations.calculator_sympy||0)+1
+  }
   if(visual){
    turn.visual={page:visual.page,kind:'image'}
    r.operations.glasses_see=(r.operations.glasses_see||0)+1

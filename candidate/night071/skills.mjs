@@ -1,3 +1,4 @@
+import {calculate} from './calculator.mjs'
 import {skillHub} from '../night04/donor/community.mjs'
 import {calculator} from '../night04/donor/awake/core.mjs'
 
@@ -32,13 +33,15 @@ export const plugins=[
   const matches=await scope.remember(term)
   return {title:'Remember',text:matches.map(x=>x.title+' · '+x.at+'\n'+x.text).join('\n\n')||'No matching memory in this room.'}
  }}]},
- {id:'calculator',title:'Calculator',description:'Do a whole-number calculation.',operations:
- ['add','subtract'].map(op=>({id:op,size:1,label:op==='add'?'Add':'Subtract',fields:[number('a'),number('b')],
+ {id:'calculator',title:'Calculator',description:'Use SymPy for calculations, percentages, fractions and algebra. Calculate instead of guessing.',operations:[
+ {id:'sympy',label:'SymPy',fields:[words('mode','Operation',{options:['calculate','solve','simplify','factor','expand']}),words('expression','Expression')],
+  returns:'Computed answer and expression.',run:({mode,expression})=>calculate(mode,expression)},
+ ...['add','subtract'].map(op=>({id:op,size:1,label:op==='add'?'Add':'Subtract',fields:[number('a'),number('b')],
  returns:'Equation and whole-number result on the worktable.',
  async run({a,b},scope){
   const result=await calculator(scope).call('calculator@1',{a,b,op},scope)
   return {title:String(result),text:a+(op==='add'?' + ':' − ')+b+' = '+result}
- }}))},
+ }}))]},
  cardSkill,
  {id:'inventory',title:'Inventories',description:'Look up project cards, skills or knowledge in this room and Home.',
  operations:[['knowledge','Knowledge'],['project','Projects'],['skill','Toybox']].map(([kind,label])=>({

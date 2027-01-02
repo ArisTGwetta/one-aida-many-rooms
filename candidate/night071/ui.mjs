@@ -3,9 +3,9 @@ import {wakeAida} from './arrival.mjs'
 import {authorize,check} from './drive.mjs?v=dev53'
 import {fileOrder} from './file-order.mjs?v=17b'
 import {assemble,verifyShortcut} from '../sleep03/unlock.mjs'
-import {Cycle,initial,due} from './cycle.mjs?v=refs2'
+import {Cycle,initial,due} from './cycle.mjs?v=math1'
 import {price,provider,ledger,totals,dollars,model} from './model.mjs?v=night08'
-import {conversationInstructions,greet,prose} from './intelligence.mjs?v=night08'
+import {conversationInstructions,greet,prose} from './intelligence.mjs?v=math1'
 import {space,privateStore,unpack,arrive} from './config.mjs'
 let art=null,epoch=0
 function configuration(show){
@@ -44,6 +44,11 @@ function list(){
  add(panel,'small','Choose a skill to inspect its operations. Nothing runs on selection.')
  for(const s of c.menu){
   const box=add(panel,'section','')
+  if(s.id==='calculator'){
+   button(box,s.title,()=>calculatorPanel(s))
+   add(box,'p',s.description)
+   continue
+  }
   if(s.id==='notes'){
    button(box,s.title,()=>postIts())
    add(box,'p','Create, find and update dated notes in this room.')
@@ -62,11 +67,55 @@ function list(){
   add(box,'p',s.description+' · '+(s.operations.some(o=>o.available)?'Available':'Offline'))
  }
 }
+import {modes,stopCalculator} from './calculator.mjs'
+function calculatorPanel(skill){
+ show('Calculator · SymPy')
+ button(panel,'‹ All skills',list)
+ add(panel,'p','Runs on this device. First use downloads the math engine. Manual calculations stay out of chat.')
+ const form=add(panel,'form','')
+ const menu=add(add(form,'label','Operation'),'select','')
+ modes.forEach(([,label],i)=>{add(menu,'option',label).value=i})
+ const input=add(add(form,'label','Expression'),'input','')
+ input.maxLength=180;input.required=true;input.spellcheck=false;input.autocomplete='off'
+ const example=add(form,'button','');example.type='button'
+ example.onclick=()=>{input.value=modes[menu.value][2];reset();input.focus()}
+ const hint=add(form,'p','')
+ const submit=add(form,'button','Calculate');submit.type='submit'
+ const result=add(form,'section','')
+ result.setAttribute('aria-live','polite')
+ function reset(){
+  const [mode,,sample]=modes[menu.value]
+  input.placeholder=sample
+  example.textContent='Use example · '+sample
+  hint.textContent=mode==='calculate'?'Use * to multiply, / to divide, ^ for powers and % after a number. Also available: sqrt(), abs(), pi.':mode==='solve'?'One linear or quadratic equation in x. Use * for multiplication. Real solutions only.':'Enter a polynomial in x. Use * for multiplication and ^ for powers.'
+  result.replaceChildren()
+ }
+ menu.onchange=()=>{input.value='';reset()}
+ input.oninput=reset
+ reset()
+ form.onsubmit=guard(async()=>{
+  const hub=c.hub,mode=modes[menu.value][0],expression=input.value.trim()
+  input.readOnly=menu.disabled=submit.disabled=example.disabled=true
+  result.textContent='Calculating with SymPy…'
+  try{
+   const receipt=await hub.invoke('calculator_sympy@1',{mode,expression},true)
+   if(c?.hub!==hub||!form.isConnected)return
+   result.replaceChildren()
+   add(result,'small','SymPy · '+expression)
+   add(result,'h3',receipt.result.title)
+   button(result,'Copy result',async()=>navigator.clipboard.writeText(receipt.result.title))
+  }catch(err){result.textContent=err.message}
+  finally{input.readOnly=menu.disabled=submit.disabled=example.disabled=false}
+ })
+ const more=add(panel,'details','')
+ add(more,'summary','Original whole-number tools')
+ for(const op of skill.operations.slice(1))button(more,op.label,()=>hopper(skill,op))
+}
 function hopper(s,op){
  show('Skill hopper · '+s.title)
  button(panel,'‹ All skills',list)
  const nav=add(panel,'nav','')
- for(const option of s.operations)button(nav,option.label,()=>hopper(s,option)).setAttribute('aria-pressed',option===op)
+ for(const option of s.operations)button(nav,option.label,()=>option.key==='calculator_sympy@1'?calculatorPanel(s):hopper(s,option)).setAttribute('aria-pressed',option===op)
  add(panel,'b','What you’ll receive');add(panel,'p',op.returns)
  add(panel,'small',op.cost+' · '+op.approval+' · '+c.current.title)
  const form=add(panel,'form','')
@@ -196,6 +245,7 @@ function clear(){
  $('face').removeAttribute('src')
 }
 function lock(){
+ stopCalculator()
  epoch++;art=null;$('arrival').classList.remove('aida')
  $('meter').hidden=true;$('meter').textContent=''
  $('arrival').replaceChildren();$('arrival').hidden=true
@@ -255,6 +305,11 @@ function draw(){
  if(r.night?.report.questions.length)add(log,'p','From Sleep · '+r.night.report.questions[0])
  for(const t of r.recent){
   bubble('You',t.user,t,'user');bubble('◆',t.aida,t,'aida')
+  if(t.calculation){
+   const receipt=add(log,'details','')
+   add(receipt,'summary','Calculation · SymPy')
+   add(receipt,'p',t.calculation).style.overflowWrap='anywhere'
+  }
  }
  log.scrollTop=log.scrollHeight
 }
@@ -438,6 +493,7 @@ $('chat').onsubmit=guard(async()=>{
  const active=c
  active.ask.preview=answer=>{
   if(c!==active)return
+  if(answer.collection==='calculator'){say('Calculating with SymPy…');return}
   if(!answer.reply||answer.collection&&answer.collection!=='none'){say('Checking the inventory…');return}
   bubble('You',text);bubble('◆',answer.reply);portrait(answer.emotion)
   $('night').textContent='Saving…';say('Reply received · saving to Drive…')
